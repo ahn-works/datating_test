@@ -269,10 +269,14 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
         backgroundColor: OomuTokens.surface,
         elevation: 0,
         scrolledUnderElevation: 0,
+        // 글자 크게(1.5배)에서 '취/소'로 줄바꿈되던 문제: 왼쪽 칸을 넓히고 한 줄로
+        leadingWidth: 72,
         leading: TextButton(
           onPressed: () => Navigator.pop(context),
           child: const Text(
             '취소',
+            maxLines: 1,
+            softWrap: false,
             style: TextStyle(
               color: OomuTokens.textSecondary,
               fontSize: OomuTokens.fs14,
