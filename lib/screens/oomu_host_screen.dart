@@ -357,6 +357,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
               }
             } catch (e) {
               setSheetState(() => isUploading = false);
+              // 실패 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 7·37번)
+              if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('업로드 실패: $e')),
