@@ -34,11 +34,92 @@ class OomuSheet extends StatelessWidget {
       elevation: 0,
       builder: (ctx) => Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
+          constraints:
+              const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
           child: builder(ctx),
         ),
       ),
     );
+  }
+
+  /// 삭제 같은 되돌릴 수 없는 동작의 확인 시트. 확인하면 true.
+  /// (기본 AlertDialog 대신 OOMU 바텀시트: 회색 취소 + 빨간 확인)
+  static Future<bool> confirm(
+    BuildContext context, {
+    required String title,
+    required String message,
+    String confirmLabel = '삭제',
+    String cancelLabel = '취소',
+  }) async {
+    final result = await show<bool>(
+      context: context,
+      builder: (ctx) => OomuSheet(
+        title: title,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
+              OomuTokens.pagePadding, OomuTokens.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                message,
+                style: const TextStyle(
+                  fontSize: OomuTokens.fs14,
+                  height: 1.5,
+                  color: OomuTokens.textSecondary,
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s20),
+              Row(
+                children: [
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor: OomuTokens.surfaceMuted,
+                          foregroundColor: OomuTokens.textPrimary,
+                          shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(OomuTokens.r12)),
+                        ),
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(cancelLabel,
+                            style: const TextStyle(
+                                fontSize: OomuTokens.fs15,
+                                fontWeight: FontWeight.w600)),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: OomuTokens.s8),
+                  Expanded(
+                    child: SizedBox(
+                      height: 48,
+                      child: TextButton(
+                        style: TextButton.styleFrom(
+                          backgroundColor: OomuTokens.error,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                              borderRadius:
+                                  BorderRadius.circular(OomuTokens.r12)),
+                        ),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(confirmLabel,
+                            style: const TextStyle(
+                                fontSize: OomuTokens.fs15,
+                                fontWeight: FontWeight.w700)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    return result == true;
   }
 
   @override
@@ -132,4 +213,3 @@ class OomuSheet extends StatelessWidget {
     );
   }
 }
-

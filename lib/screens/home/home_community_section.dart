@@ -10,6 +10,7 @@ import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tag.dart';
+import '../../ui/oomu_sheet.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
 import '../../utils/firestore_time.dart';
@@ -526,30 +527,10 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                 }
                               },
                               onDelete: () async {
-                                final confirm = await showDialog<bool>(
-                                  context: context,
-                                  builder: (dCtx) => AlertDialog(
-                                    title: const Text('게시글 삭제'),
-                                    content: const Text(
-                                        '이 게시글을 삭제하시겠습니까?\n삭제된 글은 복구할 수 없습니다.'),
-                                    actions: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(dCtx, false),
-                                        child: const Text('취소'),
-                                      ),
-                                      TextButton(
-                                        onPressed: () =>
-                                            Navigator.pop(dCtx, true),
-                                        child: const Text(
-                                          '삭제',
-                                          style: TextStyle(
-                                              color: OomuTokens.error,
-                                              fontWeight: FontWeight.bold),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
+                                final confirm = await OomuSheet.confirm(
+                                  context,
+                                  title: '게시글을 삭제할까요?',
+                                  message: '삭제한 글과 댓글은 되돌릴 수 없어요.',
                                 );
                                 if (confirm != true || !mounted) return;
                                 final messenger = ScaffoldMessenger.of(context);

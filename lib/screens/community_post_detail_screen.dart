@@ -9,6 +9,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../ui/oomu_avatar.dart';
 import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tag.dart';
+import '../ui/oomu_sheet.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/firestore_time.dart';
@@ -910,31 +911,10 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                   onTap: () async {
                                     final messenger =
                                         ScaffoldMessenger.of(context);
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (dCtx) => AlertDialog(
-                                        title: const Text('댓글을 삭제할까요?'),
-                                        content:
-                                            const Text('삭제된 댓글은 복구할 수 없습니다.'),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(dCtx, false),
-                                            child: const Text('취소'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(dCtx, true),
-                                            child: const Text(
-                                              '삭제',
-                                              style: TextStyle(
-                                                color: Colors.red,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                    final confirm = await OomuSheet.confirm(
+                                      context,
+                                      title: '댓글을 삭제할까요?',
+                                      message: '삭제한 댓글은 되돌릴 수 없어요.',
                                     );
                                     if (confirm == true && mounted) {
                                       final cId = comm['id']?.toString();
@@ -1267,61 +1247,28 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                           ),
                           const SizedBox(height: OomuTokens.s16),
                           ListTile(
-                            leading: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                                size: 20,
-                              ),
+                            // 목록 화면 '내 게시글 관리' 시트와 같은 모양(아이콘 + 빨간 글자)
+                            leading: const Icon(
+                              Icons.delete_outline,
+                              color: OomuTokens.error,
+                              size: 22,
                             ),
                             title: const Text(
-                              '게시글 삭제하기',
+                              '삭제하기',
                               style: TextStyle(
-                                color: Colors.red,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: const Text(
-                              '이 게시글과 모든 댓글을 완전히 삭제합니다',
-                              style: TextStyle(
-                                fontSize: OomuTokens.fs12,
-                                color: OomuTokens.textMuted,
+                                color: OomuTokens.error,
+                                fontSize: OomuTokens.fs15,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             onTap: () async {
                               final navigator = Navigator.of(context);
                               final messenger = ScaffoldMessenger.of(context);
                               Navigator.pop(bCtx);
-                              final confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (dCtx) => AlertDialog(
-                                  title: const Text('게시글을 삭제할까요?'),
-                                  content:
-                                      const Text('삭제된 게시글은 다시 복구할 수 없습니다.'),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, false),
-                                      child: const Text('취소'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, true),
-                                      child: const Text(
-                                        '삭제',
-                                        style: TextStyle(
-                                          color: Colors.red,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              final confirm = await OomuSheet.confirm(
+                                context,
+                                title: '게시글을 삭제할까요?',
+                                message: '삭제한 글과 댓글은 되돌릴 수 없어요.',
                               );
                               if (confirm == true && mounted) {
                                 if (_canUseFirestore && postId != null) {
