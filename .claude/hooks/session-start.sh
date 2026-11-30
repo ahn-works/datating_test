@@ -30,8 +30,9 @@ fi
 cat <<'BRIEF'
 ===== OOMU 세션 시작 브리핑 (자동) =====
 작업 규칙
-- 처음 지시(목표)를 먼저 확인하고, 하던 일을 끝낸 뒤 다음으로 간다. 새로 찾은 문제는 바로 고치지 말고
-  대표 체크리스트(https://claude.ai/artifact/EkYvu6XJfosgGwZgkggGam)에 행을 추가한 뒤 순서대로 처리한다.
+- 작업 순서는 oomu-work-loop 스킬: 지시 → 체크리스트 행·풀스택 검사기준 # 연결 → 지시한 것만 수정
+  (다른 문제는 체크리스트 행 추가) → 4칸(화면·데이터·백엔드·디자인) 실측 → 체크리스트 L~O·Q 기입 → 진행률 자동 반영.
+  체크리스트: https://claude.ai/artifact/EkYvu6XJfosgGwZgkggGam  검사기준: docs/OOMU_풀스택_검사기준.md
 - main 배포 승인을 매번 묻지 않는다. 고정할 기능이 생겼을 때만 승인 요청.
 - 검수는 앱 화면에서 확인(test11 계정, 비밀번호는 대표에게). 코드·테스트만으로 '완료' 금지.
 - UI 수정 시 기존 onTap/Stream/props/상태변수/import 를 지우지 않는다. 기본 AlertDialog 대신 OomuSheet.
