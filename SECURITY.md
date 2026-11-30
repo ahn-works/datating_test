@@ -14,7 +14,7 @@
    - UI 힌트 및 플레이스홀더는 오직 `010-0000-0000`만 허용합니다.
 2. **실제 개인 이메일 (`@naver.com`, `@daum.net`, 개인 `@gmail.com` 등)**:
    - 개인 메일 도메인은 소스코드, 마크다운, HTML 견본에 절대 포함할 수 없습니다.
-   - 관리자 판별은 Firestore 유저 문서(`role == 'admin'`) 또는 서비스 전용 도메인(`admin@oomu.app`)으로만 처리합니다.
+   - 관리자 판별은 Firebase ID 토큰의 Custom Claim `admin: true` 로만 처리합니다(앱은 로그인·재시작 때 `verifyAdminClaim()` 으로 확인, 보안 규칙은 `request.auth.token.admin`). 이메일 주소로 관리자를 판정하지 않습니다(2026-11-30).
    - 테스트 계정 이메일은 반드시 `choyeon@test.oomu.app` 등 사내 테스트 도메인만 사용합니다.
    - UI 예시 마스킹은 `oomu****@gmail.com` 공용 플레이스홀더만 사용합니다.
 3. **평문 비밀번호 및 크레덴셜**:

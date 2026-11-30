@@ -211,6 +211,7 @@ class AuthService {
       final tokenResult = await user.getIdTokenResult(true);
       final hasClaim = tokenResult.claims?['admin'] == true;
       _hasVerifiedAdminClaim = hasClaim;
+      debugPrint('[AuthService] admin claim checked: $hasClaim');
       if (hasClaim) {
         globalData.userRole.value = 'admin';
         return true;
@@ -226,7 +227,13 @@ class AuthService {
     if (!isDev) {
       throw UnsupportedError('운영 환경에서는 관리자 빠른 로그인을 지원하지 않습니다.');
     }
-    return await signInWithEmail('admin@oomu.app', 'test_admin_oomu99');
+    // 비밀번호를 소스에 두지 않는다: 개발 빌드에서만 --dart-define 으로 넣는다(체크리스트 6번)
+    const devEmail = String.fromEnvironment('OOMU_DEV_ADMIN_EMAIL');
+    const devPassword = String.fromEnvironment('OOMU_DEV_ADMIN_PASSWORD');
+    if (devEmail.isEmpty || devPassword.isEmpty) {
+      throw UnsupportedError('개발용 관리자 계정이 설정되지 않았습니다.');
+    }
+    return await signInWithEmail(devEmail, devPassword);
   }
 
   // 2. 이메일/비밀번호 로그인
@@ -977,6 +984,9 @@ class AuthService {
     final uid = targetUid ?? _activeAuthUid;
     if (uid == null || uid.isEmpty || uid == 'guest') return false;
     if (Firebase.apps.isNotEmpty) {
+      // 관리자 여부는 로그인·앱 재시작 때마다 ID 토큰의 admin 클레임으로 다시 확인한다
+      // (예전에는 네이버 로그인 응답에서만 켜져 이메일 로그인·새로고침 후 꺼졌음, 체크리스트 6번)
+      await verifyAdminClaim();
       final currentEmail = currentUser?.email?.trim().toLowerCase() ?? '';
       if (isAdmin ||
           (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS') &&
