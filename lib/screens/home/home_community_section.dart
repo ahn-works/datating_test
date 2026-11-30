@@ -691,7 +691,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                         // 사진 글은 썸네일 옆이라 줄 폭이 좁다(360px에서 약 110px). 좁으면 매너온도 뱃지를 빼고
                         // 메타는 시간만 보여 이름·시간이 0폭으로 사라지지 않게 한다(체크리스트 49번).
                         child: LayoutBuilder(builder: (_, box) {
-                          final narrow = box.maxWidth < 170;
+                          // 사진 글은 폭과 관계없이 좁은 모드(430px에서도 시간이 잘리던 문제, 체크리스트 56번)
+                          final narrow = image.isNotEmpty || box.maxWidth < 170;
                           return Row(
                           children: [
                             // 좁은 화면에서 이름이 길면 말줄임(매너온도 뱃지가 하트에 붙지 않게, 체크리스트 49번)
@@ -741,6 +742,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                             if (meta.isNotEmpty) ...[
                               const SizedBox(width: 8),
                               Flexible(
+                                // 좁은 모드의 시간은 짧으니 필요한 만큼만 쓰고 남는 폭은 이름에(flex 0 = 고정 폭)
+                                flex: narrow ? 0 : 1,
                                 child: Text(
                                   narrow
                                       ? resolvePostTimeLabel(post).trim()

@@ -279,7 +279,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       if (mounted) {
         Navigator.pop(context, true);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('✨ 프로필이 성공적으로 업데이트되었습니다.')),
+          const SnackBar(content: Text('프로필을 저장했어요.')),
         );
       }
     } catch (e) {
@@ -374,7 +374,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       if (mounted) {
         setState(() => _isUploadingPhoto = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('사진 업로드 실패: $e')),
+          SnackBar(content: Text(R2StorageService.userMessage(e))),
         );
       }
     }
@@ -429,7 +429,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF5F0),
+                            color: OomuTokens.primarySubtle,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                                 color: const Color(0xFFF25767)
@@ -460,7 +460,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF7EE),
+                            color: OomuTokens.primarySubtle,
                             borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                                 color: const Color(0xFFF25767)
@@ -514,7 +514,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           if (ctx.mounted) {
                             ScaffoldMessenger.of(ctx).showSnackBar(
                               const SnackBar(
-                                  content: Text('✨ 프로필 캐릭터가 설정되었습니다.')),
+                                  content: Text('프로필 사진을 바꿨어요.')),
                             );
                           }
                         },

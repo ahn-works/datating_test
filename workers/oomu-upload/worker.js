@@ -130,6 +130,8 @@ async function signUpload(req, env, origin) {
   });
 }
 
+const HEIC_BRANDS = new Set(['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1']);
+
 // 파일 앞부분(매직 바이트)이 선언한 사진 형식과 맞는지 확인 (체크리스트 43번)
 function looksLikeImage(bytes, mime) {
   const b = new Uint8Array(bytes.slice(0, 16));
@@ -139,7 +141,12 @@ function looksLikeImage(bytes, mime) {
     case 'image/png': return at(0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
     case 'image/gif': return at(0, [0x47, 0x49, 0x46, 0x38]);
     case 'image/webp': return at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50]);
-    case 'image/heic': return at(4, [0x66, 0x74, 0x79, 0x70]);
+    case 'image/heic': {
+      // 'ftyp' 뒤 브랜드까지 HEIC 계열인지 확인(mp4·HTML 거부, 체크리스트 57번)
+      if (!at(4, [0x66, 0x74, 0x79, 0x70])) return false;
+      const brand = String.fromCharCode(b[8], b[9], b[10], b[11]);
+      return HEIC_BRANDS.has(brand);
+    }
     default: return false;
   }
 }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -33,6 +34,10 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
   String _selectedCategory = '일상·수다';
   String _selectedTag = '동네토크';
   String? _selectedPhoto;
+  // 이 화면에서 올린 사진들과 수정 전 원래 사진. 나갈 때 안 쓰게 된 사진을 R2에서 지운다(체크리스트 55번).
+  final Set<String> _uploadedThisScreen = <String>{};
+  String? _originalPhoto;
+  bool _postSaved = false;
 
   @override
   void initState() {
@@ -45,6 +50,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
       if (rawTag.isNotEmpty) _selectedTag = rawTag;
       final rawPhoto = (init['image'] ?? '').toString().trim();
       if (rawPhoto.isNotEmpty) _selectedPhoto = rawPhoto;
+      if (rawPhoto.isNotEmpty) _originalPhoto = rawPhoto;
     }
   }
 
@@ -106,6 +112,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
       final String finalPhotoUrl;
       if (uploadedUrl.isNotEmpty && !uploadedUrl.startsWith('blob:')) {
         finalPhotoUrl = uploadedUrl;
+        _uploadedThisScreen.add(uploadedUrl);
       } else {
         // R2 업로드 실패/미설정 시에도 사용자가 올린 실제 사진이 기본 프리셋 사진으로 바뀌지 않도록 Data URL로 100% 보존
         finalPhotoUrl = R2StorageService.toDataUrl(bytes, file.name);
@@ -124,7 +131,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
       if (mounted) {
         setState(() => _isUploadingPhoto = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('사진 선택 오류: $e')),
+          SnackBar(content: Text(R2StorageService.userMessage(e))),
         );
       }
     }
@@ -132,6 +139,16 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
 
   @override
   void dispose() {
+    // 저장했으면 최종 사진만 남기고, 이 화면에서 올렸다가 바꾸거나 뺀 사진과(수정 때) 바뀐 원래 사진을 지운다.
+    // 저장 없이 나가면 이 화면에서 올린 사진을 모두 지운다. 원래 사진은 글에 그대로 있으므로 둔다.
+    final keep = _postSaved ? (_selectedPhoto ?? '') : '';
+    for (final url in _uploadedThisScreen) {
+      if (url != keep) unawaited(r2Storage.deleteOwnPhoto(url));
+    }
+    final original = _originalPhoto ?? '';
+    if (_postSaved && original.isNotEmpty && original != keep) {
+      unawaited(r2Storage.deleteOwnPhoto(original));
+    }
     _titleController.dispose();
     _contentController.dispose();
     super.dispose();
@@ -175,6 +192,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             .collection('community_posts')
             .doc(editId)
             .set(updated, SetOptions(merge: true));
+        _postSaved = true;
         if (!mounted || generation != globalData.sessionGeneration) return;
         Navigator.pop(context, updated);
       } catch (_) {
@@ -219,6 +237,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
     setState(() => _submitting = true);
     try {
       await ref.set(post);
+      _postSaved = true;
       await FirebaseFirestore.instance.collection('users').doc(uid).set({
         'myPostsCount': FieldValue.increment(1),
         'updatedAt': FieldValue.serverTimestamp(),

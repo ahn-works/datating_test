@@ -105,5 +105,12 @@ void main() {
       final wav = Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
       expect(R2StorageService.isImageFile('a.webp', wav), isFalse);
     });
-  });
+      test('ftyp 이지만 HEIC 브랜드가 아니면(mp4) 거부, heic 브랜드는 통과 - 체크리스트 57번', () {
+      Uint8List ftyp(String brand) => Uint8List.fromList([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, ...brand.codeUnits]);
+      expect(R2StorageService.isImageFile('a.heic', ftyp('isom')), isFalse);
+      expect(R2StorageService.isImageFile('a.heic', ftyp('mp42')), isFalse);
+      expect(R2StorageService.isImageFile('a.heic', ftyp('heic')), isTrue);
+      expect(R2StorageService.isImageFile('a.heic', ftyp('mif1')), isTrue);
+    });
+});
 }

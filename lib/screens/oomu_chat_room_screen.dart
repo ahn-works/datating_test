@@ -227,7 +227,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           if (!R2StorageService.isImageFile(image.name)) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('사진 파일(JPG, PNG, WEBP)만 보낼 수 있어요.')),
+                  content: Text('사진 파일만 보낼 수 있어요.')),
             );
             return;
           }
@@ -250,7 +250,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               {'type': 'image', 'imageUrl': downloadUrl, 'title': '사진을 보냈어요'});
         } catch (e) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('사진 업로드 실패: $e')),
+            SnackBar(content: Text(R2StorageService.userMessage(e))),
           );
         }
       },

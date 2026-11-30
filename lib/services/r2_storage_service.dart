@@ -16,7 +16,7 @@ enum R2UploadCategory {
 
 class R2InvalidFileTypeException implements Exception {
   final String message;
-  R2InvalidFileTypeException([this.message = '사진 파일(JPG, PNG, WEBP)만 올릴 수 있어요.']);
+  R2InvalidFileTypeException([this.message = '사진 파일만 올릴 수 있어요.']);
 
   @override
   String toString() => message;
@@ -25,7 +25,7 @@ class R2InvalidFileTypeException implements Exception {
 /// 사진을 Cloudflare 에 올리지 못했을 때. 사진을 DB(Firestore)에 직접 넣는 대체 저장은 하지 않는다(대표 지시 2026-11-30).
 class R2UploadFailedException implements Exception {
   final String message;
-  R2UploadFailedException([this.message = '사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.']);
+  R2UploadFailedException([this.message = '사진을 올리지 못했어요. 다시 시도해 주세요.']);
 
   @override
   String toString() => message;
@@ -37,8 +37,7 @@ class R2FileSizeExceededException implements Exception {
   R2FileSizeExceededException(this.sizeInBytes, this.maxBytes);
 
   @override
-  String toString() => '사진이 너무 커요(${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)}MB). '
-      '${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하 사진으로 다시 골라 주세요.';
+  String toString() => '사진이 너무 커요. ${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하로 골라 주세요.';
 }
 
 /// Cloudflare R2 고성능 사진 스토리지 서비스 (서버 Presigned URL 격리 준수)
@@ -122,6 +121,19 @@ class R2StorageService {
     'gif': 'image/gif',
   };
 
+  /// 사진 오류를 사용자에게 보여 줄 한 줄 문장으로(앞머리·영문 오류 없이, 체크리스트 59번)
+  static String userMessage(Object error) {
+    if (error is R2InvalidFileTypeException ||
+        error is R2UploadFailedException ||
+        error is R2FileSizeExceededException) {
+      return error.toString();
+    }
+    return '사진을 올리지 못했어요. 다시 시도해 주세요.';
+  }
+
+  /// HEIC/HEIF 파일의 ftyp 브랜드(앱·업로드 서버 같은 목록)
+  static const Set<String> heicBrands = {'heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'};
+
   /// 사진 확장자 및 매직 바이트 검증
   static bool isImageFile(String fileName, [Uint8List? bytes]) {
     final clean = fileName.trim().toLowerCase();
@@ -144,9 +156,10 @@ class R2StorageService {
           bytes.length >= 12 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
         return true;
       }
-      // HEIC/HEIF: 4~7번째 바이트 'ftyp'
+      // HEIC/HEIF: 4~7번째 바이트 'ftyp' + 8~11번째 브랜드가 HEIC 계열(mp4 등 다른 ftyp 파일 거부, 체크리스트 57번)
       if (bytes.length >= 12 && bytes[4] == 0x66 && bytes[5] == 0x74 && bytes[6] == 0x79 && bytes[7] == 0x70) {
-        return true;
+        final brand = String.fromCharCodes(bytes.sublist(8, 12));
+        return heicBrands.contains(brand);
       }
       // 파일 내용이 사진 형식이 아니면 거부(이름만 .jpg 인 웹페이지 등, 체크리스트 43번)
       return false;
@@ -505,31 +518,15 @@ class R2StorageService {
     return list.where((u) => u.isNotEmpty && seen.add(u)).toList();
   }
 
-  /// 프로필 사진을 바꾼 뒤 옛 사진을 지운다. 단, 옛 사진이 아직 프로필 사진 목록(photoUrls)이나
-  /// 현재 대표 사진에 쓰이고 있으면 지우지 않는다(사진 깨짐 방지).
+  /// 프로필 사진을 바꿀 때 옛 사진은 지우지 않는다(체크리스트 54번).
+  /// 글·댓글·채팅 메시지가 작성 당시 프로필 사진 주소(authorAvatar 등)를 복사해 두기 때문에,
+  /// 옛 사진을 지우면 예전 글·채팅의 작성자 사진이 깨진다. 남의 채팅방까지 찾아볼 수 없어
+  /// 앱에서는 "아무 데서도 안 쓰는지"를 확인할 방법이 없으므로 보존한다.
+  /// (사용자가 글·사진·메시지를 직접 지울 때는 deleteOwnPhoto 로 지운다.)
   Future<void> deleteReplacedAvatar(String? oldUrl, String newUrl) async {
     final old = (oldUrl ?? '').trim();
     if (old.isEmpty || old == newUrl.trim()) return;
-    try {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null) return;
-      final snap = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .get()
-          .timeout(const Duration(seconds: 5));
-      final data = snap.data() ?? const <String, dynamic>{};
-      final inUse = <String>{
-        (data['avatarUrl'] ?? '').toString(),
-        (data['photoUrl'] ?? '').toString(),
-        if (data['photoUrls'] is List)
-          ...(data['photoUrls'] as List).map((e) => e.toString()),
-      };
-      if (inUse.contains(old)) return;
-      await deleteOwnPhoto(old);
-    } catch (e) {
-      debugPrint('[R2 Storage] replaced avatar delete skipped: $e');
-    }
+    debugPrint('[R2 Storage] 옛 프로필 사진 보존(글·채팅에서 참조 가능)');
   }
 
   /// 내가 올린 사진을 Cloudflare 에서 지운다(글·사진 삭제, 프로필 사진 교체 시).

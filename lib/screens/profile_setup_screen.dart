@@ -358,7 +358,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       setState(() => _isUploadingPhoto = false);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('사진 선택 오류: $e')));
+            .showSnackBar(SnackBar(content: Text(R2StorageService.userMessage(e))));
       }
     }
   }

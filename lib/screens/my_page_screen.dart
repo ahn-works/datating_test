@@ -81,7 +81,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('사진 파일(JPG, PNG, WEBP)만 올릴 수 있어요.')),
+                  content: Text('사진 파일만 올릴 수 있어요.')),
             );
           }
           return;
@@ -150,7 +150,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
         if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('사진 등록 실패: $e')),
+            SnackBar(content: Text(R2StorageService.userMessage(e))),
           );
         }
       }
