@@ -5,7 +5,9 @@
 //   body: { fileName, category: profiles|covers|chats, mimeType: image/*, contentLength }
 //   -> { uploadUrl, publicUrl, key }   uploadUrl 은 5분짜리 1회용 서명 주소
 // PUT  /api/r2/put?key&exp&ct&len&sig   (본문 = 사진 바이트) -> R2 저장
-// GET  /f/<key>                         -> 사진 보기
+// GET  /f/<key>                         -> 사진 보기 (예전 봇 사진 profiles/초연.png 등 포함)
+// POST /api/r2/delete  (Authorization: Bearer <Firebase ID 토큰>, body: { key 또는 url })
+//   -> 본인 폴더(<category>/<본인 uid>/...)의 사진만 삭제. 남의 사진·봇 사진은 403
 //
 // 바인딩: BUCKET(R2 oomu-spot), SIGN_SECRET(비밀), FIREBASE_PROJECT(test-b54fc)
 
@@ -146,6 +148,26 @@ async function putUpload(req, env, url) {
   return json(req, 200, { ok: true, key });
 }
 
+async function deleteFile(req, env) {
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  const uid = token ? await verifyFirebaseToken(token, env.FIREBASE_PROJECT) : null;
+  if (!uid) return json(req, 401, { error: '로그인이 필요해요' });
+  let body;
+  try { body = await req.json(); } catch (_) { return json(req, 400, { error: 'bad json' }); }
+  let key = String(body.key || '');
+  if (!key && body.url) {
+    const i = String(body.url).indexOf('/f/');
+    if (i >= 0) key = decodeURIComponent(String(body.url).slice(i + 3).split('?')[0]);
+  }
+  const parts = key.split('/');
+  if (parts.length !== 3 || !CATEGORIES.has(parts[0]) || parts[1] !== uid || key.includes('..')) {
+    return json(req, 403, { error: '본인이 올린 사진만 지울 수 있어요' });
+  }
+  await env.BUCKET.delete(key);
+  return json(req, 200, { ok: true, key });
+}
+
 async function getFile(req, env, key) {
   const obj = await env.BUCKET.get(key);
   if (!obj) return new Response('not found', { status: 404, headers: cors(req) });
@@ -162,9 +184,12 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req) });
     if (req.method === 'POST' && url.pathname === '/api/r2/sign-upload') return signUpload(req, env, url.origin);
     if (req.method === 'PUT' && url.pathname === '/api/r2/put') return putUpload(req, env, url);
+    if (req.method === 'POST' && url.pathname === '/api/r2/delete') return deleteFile(req, env);
     if (req.method === 'GET' && url.pathname.startsWith('/f/')) {
       const key = decodeURIComponent(url.pathname.slice(3));
-      if (!/^(profiles|covers|chats)\/[A-Za-z0-9_-]+\/[0-9]+-[0-9a-f]+\.(jpg|png|webp|gif|heic)$/.test(key)) {
+      const okNew = /^(profiles|covers|chats)\/[A-Za-z0-9_-]+\/[0-9]+-[0-9a-f]+\.(jpg|png|webp|gif|heic)$/.test(key);
+      const okLegacy = /^(profiles|covers|chats|posters|avatars)\/[^\/]+\.(jpg|jpeg|png|webp|gif)$/i.test(key) && !key.includes('..');
+      if (!okNew && !okLegacy) {
         return new Response('not found', { status: 404, headers: cors(req) });
       }
       return getFile(req, env, key);

@@ -1,4 +1,6 @@
+import 'dart:async';
 import '../../services/community_like_service.dart';
+import '../../services/r2_storage_service.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -557,6 +559,9 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                         .collection('community_posts')
                                         .doc(postId)
                                         .delete();
+                                    // 글에 붙은 내 사진도 Cloudflare 에서 지운다(남의 사진은 서버가 거절)
+                                    unawaited(r2Storage.deleteOwnPhoto(
+                                        (post['image'] ?? '').toString()));
                                     try {
                                       if (postAuthorUid.isNotEmpty &&
                                           postAuthorUid != 'guest') {

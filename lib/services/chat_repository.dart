@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../utils/global_data.dart';
+import 'r2_storage_service.dart';
 
 typedef ChatData = Map<String, dynamic>;
 
@@ -248,7 +250,10 @@ class FirestoreChatRepository implements ChatRepository {
       if (senderId != null && senderId != uid) {
         throw StateError('내가 작성한 메시지만 삭제할 수 있어요.');
       }
+      final photoUrl = (snap.data()?['imageUrl'] ?? '').toString();
       await msgRef.delete();
+      // 사진 메시지면 Cloudflare 에서도 내 사진만 지운다
+      unawaited(r2Storage.deleteOwnPhoto(photoUrl));
     }
   }
 }

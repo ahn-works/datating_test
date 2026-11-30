@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+// ignore: unused_import
 import '../utils/image_compressor.dart';
 import '../utils/server_config.dart';
 
@@ -16,6 +17,15 @@ enum R2UploadCategory {
 class R2InvalidFileTypeException implements Exception {
   final String message;
   R2InvalidFileTypeException([this.message = '사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.']);
+
+  @override
+  String toString() => message;
+}
+
+/// 사진을 Cloudflare 에 올리지 못했을 때. 사진을 DB(Firestore)에 직접 넣는 대체 저장은 하지 않는다(대표 지시 2026-11-30).
+class R2UploadFailedException implements Exception {
+  final String message;
+  R2UploadFailedException([this.message = '사진을 올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.']);
 
   @override
   String toString() => message;
@@ -67,7 +77,10 @@ class R2StorageService {
       if (doc.exists && doc.data() != null) {
         final data = doc.data()!;
         final pubUrl = (data['publicBaseUrl'] ?? '').toString().trim();
-        if (pubUrl.isNotEmpty) publicBaseUrl = pubUrl;
+        // 예전 공개 주소(*.r2.dev)는 비공개로 바뀌어 401 → 업로드 서버의 보기 주소를 쓴다.
+        if (pubUrl.isNotEmpty && !pubUrl.contains('.r2.dev')) {
+          publicBaseUrl = pubUrl;
+        }
       }
     } catch (e) {
       debugPrint('[R2 Storage] Public config load fallback: $e');
@@ -149,11 +162,9 @@ class R2StorageService {
   }
 
   /// 사진 바이트를 영구적이고 기기간 완벽 호환되는 Base64 Data URL로 변환
+  /// [중단] 사진을 DB 에 글자(Data URL)로 넣지 않는다. 호출되면 업로드 실패로 처리한다.
   static String toDataUrl(Uint8List bytes, String fileName) {
-    final ext = getFileExtension(fileName);
-    final mime = getMimeType(ext);
-    final b64 = base64Encode(bytes);
-    return 'data:$mime;base64,$b64';
+    throw R2UploadFailedException();
   }
 
   /// Firestore 1MB 문서 한도 초과 방지를 위해 사진을 고화질 경량(40~70KB) Data URL로 압축 변환
@@ -164,15 +175,8 @@ class R2StorageService {
     double quality = 0.72,
     int maxChars = 95000,
   }) async {
-    final ext = getFileExtension(fileName);
-    final mime = getMimeType(ext);
-    return compressBytesToDataUrl(
-      bytes,
-      mime,
-      maxDimension: maxDimension,
-      quality: quality,
-      maxChars: maxChars,
-    );
+    // [중단] 사진을 DB 에 글자(Data URL)로 넣지 않는다. 호출되면 업로드 실패로 처리한다.
+    throw R2UploadFailedException();
   }
 
   /// 이미 생성된 Data URL이 Firestore 용량 한도를 초과하지 않도록 자동 경량화
@@ -182,15 +186,11 @@ class R2StorageService {
     double quality = 0.72,
     int maxChars = 95000,
   }) async {
-    if (!url.startsWith('data:image') || url.length <= maxChars) {
+    // Cloudflare 에 올라간 주소(http/https)만 통과. Data URL·기기 경로는 DB 에 넣지 않는다.
+    if (url.startsWith('https://') || url.startsWith('http://')) {
       return url;
     }
-    return compressDataUrlForFirestore(
-      url,
-      maxDimension: maxDimension,
-      quality: quality,
-      maxChars: maxChars,
-    );
+    throw R2UploadFailedException();
   }
 
   /// S3 / R2 공개 URL 반환
@@ -438,8 +438,8 @@ class R2StorageService {
     }
 
     // 5. 오프라인/게스트/서버 점검 시 사진 유실 및 Firestore 1MB 초과 방지를 위한 경량 Data URL 안전 폴백
-    debugPrint('[R2 Storage] Presigned upload unavailable, compressing as lightweight Data URL');
-    return toCompressedDataUrl(bytes, fileName);
+    debugPrint('[R2 Storage] Upload to Cloudflare failed; not storing photo in DB');
+    throw R2UploadFailedException();
   }
 
   // AWS SigV4 헬퍼 함수들
@@ -465,6 +465,32 @@ class R2StorageService {
     final kRegion = _hmacSha256(kDate, regionName);
     final kService = _hmacSha256(kRegion, serviceName);
     return _hmacSha256(kService, 'aws4_request');
+  }
+
+  /// 내가 올린 사진을 Cloudflare 에서 지운다(글·사진 삭제, 프로필 사진 교체 시).
+  /// 업로드 서버가 본인 폴더의 사진만 지우므로 남의 사진·봇 사진은 지워지지 않는다. 실패해도 화면 동작은 막지 않는다.
+  Future<void> deleteOwnPhoto(String? url) async {
+    final u = (url ?? '').trim();
+    final base = ServerConfig.r2UploadBaseUrl;
+    if (!u.startsWith('$base/f/')) return;
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) return;
+      await http
+          .post(
+            Uri.parse('$base/api/r2/delete'),
+            headers: {
+              'Authorization': 'Bearer $idToken',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'url': u}),
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('[R2 Storage] delete skipped: $e');
+    }
   }
 }
 

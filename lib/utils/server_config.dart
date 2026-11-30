@@ -26,8 +26,9 @@ class ServerConfig {
   }
 
   /// Cloudflare R2 퍼블릭 접속 기본 베이스 URL
+  // 버킷 oomu-spot 은 공개 접근이 꺼져 있어 업로드 서버(oomu-upload)의 /f/ 주소로 사진을 보여 준다.
   static const String defaultR2PublicBaseUrl =
-      'https://pub-8d0ba75990524458bc26ba403bf6aef4.r2.dev';
+      'https://oomu-upload.ansimhyang60.workers.dev/f';
 
   static String get r2PublicBaseUrl {
     const envUrl = String.fromEnvironment('R2_PUBLIC_BASE_URL');
