@@ -1817,6 +1817,10 @@ class ChatModals {
   }) {
     final text = (msg['text'] ?? '').toString();
     final sender = (msg['sender'] ?? '상대방').toString();
+    // 사진 메시지는 복사할 글이 없으니 '메시지 내용 복사'를 보이지 않는다(사진 3차 검수)
+    final isPhotoMessage = (msg['type'] ?? '').toString() == 'image' ||
+        (msg['imageUrl'] ?? '').toString().trim().isNotEmpty;
+    final canCopy = !isPhotoMessage && text.trim().isNotEmpty;
 
     showModalBottomSheet(
       context: context,
@@ -1842,6 +1846,7 @@ class ChatModals {
                   ),
                 ),
                 const SizedBox(height: OomuTokens.s16),
+                if (canCopy)
                 ListTile(
                   leading: const Icon(Icons.copy_rounded,
                       color: OomuTokens.textPrimary),
@@ -1855,7 +1860,7 @@ class ChatModals {
                     Clipboard.setData(ClipboardData(text: text));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                          content: Text('📋 메시지가 클립보드에 복사되었습니다.')),
+                          content: Text('메시지를 복사했어요.')),
                     );
                   },
                 ),
