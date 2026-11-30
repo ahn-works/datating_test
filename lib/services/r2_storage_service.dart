@@ -477,6 +477,34 @@ class R2StorageService {
     return _hmacSha256(kService, 'aws4_request');
   }
 
+  /// 프로필 대표 사진을 바꿀 때 사진 목록(photoUrls)도 같이 맞춘다(체크리스트 44번).
+  /// 옛 사진이 목록에 있으면 그 자리를, 없으면 맨 앞을 새 사진으로. 목록이 비어 있으면 [새 사진].
+  static Future<List<String>> photoListWithNewAvatar(
+      String uid, String newUrl, String? oldUrl) async {
+    List<String> list = [];
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      final raw = snap.data()?['photoUrls'];
+      if (raw is List) list = raw.map((e) => e.toString()).toList();
+    } catch (_) {}
+    final old = (oldUrl ?? '').trim();
+    final idx = old.isEmpty ? -1 : list.indexOf(old);
+    if (idx >= 0) {
+      list[idx] = newUrl;
+    } else if (list.isEmpty) {
+      list = [newUrl];
+    } else if (list.first != newUrl) {
+      list.insert(0, newUrl);
+    }
+    // 같은 사진 중복 제거(순서 유지)
+    final seen = <String>{};
+    return list.where((u) => u.isNotEmpty && seen.add(u)).toList();
+  }
+
   /// 프로필 사진을 바꾼 뒤 옛 사진을 지운다. 단, 옛 사진이 아직 프로필 사진 목록(photoUrls)이나
   /// 현재 대표 사진에 쓰이고 있으면 지우지 않는다(사진 깨짐 방지).
   Future<void> deleteReplacedAvatar(String? oldUrl, String newUrl) async {

@@ -346,9 +346,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       // Immediately sync to active user doc (exclude guest)
       final uid = globalData.activeUserId.trim();
       if (Firebase.apps.isNotEmpty && uid.isNotEmpty && uid != 'guest') {
+        // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
+        final photos = await R2StorageService.photoListWithNewAvatar(
+            uid, finalAvatar, previousAvatar);
+        globalData.userPhotos.value = photos;
+        if (mounted) setState(() => _photoUrls = List<String>.from(photos));
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'photoUrl': finalAvatar,
           'avatarUrl': finalAvatar,
+          'photoUrls': photos,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
         unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));

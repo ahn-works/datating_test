@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -254,6 +255,22 @@ class FirestoreChatRepository implements ChatRepository {
       await msgRef.delete();
       // 사진 메시지면 Cloudflare 에서도 내 사진만 지운다
       unawaited(r2Storage.deleteOwnPhoto(photoUrl));
+      // 채팅 목록 미리보기(lastMessage)를 남은 가장 최근 메시지로 맞춘다(체크리스트 47번)
+      try {
+        final roomRef = db.collection('chatRooms').doc(roomId);
+        final latest = await roomRef
+            .collection('messages')
+            .orderBy('timestamp', descending: true)
+            .limit(1)
+            .get();
+        final data = latest.docs.isEmpty ? null : latest.docs.first.data();
+        final preview = data == null
+            ? ''
+            : (data['text'] ?? data['title'] ?? '새 메시지').toString();
+        await roomRef.update({'lastMessage': preview});
+      } catch (e) {
+        debugPrint('[ChatRepository] lastMessage 갱신 생략: $e');
+      }
     }
   }
 }

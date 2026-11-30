@@ -115,12 +115,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
         globalData.updateAvatar(finalAvatar);
 
         try {
+          // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
+          final photos = await R2StorageService.photoListWithNewAvatar(
+              globalData.activeUserId, finalAvatar, previousAvatar);
+          globalData.userPhotos.value = photos;
           await FirebaseFirestore.instance
               .collection('users')
               .doc(globalData.activeUserId)
               .set({
             'photoUrl': finalAvatar,
             'avatarUrl': finalAvatar,
+            'photoUrls': photos,
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
           unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
