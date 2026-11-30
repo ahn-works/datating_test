@@ -275,7 +275,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             padding: const EdgeInsets.symmetric(
                                 vertical: 18, horizontal: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7EE),
+                              color: OomuTokens.primarySubtle,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
                                   color: OomuTokens.primary
