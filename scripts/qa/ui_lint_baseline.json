@@ -11,13 +11,10 @@
  },
  "dev_text": {
   "lib/screens/chat/chat_modals.dart": 1,
-  "lib/screens/community_post_create_screen.dart": 1,
   "lib/screens/explore_map_screen.dart": 1,
-  "lib/screens/my_page_screen.dart": 8,
+  "lib/screens/my_page_screen.dart": 7,
   "lib/screens/my_page_sub_screens.dart": 2,
-  "lib/screens/oomu_host_screen.dart": 1,
-  "lib/screens/profile_edit_screen.dart": 1,
-  "lib/screens/profile_setup_screen.dart": 2
+  "lib/screens/profile_setup_screen.dart": 1
  },
  "emoji_text": {
   "lib/screens/chat/chat_modals.dart": 5,

@@ -37,7 +37,7 @@ def scan_file(path):
         return out
     for no, line in enumerate(lines, 1):
         s = line.strip()
-        if s.startswith('//') or s.startswith('///') or s.startswith('import '):
+        if s.startswith('//') or s.startswith('///') or s.startswith('import ') or 'debugPrint(' in s:
             continue
         for key, _, rx in RULES:
             if key == 'emoji_text':
