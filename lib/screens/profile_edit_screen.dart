@@ -337,6 +337,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         _avatarUrl = finalAvatar;
         _isUploadingPhoto = false;
       });
+      // 바꾸기 전 사진: DB 저장이 끝난 뒤, 다른 곳에 안 쓰이면 Cloudflare 에서 지운다
+      final previousAvatar = globalData.userAvatar.value;
       globalData.updateAvatar(finalAvatar);
 
       // Immediately sync to active user doc (exclude guest)
@@ -347,6 +349,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           'avatarUrl': finalAvatar,
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
+        unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
       }
 
       if (mounted) {

@@ -107,6 +107,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
           finalAvatar =
               await R2StorageService.toCompressedDataUrl(bytes, file.name);
         }
+        // 바꾸기 전 사진: DB 저장이 끝난 뒤, 다른 곳에 안 쓰이면 Cloudflare 에서 지운다
+        final previousAvatar = globalData.userAvatar.value;
         globalData.updateAvatar(finalAvatar);
 
         try {
@@ -118,6 +120,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
             'avatarUrl': finalAvatar,
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
+          unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
         } catch (_) {}
 
         if (mounted) {

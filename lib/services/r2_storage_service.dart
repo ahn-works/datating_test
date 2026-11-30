@@ -467,6 +467,33 @@ class R2StorageService {
     return _hmacSha256(kService, 'aws4_request');
   }
 
+  /// 프로필 사진을 바꾼 뒤 옛 사진을 지운다. 단, 옛 사진이 아직 프로필 사진 목록(photoUrls)이나
+  /// 현재 대표 사진에 쓰이고 있으면 지우지 않는다(사진 깨짐 방지).
+  Future<void> deleteReplacedAvatar(String? oldUrl, String newUrl) async {
+    final old = (oldUrl ?? '').trim();
+    if (old.isEmpty || old == newUrl.trim()) return;
+    try {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      final data = snap.data() ?? const <String, dynamic>{};
+      final inUse = <String>{
+        (data['avatarUrl'] ?? '').toString(),
+        (data['photoUrl'] ?? '').toString(),
+        if (data['photoUrls'] is List)
+          ...(data['photoUrls'] as List).map((e) => e.toString()),
+      };
+      if (inUse.contains(old)) return;
+      await deleteOwnPhoto(old);
+    } catch (e) {
+      debugPrint('[R2 Storage] replaced avatar delete skipped: $e');
+    }
+  }
+
   /// 내가 올린 사진을 Cloudflare 에서 지운다(글·사진 삭제, 프로필 사진 교체 시).
   /// 업로드 서버가 본인 폴더의 사진만 지우므로 남의 사진·봇 사진은 지워지지 않는다. 실패해도 화면 동작은 막지 않는다.
   Future<void> deleteOwnPhoto(String? url) async {

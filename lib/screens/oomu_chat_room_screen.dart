@@ -1253,16 +1253,20 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 style: const TextStyle(
                     fontSize: OomuTokens.fs11, color: OomuTokens.textMuted)),
           if (isMe) const SizedBox(width: OomuTokens.s4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(OomuTokens.r16),
-            child: SizedBox(
-              width: 200,
-              height: 200,
-              child: appNetImage(
-                imageUrl,
-                fit: BoxFit.cover,
+          // 사진 메시지도 길게 누르면 메시지 메뉴(내 메시지면 삭제 → Cloudflare 사진도 삭제)
+          GestureDetector(
+            onLongPress: () => _showMessageActionSheet(msg),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
+              child: SizedBox(
                 width: 200,
                 height: 200,
+                child: appNetImage(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  width: 200,
+                  height: 200,
+                ),
               ),
             ),
           ),
