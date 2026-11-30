@@ -76,10 +76,12 @@ class _MyPageScreenState extends State<MyPageScreen> {
         if (file == null) return;
 
         if (!R2StorageService.isImageFile(file.name)) {
+          // 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 45번)
+          if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('⚠️ 사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.')),
+                  content: Text('사진 파일(JPG, PNG, WEBP)만 올릴 수 있어요.')),
             );
           }
           return;
@@ -136,9 +138,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(source == ImageSource.camera
-                  ? '📸 카메라로 촬영한 프로필 사진이 Cloudflare R2에 등록되었습니다!'
-                  : '🖼️ 갤러리에서 선택한 프로필 사진이 Cloudflare R2에 등록되었습니다!'),
-              backgroundColor: const Color(0xFFF38020),
+                  ? '프로필 사진을 바꿨어요.'
+                  : '프로필 사진을 바꿨어요.'),
+              backgroundColor: OomuTokens.primary,
             ),
           );
         }
@@ -192,16 +194,19 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               fontWeight: FontWeight.w800,
                               color: textPrimary)),
                       const Spacer(),
+                      // 저장소 이름 뱃지는 개발 빌드에서만(사용자 화면에 개발자용 문구 금지, 체크리스트 35번)
+                      if (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS',
+                          defaultValue: false))
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                             color:
-                                const Color(0xFFF38020).withValues(alpha: 0.12),
+                                OomuTokens.primary.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(6)),
                         child: const Text('R2 oomu-spot',
                             style: TextStyle(
-                                color: Color(0xFFF38020),
+                                color: OomuTokens.primary,
                                 fontSize: 11,
                                 fontWeight: FontWeight.bold)),
                       ),
@@ -273,7 +278,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               color: const Color(0xFFFFF7EE),
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                  color: const Color(0xFFF38020)
+                                  color: OomuTokens.primary
                                       .withValues(alpha: 0.35)),
                             ),
                             child: Column(
@@ -282,7 +287,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFF38020),
+                                    color: OomuTokens.primary,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(Icons.photo_library_rounded,
@@ -312,7 +317,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       padding: const EdgeInsets.symmetric(
                           vertical: 12, horizontal: 16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF38020).withValues(alpha: 0.1),
+                        color: OomuTokens.primary.withValues(alpha: 0.1),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Row(
@@ -321,11 +326,11 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Color(0xFFF38020))),
+                                  strokeWidth: 2, color: OomuTokens.primary)),
                           SizedBox(width: 12),
-                          Text('Cloudflare R2 (oomu-spot)에 사진 업로드 중...',
+                          Text('사진을 올리는 중이에요…',
                               style: TextStyle(
-                                  color: Color(0xFFF38020),
+                                  color: OomuTokens.primary,
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold)),
                         ],
@@ -365,7 +370,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                   content: Text(
-                                      '✨ [${item['name']}] 프로필 사진으로 변경되었습니다!')),
+                                      '프로필 사진을 바꿨어요.')),
                             );
                           },
                           child: Container(
@@ -485,7 +490,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                   content: Text(
-                                      '☁️ Cloudflare R2 프로필 사진이 적용되었습니다!')),
+                                      '프로필 사진을 바꿨어요.')),
                             );
                           }
                         },

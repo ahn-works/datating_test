@@ -102,6 +102,11 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   @override
   void dispose() {
+    if (!_meetupSaved &&
+        _coverImageUrl.isNotEmpty &&
+        _coverImageUrl != (widget.initialCoverImageUrl ?? '')) {
+      r2Storage.deleteOwnPhoto(_coverImageUrl);
+    }
     _placeDebounce?.cancel();
     _formScrollController.dispose();
     _titleFocusNode.dispose();
@@ -219,6 +224,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   }
 
   String _coverImageUrl = '';
+  // 모임을 저장했는지: 저장 안 하고 나가면 올려 둔 커버 사진을 R2 에서 지운다(체크리스트 48번)
+  bool _meetupSaved = false;
 
   int _parseMaxMembers() {
     final nums = RegExp(r'(\d+)')
@@ -346,7 +353,14 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 );
               }
               if (mounted) {
+                // 커버를 다른 사진으로 바꾸면 앞서 올린 사진은 지운다(체크리스트 48번)
+                final previousCover = _coverImageUrl;
                 setState(() => _coverImageUrl = finalCover);
+                if (previousCover.isNotEmpty &&
+                    previousCover != finalCover &&
+                    previousCover != (widget.initialCoverImageUrl ?? '')) {
+                  r2Storage.deleteOwnPhoto(previousCover);
+                }
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
@@ -657,6 +671,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       await batch.commit();
+      _meetupSaved = true;
 
       if (mounted) {
         showDialog(

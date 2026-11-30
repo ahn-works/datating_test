@@ -227,7 +227,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           if (!R2StorageService.isImageFile(image.name)) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('⚠️ 사진 파일(JPG, PNG, WEBP 등)만 전송할 수 있습니다.')),
+                  content: Text('사진 파일(JPG, PNG, WEBP)만 보낼 수 있어요.')),
             );
             return;
           }

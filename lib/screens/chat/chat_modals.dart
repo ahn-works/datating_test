@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../services/ai_service.dart';
 import '../../ui/oomu_button.dart';
+import '../../ui/oomu_sheet.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
 import '../../utils/global_data.dart';
@@ -1873,42 +1874,11 @@ class ChatModals {
                             color: OomuTokens.textMuted)),
                     onTap: () async {
                       Navigator.pop(ctx);
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (dCtx) => AlertDialog(
-                          backgroundColor: OomuTokens.surface,
-                          shape: RoundedRectangleBorder(
-                              borderRadius:
-                                  BorderRadius.circular(OomuTokens.r16)),
-                          title: const Text('메시지를 삭제할까요?',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs16,
-                                  fontWeight: FontWeight.w700,
-                                  color: OomuTokens.textPrimary)),
-                          content: const Text(
-                              '삭제된 메시지는 대화방 참여자 모두에게 더 이상 보이지 않아요.',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs14,
-                                  color: OomuTokens.textSecondary)),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(dCtx, false),
-                              child: const Text('취소',
-                                  style: TextStyle(
-                                      fontSize: OomuTokens.fs14,
-                                      color: OomuTokens.textSecondary)),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.pop(dCtx, true),
-                              child: const Text('삭제',
-                                  style: TextStyle(
-                                      fontSize: OomuTokens.fs14,
-                                      color: OomuTokens.coral,
-                                      fontWeight: FontWeight.w700)),
-                            ),
-                          ],
-                        ),
-                      );
+                      final confirm = await OomuSheet.confirm(
+                          context,
+                          title: '메시지를 삭제할까요?',
+                          message: '삭제한 메시지는 대화방 참여자 모두에게 더 이상 보이지 않아요.',
+                        );
                       if (confirm == true) {
                         await onDelete();
                       }

@@ -117,7 +117,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
           _isUploadingPhoto = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('📸 사진이 안전하게 등록되었습니다!')),
+          const SnackBar(content: Text('사진을 첨부했어요.')),
         );
       }
     } catch (e) {

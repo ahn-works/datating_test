@@ -16,7 +16,7 @@ enum R2UploadCategory {
 
 class R2InvalidFileTypeException implements Exception {
   final String message;
-  R2InvalidFileTypeException([this.message = '사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.']);
+  R2InvalidFileTypeException([this.message = '사진 파일(JPG, PNG, WEBP)만 올릴 수 있어요.']);
 
   @override
   String toString() => message;
@@ -37,8 +37,8 @@ class R2FileSizeExceededException implements Exception {
   R2FileSizeExceededException(this.sizeInBytes, this.maxBytes);
 
   @override
-  String toString() => '사진 파일 크기가 너무 큽니다 (${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)}MB). '
-      'Cloudflare 무료 요금제 용량 관리를 위해 ${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하의 사진만 업로드 가능합니다.';
+  String toString() => '사진이 너무 커요(${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)}MB). '
+      '${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하 사진으로 다시 골라 주세요.';
 }
 
 /// Cloudflare R2 고성능 사진 스토리지 서비스 (서버 Presigned URL 격리 준수)
@@ -363,7 +363,7 @@ class R2StorageService {
   }) async {
     // 1. 사진 파일 확장자 및 매직 바이트 검증
     if (!isImageFile(fileName, bytes)) {
-      throw R2InvalidFileTypeException('사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.');
+      throw R2InvalidFileTypeException();
     }
 
     // 2. 파일 용량 제한 (5MB)

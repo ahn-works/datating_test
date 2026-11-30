@@ -364,8 +364,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(source == ImageSource.camera
-                ? '📸 카메라로 촬영한 새 프로필 사진이 설정되었습니다!'
-                : '🖼️ 갤러리에서 선택한 새 프로필 사진이 설정되었습니다!'),
+                ? '프로필 사진을 바꿨어요.'
+                : '프로필 사진을 바꿨어요.'),
             backgroundColor: const Color(0xFFF25767),
           ),
         );

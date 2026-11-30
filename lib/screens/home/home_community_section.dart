@@ -688,20 +688,27 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Row(
+                        // 사진 글은 썸네일 옆이라 줄 폭이 좁다(360px에서 약 110px). 좁으면 매너온도 뱃지를 빼고
+                        // 메타는 시간만 보여 이름·시간이 0폭으로 사라지지 않게 한다(체크리스트 49번).
+                        child: LayoutBuilder(builder: (_, box) {
+                          final narrow = box.maxWidth < 170;
+                          return Row(
                           children: [
-                            Text(
-                              authorName,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: OomuTokens.textPrimary,
+                            // 좁은 화면에서 이름이 길면 말줄임(매너온도 뱃지가 하트에 붙지 않게, 체크리스트 49번)
+                            Flexible(
+                              child: Text(
+                                authorName,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: OomuTokens.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                             const SizedBox(width: 6),
-                            if (authorManner != null)
+                            if (authorManner != null && !narrow)
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 5, vertical: 1.5),
@@ -735,7 +742,9 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                               const SizedBox(width: 8),
                               Flexible(
                                 child: Text(
-                                  meta,
+                                  narrow
+                                      ? resolvePostTimeLabel(post).trim()
+                                      : meta,
                                   style: const TextStyle(
                                     fontSize: 12,
                                     color: Color(0xFF8E8E93),
@@ -748,8 +757,10 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                               ),
                             ],
                           ],
-                        ),
+                        );
+                        }),
                       ),
+                      const SizedBox(width: 8),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () async {

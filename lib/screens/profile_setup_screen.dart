@@ -251,7 +251,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               const SizedBox(height: 16),
               Text(
                 targetIndex == 0
-                    ? '⭐ 대표 정면 사진 등록'
+                    ? '대표 정면 사진 등록'
                     : '${targetIndex + 1}번째 사진 등록',
                 style: const TextStyle(
                     fontSize: OomuTokens.fs17,
@@ -347,7 +347,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(targetIndex == 0
-                ? '⭐ 대표 사진이 성공적으로 등록되었습니다!'
+                ? '대표 사진을 등록했어요.'
                 : '${targetIndex + 1}번째 사진이 등록되었습니다!'),
             backgroundColor: primaryColor,
             duration: const Duration(seconds: 2),
@@ -664,7 +664,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('🎉 프로필 등록이 완료되었습니다! 환영합니다.'),
+            content: Text('프로필을 등록했어요. 환영해요!'),
             backgroundColor: OomuTokens.coral,
             duration: Duration(seconds: 2),
           ),
@@ -891,7 +891,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: primaryColor)),
                 SizedBox(width: 8),
-                Text('사진을 Cloudflare R2 스토리지에 업로드 중...',
+                Text('사진을 올리는 중이에요…',
                     style: TextStyle(
                         fontSize: OomuTokens.fs12,
                         color: primaryColor,
@@ -996,7 +996,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           ]
                         : null,
                   ),
-                  child: const Text('⭐ 대표 사진',
+                  child: const Text('대표 사진',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: OomuTokens.fs11,
