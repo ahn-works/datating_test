@@ -1,3 +1,4 @@
+import 'dart:async';
 import '../ui/oomu_tokens.dart';
 import '../widgets/phone_verification_field.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../services/auth_service.dart';
 import '../services/r2_storage_service.dart';
+import '../utils/server_config.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../constants/profile_options.dart';
@@ -39,6 +41,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   // Step 1: 사진 슬롯 (최대 4장, 1번 슬롯 = 대표 정면 사진)
   final List<String> _photoUrls = [];
+  // 이 화면에서 R2에 올렸지만 아직 프로필로 저장 안 된 사진. 건너뛰기·교체·빼기 때 지운다(사진 4차 검수 5번).
+  final Set<String> _uploadedThisScreen = <String>{};
 
   // Step 2: 기본 인적사항 & 본인 인증
   final TextEditingController _nicknameController = TextEditingController();
@@ -334,6 +338,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             await R2StorageService.toCompressedDataUrl(bytes, picked.name);
       }
 
+      if (finalUrl.startsWith('${ServerConfig.r2UploadBaseUrl}/f/')) {
+        _uploadedThisScreen.add(finalUrl);
+      }
+      if (targetIndex < _photoUrls.length) {
+        final replaced = _photoUrls[targetIndex];
+        if (replaced != finalUrl && _uploadedThisScreen.remove(replaced)) {
+          unawaited(r2Storage.deleteOwnPhoto(replaced));
+        }
+      }
       setState(() {
         if (targetIndex < _photoUrls.length) {
           _photoUrls[targetIndex] = finalUrl;
@@ -348,7 +361,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           SnackBar(
             content: Text(targetIndex == 0
                 ? '대표 사진을 등록했어요.'
-                : '${targetIndex + 1}번째 사진이 등록되었습니다!'),
+                : '${targetIndex + 1}번째 사진을 등록했어요.'),
             backgroundColor: primaryColor,
             duration: const Duration(seconds: 2),
           ),
@@ -365,6 +378,10 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   void _removePhoto(int index) {
     if (index < _photoUrls.length) {
+      final removed = _photoUrls[index];
+      if (_uploadedThisScreen.remove(removed)) {
+        unawaited(r2Storage.deleteOwnPhoto(removed));
+      }
       setState(() {
         _photoUrls.removeAt(index);
       });
@@ -620,6 +637,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           TextButton(
             onPressed: () {
               Navigator.pop(ctx);
+              // 건너뛰면 이 화면에서 올린 사진은 프로필로 저장되지 않으므로 R2에서 지운다
+              for (final url in _uploadedThisScreen) {
+                unawaited(r2Storage.deleteOwnPhoto(url));
+              }
+              _uploadedThisScreen.clear();
               globalData.setSkipProfileSetup(true);
               Navigator.of(context).pushAndRemoveUntil(
                 MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),

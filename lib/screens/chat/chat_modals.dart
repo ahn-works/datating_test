@@ -1,3 +1,4 @@
+import '../../widgets/balanced_text.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -185,8 +186,9 @@ class ChatModals {
       {required VoidCallback onTap}) {
     return BouncyTap(
       onTap: onTap,
+      // 글자 크게(1.5배)에서 '사진/앨 / 범'처럼 끊기지 않게 칸을 넓히고 어절 단위 줄바꿈(360px에서 한 줄 4개 유지)
       child: SizedBox(
-        width: 60,
+        width: 68,
         child: Column(
           children: [
             Container(
@@ -199,15 +201,23 @@ class ChatModals {
               child: Icon(icon, color: OomuTokens.textPrimary, size: 24),
             ),
             const SizedBox(height: OomuTokens.s8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
+            Builder(builder: (labelContext) {
+              const labelStyle = TextStyle(
                 fontSize: OomuTokens.fs11,
                 fontWeight: FontWeight.w600,
                 color: OomuTokens.textSecondary,
-              ),
-            ),
+              );
+              return Text(
+                BalancedText.keepAll(
+                  label,
+                  DefaultTextStyle.of(labelContext).style.merge(labelStyle),
+                  MediaQuery.textScalerOf(labelContext),
+                  68,
+                ),
+                textAlign: TextAlign.center,
+                style: labelStyle,
+              );
+            }),
           ],
         ),
       ),
@@ -1873,7 +1883,7 @@ class ChatModals {
                             fontSize: OomuTokens.fs14,
                             color: OomuTokens.coral,
                             fontWeight: FontWeight.w600)),
-                    subtitle: const Text('이 메시지를 대화방에서 완전히 삭제합니다',
+                    subtitle: const Text('대화방에서 이 메시지를 지워요',
                         style: TextStyle(
                             fontSize: OomuTokens.fs12,
                             color: OomuTokens.textMuted)),

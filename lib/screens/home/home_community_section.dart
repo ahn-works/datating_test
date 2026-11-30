@@ -693,6 +693,10 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                         child: LayoutBuilder(builder: (_, box) {
                           // 사진 글은 폭과 관계없이 좁은 모드(430px에서도 시간이 잘리던 문제, 체크리스트 56번)
                           final narrow = image.isNotEmpty || box.maxWidth < 170;
+                          // 글자 크게(1.2배 초과)로 줄이 아주 좁으면 시간은 빼고 이름을 남긴다(360px·1.5배에서 '우…', 사진 4차 검수 3번)
+                          final nameOnly = narrow &&
+                              box.maxWidth < 130 &&
+                              MediaQuery.textScalerOf(context).scale(10) > 12;
                           return Row(
                           children: [
                             // 좁은 화면에서 이름이 길면 말줄임(매너온도 뱃지가 하트에 붙지 않게, 체크리스트 49번)
@@ -739,7 +743,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                   ],
                                 ),
                               ),
-                            if (meta.isNotEmpty) ...[
+                            if (meta.isNotEmpty && !nameOnly) ...[
                               const SizedBox(width: 8),
                               Flexible(
                                 // 좁은 모드의 시간은 짧으니 필요한 만큼만 쓰고 남는 폭은 이름에(flex 0 = 고정 폭)

@@ -1,3 +1,4 @@
+import '../widgets/balanced_text.dart';
 import 'dart:async';
 import '../services/auth_service.dart';
 import 'package:flutter/material.dart';
@@ -213,12 +214,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text('사진 불러오기 또는 즉시 촬영으로 프로필 사진을 변경하세요.',
+                  Text(BalancedText.display('사진을 불러오거나 바로 찍어서 프로필 사진을 바꿀 수 있어요.'),
                       style: TextStyle(fontSize: 13, color: textSecondary)),
                   const SizedBox(height: 18),
 
                   // 1 & 2: Primary Action Cards (Camera & Gallery)
-                  Row(
+                  // 글자 크게에서 두 카드 높이가 달라지지 않게 같은 높이로(사진 4차 검수 2번)
+                  IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: InkWell(
@@ -255,7 +259,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         fontSize: 15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
-                                Text('카메라로 바로 촬영',
+                                Text(BalancedText.display('카메라로 촬영'),
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                         fontSize: 12, color: textSecondary)),
                               ],
@@ -300,7 +305,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         fontSize: 15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
-                                Text('갤러리/앨범 선택',
+                                Text(BalancedText.display('앨범에서 선택'),
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
                                         fontSize: 12, color: textSecondary)),
                               ],
@@ -309,6 +315,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         ),
                       ),
                     ],
+                  ),
                   ),
 
                   if (isUploading) ...[

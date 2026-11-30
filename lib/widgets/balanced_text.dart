@@ -65,6 +65,38 @@ class BalancedText extends StatelessWidget {
     return b.toString();
   }
 
+  /// 띄어쓰기에서만 줄을 나눈 문자열을 돌려줍니다(어절 중간 줄바꿈 방지, keep-all).
+  /// 글자 폭을 [style]·[scaler](글자 크게 포함)로 직접 재서 [maxWidth]를 넘으면 앞 어절에서 줄을 바꿉니다.
+  /// U+2060 이 무시되는 짧은 라벨(도구 이름 등)에 씁니다. 한 어절이 [maxWidth]보다 길면 그 어절은 그대로 둡니다.
+  static String keepAll(
+      String text, TextStyle style, TextScaler scaler, double maxWidth) {
+    final words = text.trim().split(' ').where((w) => w.isNotEmpty).toList();
+    if (words.length < 2) return text;
+    double widthOf(String s) {
+      final tp = TextPainter(
+        text: TextSpan(text: s, style: style),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      return tp.width;
+    }
+
+    final lines = <String>[];
+    var current = '';
+    for (final word in words) {
+      final candidate = current.isEmpty ? word : '$current $word';
+      if (current.isNotEmpty && widthOf(candidate) > maxWidth - 2) {
+        lines.add(current);
+        current = word;
+      } else {
+        current = candidate;
+      }
+    }
+    if (current.isNotEmpty) lines.add(current);
+    return lines.join('\n');
+  }
+
   /// [display] 결과를 원문으로 되돌립니다(테스트·검증용).
   static String restore(String shown) =>
       shown.replaceAll('\u2060', '').replaceAll('\u00A0', ' ');
