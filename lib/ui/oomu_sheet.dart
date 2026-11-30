@@ -32,7 +32,9 @@ class OomuSheet extends StatelessWidget {
       isScrollControlled: isScrollControlled,
       backgroundColor: Colors.transparent,
       elevation: 0,
-      builder: (ctx) => Center(
+      // 바텀시트는 화면 아래에 붙인다(Center 는 세로 가운데로 떠 있게 만들었음)
+      builder: (ctx) => Align(
+        alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
           constraints:
               const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
