@@ -8,6 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/global_data.dart';
 import '../utils/image_compressor.dart';
 import '../utils/server_config.dart';
+import 'r2_storage_service.dart';
 import 'solapi_sms_service.dart';
 import 'naver_map_service.dart';
 
@@ -171,6 +172,10 @@ class AuthService {
     final uid = user.uid;
 
     try {
+      // 0. 내가 올린 사진(Cloudflare R2)을 모두 삭제 — 계정을 지우면 토큰이 없어져 지울 수 없으므로 가장 먼저(체크리스트 63번)
+      final deletedPhotos = await r2Storage.deleteAllMyPhotos();
+      debugPrint('[AuthService] R2 photos deleted on withdrawal: $deletedPhotos');
+
       // 1. Firestore 내 사용자 관련 데이터 영구 삭제
       try {
         await _firestore

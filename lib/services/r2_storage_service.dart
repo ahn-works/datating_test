@@ -554,6 +554,34 @@ class R2StorageService {
       debugPrint('[R2 Storage] delete skipped: $e');
     }
   }
+
+  /// 회원 탈퇴 때 내가 올린 사진(프로필·모임 커버·글·채팅)을 Cloudflare 에서 모두 지운다(체크리스트 63번).
+  /// 업로드 서버가 토큰 주인 폴더만 지우므로 다른 사람 사진은 지워지지 않는다.
+  /// 지운 개수를 돌려주고, 실패하면 -1 (탈퇴 자체는 막지 않는다).
+  Future<int> deleteAllMyPhotos() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return -1;
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) return -1;
+      final res = await http
+          .post(
+            Uri.parse('${ServerConfig.r2UploadBaseUrl}/api/r2/delete-mine'),
+            headers: {
+              'Authorization': 'Bearer $idToken',
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return -1;
+      final data = jsonDecode(res.body);
+      return (data is Map && data['deleted'] is int) ? data['deleted'] as int : 0;
+    } catch (e) {
+      debugPrint('[R2 Storage] delete-mine skipped: $e');
+      return -1;
+    }
+  }
 }
 
 final r2Storage = R2StorageService();

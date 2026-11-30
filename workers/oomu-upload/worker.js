@@ -8,6 +8,8 @@
 // GET  /f/<key>                         -> 사진 보기 (예전 봇 사진 profiles/초연.png 등 포함)
 // POST /api/r2/delete  (Authorization: Bearer <Firebase ID 토큰>, body: { key 또는 url })
 //   -> 본인 폴더(<category>/<본인 uid>/...)의 사진만 삭제. 남의 사진·봇 사진은 403
+// POST /api/r2/delete-mine (Authorization: Bearer <Firebase ID 토큰>)
+//   -> 회원 탈퇴 때 본인 폴더 3곳(profiles·covers·chats/<본인 uid>/)의 사진을 모두 삭제 (체크리스트 63번)
 //
 // 바인딩: BUCKET(R2 oomu-spot), SIGN_SECRET(비밀), FIREBASE_PROJECT(test-b54fc)
 
@@ -190,6 +192,28 @@ async function deleteFile(req, env) {
   return json(req, 200, { ok: true, key });
 }
 
+// 회원 탈퇴: 토큰 주인의 폴더만 통째로 지운다. 다른 사람·봇 사진은 경로가 달라 건드리지 않는다.
+async function deleteMine(req, env) {
+  const auth = req.headers.get('Authorization') || '';
+  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  const uid = token ? await verifyFirebaseToken(token, env.FIREBASE_PROJECT) : null;
+  if (!uid) return json(req, 401, { error: '로그인이 필요해요' });
+  let deleted = 0;
+  for (const category of CATEGORIES) {
+    let cursor;
+    do {
+      const page = await env.BUCKET.list({ prefix: `${category}/${uid}/`, cursor, limit: 1000 });
+      const keys = page.objects.map((o) => o.key);
+      if (keys.length) {
+        await env.BUCKET.delete(keys);
+        deleted += keys.length;
+      }
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+  }
+  return json(req, 200, { ok: true, deleted });
+}
+
 async function getFile(req, env, key) {
   const obj = await env.BUCKET.get(key);
   if (!obj) return new Response('not found', { status: 404, headers: cors(req) });
@@ -208,6 +232,7 @@ export default {
     if (req.method === 'POST' && url.pathname === '/api/r2/sign-upload') return signUpload(req, env, url.origin);
     if (req.method === 'PUT' && url.pathname === '/api/r2/put') return putUpload(req, env, url);
     if (req.method === 'POST' && url.pathname === '/api/r2/delete') return deleteFile(req, env);
+    if (req.method === 'POST' && url.pathname === '/api/r2/delete-mine') return deleteMine(req, env);
     if (req.method === 'GET' && url.pathname.startsWith('/f/')) {
       const key = decodeURIComponent(url.pathname.slice(3));
       const okNew = /^(profiles|covers|chats)\/[A-Za-z0-9_-]+\/[0-9]+-[0-9a-f]+\.(jpg|png|webp|gif|heic)$/.test(key);
