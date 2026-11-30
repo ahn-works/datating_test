@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../ui/oomu_tokens.dart';
@@ -1443,6 +1444,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: OomuTokens.background,
+      // 글래스 메뉴바 뒤로 화면 내용이 비치도록 본문을 바 아래까지 늘린다(2026-11-30 시안 B)
+      extendBody: true,
       appBar: _homeDashboardTab == 0
           ? HomeHeaderAppBar(
               currentLocation: _currentLocation,
@@ -1464,39 +1467,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           onExplore: () =>
                               setState(() => _homeDashboardTab = 0))
                       : const MyPageScreen(isEmbedded: true)))),
-      floatingActionButton: _homeDashboardTab == 0
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        OOMUHostScreen(initialLocation: _currentLocation),
-                  ),
-                );
-              },
-              backgroundColor: OomuTokens.textPrimary,
-              foregroundColor: Colors.white,
-              elevation: 1,
-              highlightElevation: 2,
-              shape: const StadiumBorder(),
-              tooltip: '새 모임 열기',
-              icon: const CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.event_available_outlined, color: OomuTokens.textPrimary, size: 16),
-              ),
-              label: const Text(
-                '모임 열기',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: OomuTokens.fontFamily,
-                ),
-              ),
-            )
-          : null,
+      // '모임 열기'는 메뉴바 옆 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
+      floatingActionButton: null,
       bottomNavigationBar: _buildBottomNav(context),
     );
   }
@@ -1721,14 +1693,103 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     );
   }
 
-  Widget _buildBottomNav(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: OomuTokens.border, width: 1),
+  /// OOMU 글래스 표면: 반투명 흰색 + 뒤 흐림 + 흰 테두리 + 아주 옅은 그림자 (시안 B)
+  Widget _glassSurface({required double radius, required Widget child}) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: OomuTokens.textPrimary.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.66),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+            ),
+            child: child,
+          ),
         ),
       ),
+    );
+  }
+
+  /// 홈 탭 '모임 열기': 메뉴바와 같은 유리 재질의 동그라미 + 코랄 '+' (예전 FloatingActionButton.extended 와 같은 이동)
+  Widget _buildCreateMeetupButton(BuildContext context) {
+    return Tooltip(
+      message: '새 모임 열기',
+      child: Semantics(
+        button: true,
+        label: '모임 열기',
+        child: _glassSurface(
+          radius: 32,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        OOMUHostScreen(initialLocation: _currentLocation),
+                  ),
+                );
+              },
+              child: const SizedBox(
+                width: 64,
+                height: 64,
+                child: Icon(Icons.add_rounded,
+                    color: OomuTokens.primary, size: 30),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNav(BuildContext context) {
+    final bool showCreateButton = _homeDashboardTab == 0;
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      // 떠 있는 바: 양옆 16, 아래 12 + 기기 안전 영역
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: _glassSurface(
+              radius: 24,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: _buildBottomNavBar(context),
+              ),
+            ),
+          ),
+          if (showCreateButton) ...[
+            const SizedBox(width: 12),
+            _buildCreateMeetupButton(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavBar(BuildContext context) {
+    return Container(
+      // 유리 표면 위에 올리므로 흰 배경·윗줄 테두리 없이 투명하게
+      color: Colors.transparent,
       child: Theme(
         data: Theme.of(context).copyWith(
           splashColor: Colors.transparent,
@@ -1746,7 +1807,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           unselectedLabelStyle:
               const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
           elevation: 0,
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
           onTap: (index) {
             OomuHaptics.selection();
             if (index == 3) {
