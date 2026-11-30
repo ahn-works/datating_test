@@ -386,7 +386,8 @@ class R2StorageService {
       if (user != null) {
         final idToken = await user.getIdToken();
         if (idToken != null && idToken.isNotEmpty) {
-          final proxyBase = ServerConfig.serverProxyUrl;
+          // 사진 업로드는 Cloudflare Worker(oomu-upload)로 보낸다 (Firebase 무료 플랜: 서버 함수 없음)
+          final proxyBase = ServerConfig.r2UploadBaseUrl;
           final signUri = Uri.parse('$proxyBase/api/r2/sign-upload');
 
           final signResponse = await http

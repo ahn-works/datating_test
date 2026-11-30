@@ -13,6 +13,18 @@ class ServerConfig {
     return defaultFunctionsUrl;
   }
 
+  /// 사진 업로드 서버(Cloudflare Worker oomu-upload). Firebase 무료 플랜이라 서버 함수 대신 사용.
+  static const String defaultR2UploadUrl =
+      'https://oomu-upload.ansimhyang60.workers.dev';
+
+  static String get r2UploadBaseUrl {
+    const envUrl = String.fromEnvironment('OOMU_R2_UPLOAD_URL');
+    if (envUrl.isNotEmpty) {
+      return envUrl.endsWith('/') ? envUrl.substring(0, envUrl.length - 1) : envUrl;
+    }
+    return defaultR2UploadUrl;
+  }
+
   /// Cloudflare R2 퍼블릭 접속 기본 베이스 URL
   static const String defaultR2PublicBaseUrl =
       'https://pub-8d0ba75990524458bc26ba403bf6aef4.r2.dev';
