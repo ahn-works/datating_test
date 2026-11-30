@@ -321,6 +321,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           category: R2UploadCategory.profile,
         );
       } catch (e) {
+        // 사진 형식·크기 문제는 진짜 이유를 그대로 보여 준다(체크리스트 43번)
+        if (e is R2InvalidFileTypeException || e is R2FileSizeExceededException) rethrow;
         debugPrint('[R2 Storage] Upload fallback: $e');
         uploadedUrl = file.path;
       }

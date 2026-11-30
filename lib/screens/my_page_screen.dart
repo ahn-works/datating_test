@@ -13,6 +13,7 @@ import 'profile_edit_screen.dart';
 import 'saved_meetups_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
+import '../utils/server_config.dart';
 import 'settings_screen.dart';
 import 'my_page_sub_screens.dart';
 import 'user_profile_screen.dart';
@@ -95,6 +96,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
             category: R2UploadCategory.profile,
           );
         } catch (e) {
+          // 사진 형식·크기 문제는 진짜 이유를 그대로 보여 준다(체크리스트 43번)
+          if (e is R2InvalidFileTypeException || e is R2FileSizeExceededException) rethrow;
           debugPrint('[R2 Storage] Upload fallback: $e');
           avatarUrl = file.path;
         }
@@ -412,6 +415,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       },
                     ),
                   ),
+                  // 사진 링크 직접 등록: 운영 앱에서는 숨김(개발 빌드 OOMU_DEV_ACCOUNTS 전용, 체크리스트 42번)
+                  if (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS',
+                      defaultValue: false)) ...[
                   const SizedBox(height: 16),
                   Text('Cloudflare R2 사진 링크 직접 등록',
                       style: TextStyle(
@@ -449,6 +455,16 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         ),
                         onPressed: () async {
                           final url = r2UrlController.text.trim();
+                          // 우리 사진 서버(oomu-upload)의 주소만 받는다(체크리스트 42번)
+                          if (url.isNotEmpty &&
+                              !url.startsWith(
+                                  '${ServerConfig.r2UploadBaseUrl}/f/')) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('우무에 올린 사진 주소만 등록할 수 있어요.')),
+                            );
+                            return;
+                          }
                           if (url.isNotEmpty) {
                             globalData.updateAvatar(url);
                             try {
@@ -475,6 +491,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       ),
                     ],
                   ),
+                  ],
                   const SizedBox(height: 12),
                 ],
               ),

@@ -139,10 +139,20 @@ class R2StorageService {
       if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return true;
       // GIF: 47 49 46 38
       if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38) return true;
-      // WEBP: 52 49 46 46 (RIFF)
-      if (bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46) return true;
+      // WEBP: 52 49 46 46 (RIFF) + 'WEBP'
+      if (bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
+          bytes.length >= 12 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
+        return true;
+      }
+      // HEIC/HEIF: 4~7번째 바이트 'ftyp'
+      if (bytes.length >= 12 && bytes[4] == 0x66 && bytes[5] == 0x74 && bytes[6] == 0x79 && bytes[7] == 0x70) {
+        return true;
+      }
+      // 파일 내용이 사진 형식이 아니면 거부(이름만 .jpg 인 웹페이지 등, 체크리스트 43번)
+      return false;
     }
-
+    // 내용 없이 이름만 검사할 때는 확장자로 판단
+    if (bytes != null) return false;
     return true;
   }
 

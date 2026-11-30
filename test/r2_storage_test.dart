@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/services/r2_storage_service.dart';
 
@@ -88,6 +89,21 @@ void main() {
       expect(r2.getPublicViewUrl('covers/wine_spot.jpg'), 'assets/images/cover_wine.jpg');
       expect(r2.getPublicViewUrl('covers/run_spot.jpg'), 'assets/images/cover_running.jpg');
       expect(r2.getPublicViewUrl(''), 'assets/images/cover_food.jpg');
+    });
+  });
+
+  group('사진 내용(매직 바이트) 검사 - 체크리스트 43번', () {
+    test('이름은 .jpg 지만 내용이 웹페이지면 거부', () {
+      final html = Uint8List.fromList('<html><body>x</body></html>'.codeUnits);
+      expect(R2StorageService.isImageFile('fake.jpg', html), isFalse);
+    });
+    test('진짜 JPEG·PNG 내용은 통과', () {
+      expect(R2StorageService.isImageFile('a.jpg', Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 0, 0])), isTrue);
+      expect(R2StorageService.isImageFile('a.png', Uint8List.fromList([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A])), isTrue);
+    });
+    test('RIFF 이지만 WEBP 가 아니면(예: WAV) 거부', () {
+      final wav = Uint8List.fromList([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x41, 0x56, 0x45]);
+      expect(R2StorageService.isImageFile('a.webp', wav), isFalse);
     });
   });
 }

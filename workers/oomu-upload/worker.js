@@ -38,7 +38,7 @@ function cors(req) {
 function json(req, status, body) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', ...cors(req) },
+    headers: { 'Content-Type': 'application/json', 'X-Content-Type-Options': 'nosniff', ...cors(req) },
   });
 }
 
@@ -130,6 +130,20 @@ async function signUpload(req, env, origin) {
   });
 }
 
+// 파일 앞부분(매직 바이트)이 선언한 사진 형식과 맞는지 확인 (체크리스트 43번)
+function looksLikeImage(bytes, mime) {
+  const b = new Uint8Array(bytes.slice(0, 16));
+  const at = (i, arr) => arr.every((v, k) => b[i + k] === v);
+  switch (mime) {
+    case 'image/jpeg': return at(0, [0xFF, 0xD8, 0xFF]);
+    case 'image/png': return at(0, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    case 'image/gif': return at(0, [0x47, 0x49, 0x46, 0x38]);
+    case 'image/webp': return at(0, [0x52, 0x49, 0x46, 0x46]) && at(8, [0x57, 0x45, 0x42, 0x50]);
+    case 'image/heic': return at(4, [0x66, 0x74, 0x79, 0x70]);
+    default: return false;
+  }
+}
+
 async function putUpload(req, env, url) {
   const key = url.searchParams.get('key') || '';
   const exp = Number(url.searchParams.get('exp') || 0);
@@ -143,6 +157,7 @@ async function putUpload(req, env, url) {
   if (bytes.byteLength === 0 || bytes.byteLength > len || bytes.byteLength > MAX_BYTES) {
     return json(req, 413, { error: 'size mismatch' });
   }
+  if (!looksLikeImage(bytes, ct)) return json(req, 415, { error: '사진 파일만 올릴 수 있어요' });
   if (await env.BUCKET.head(key)) return json(req, 409, { error: 'already uploaded' });
   await env.BUCKET.put(key, bytes, { httpMetadata: { contentType: ct, cacheControl: 'public, max-age=31536000, immutable' } });
   return json(req, 200, { ok: true, key });
@@ -175,6 +190,7 @@ async function getFile(req, env, key) {
   obj.writeHttpMetadata(headers);
   headers.set('etag', obj.httpEtag);
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+  headers.set('X-Content-Type-Options', 'nosniff');
   return new Response(obj.body, { headers });
 }
 
