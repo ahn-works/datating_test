@@ -9,6 +9,7 @@ import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
 import '../utils/meetup_member_helper.dart';
+import '../utils/meetup_schedule.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_host_screen.dart';
 
@@ -544,6 +545,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
     }
 
     final filtered = listWithDistance.where((m) {
+      // 모임 시간이 이미 지난 모임은 지도 목록에서 뺀다 (체크리스트 82번)
+      if (MeetupSchedule.isPast(m)) return false;
       // 반경 필터 (다른 도시 모임 배제)
       final distKm = (m['_distanceKm'] as num?)?.toDouble() ?? 0.0;
       if (distKm > maxRadiusKm) return false;

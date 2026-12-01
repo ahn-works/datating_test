@@ -29,6 +29,7 @@ class OomuMeetupCard extends StatelessWidget {
   final String? statusBadge; // 우측 상태 라벨 (예: "오늘 번개")
   final String? infoBadge; // 일정 옆 보조 정보 (예: "도보 180m")
   final List<String>? memberAvatars; // 참여자 사진(겹쳐 보이기, 시안 D)
+  final DateTime? startsAt; // 모임 시작 시각(MeetupSchedule.startOf). 있으면 날짜 칸을 이 값으로(체크리스트 82번)
   final VoidCallback? onTap;
   final OomuMeetupCardVariant variant;
 
@@ -47,6 +48,7 @@ class OomuMeetupCard extends StatelessWidget {
     this.statusBadge,
     this.infoBadge,
     this.memberAvatars,
+    this.startsAt,
     this.onTap,
     this.variant = OomuMeetupCardVariant.block,
   });
@@ -66,6 +68,7 @@ class OomuMeetupCard extends StatelessWidget {
     this.statusBadge,
     this.infoBadge,
     this.memberAvatars,
+    this.startsAt,
     this.onTap,
   }) : variant = OomuMeetupCardVariant.list;
 
@@ -108,7 +111,7 @@ class OomuMeetupCard extends StatelessWidget {
 
   /// 화면에 보이는 날짜 글자('12월 5일(토) 오후 5시', '이번주 토요일 오후 2시', '오늘 저녁 8시')에서
   /// 요일·날짜·시간을 뽑는다. 날짜를 알 수 없으면 null(날짜 칸 없이 원래 글자 그대로).
-  /// (모임 데이터의 scheduledAt 은 화면 글자와 어긋나는 경우가 있어 쓰지 않는다.)
+  /// [startsAt](모임 시작 시각)이 없을 때만 쓴다(체크리스트 82번, 2026-12-01).
   static ({String weekday, int day, String time})? parseDateLabel(
       String? text, DateTime now) {
     final t = (text ?? '').trim();
@@ -138,6 +141,22 @@ class OomuMeetupCard extends StatelessWidget {
     if (offset == null) return null;
     final d = DateTime(now.year, now.month, now.day).add(Duration(days: offset));
     return (weekday: _weekdays[d.weekday - 1], day: d.day, time: time);
+  }
+
+  /// 시작 시각 → 날짜 칸 값 (토 / 5 / 오후 5시, 오후 7시 30분)
+  static ({String weekday, int day, String time}) partsFromDateTime(
+      DateTime dt) {
+    final l = dt.toLocal();
+    final amPm = l.hour < 12 ? '오전' : '오후';
+    final h12 = l.hour % 12 == 0 ? 12 : l.hour % 12;
+    final minStr = l.minute > 0 ? ' ${l.minute}분' : '';
+    return (weekday: _weekdays[l.weekday - 1], day: l.day, time: '$amPm $h12시$minStr');
+  }
+
+  ({String weekday, int day, String time})? _dateParts() {
+    final s = startsAt;
+    if (s != null) return partsFromDateTime(s);
+    return parseDateLabel(date, DateTime.now());
   }
 
   /// '빵그읏 (전남 여수시 화장동)' → '화장동 빵그읏', '홍대입구역 9번 출구 (서울 마포구 양화로)' → '홍대입구역 9번 출구'
@@ -337,7 +356,7 @@ class OomuMeetupCard extends StatelessWidget {
   }
 
   Widget _buildBlockCard() {
-    final parsed = parseDateLabel(date, DateTime.now());
+    final parsed = _dateParts();
     final place = shortPlace(location);
     final metaBlock = [
       parsed != null ? parsed.time : (date ?? '').trim(),
@@ -421,7 +440,7 @@ class OomuMeetupCard extends StatelessWidget {
   }
 
   Widget _buildListCard() {
-    final parsed = parseDateLabel(date, DateTime.now());
+    final parsed = _dateParts();
     final place = shortPlace(location);
     final whenShort = parsed != null
         ? '${parsed.weekday} ${parsed.day}일${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'

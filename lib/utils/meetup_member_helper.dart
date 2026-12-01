@@ -1,3 +1,5 @@
+import 'meetup_schedule.dart';
+
 /// 모임 정원(capacity) 및 참여 인원(attendance), 카드 표시용 members 문자열을
 /// 안전하고 일관되게 정규화하는 헬퍼 클래스입니다.
 /// 실DB에서 members가 List<UID> 또는 '2/4' String, 또는 누락된 경우를 완벽히 포괄합니다.
@@ -169,6 +171,10 @@ class MeetupMemberHelper {
     if (dl != null && dl.isBefore(DateTime.now())) {
       return true;
     }
+    // 모임 시간이 이미 지남 (scheduledAt, 없으면 날짜 글자 기준, 체크리스트 82번)
+    if (MeetupSchedule.isPast(data)) {
+      return true;
+    }
     return false;
   }
 
@@ -185,6 +191,7 @@ class MeetupMemberHelper {
       final dl = DateTime.tryParse((data['deadline'] ?? '').toString());
       if (dl != null && dl.isBefore(DateTime.now())) return '모집 마감일이 지났어요';
       if (att >= cap) return '정원이 다 찼어요';
+      if (MeetupSchedule.isPast(data)) return '모임 시간이 지났어요';
       return '모집이 마감됐어요';
     }
     final dl = DateTime.tryParse((data['deadline'] ?? '').toString());
@@ -192,6 +199,7 @@ class MeetupMemberHelper {
     if (cap > 0 && att >= cap) {
       return '정원이 다 찼어요';
     }
+    if (MeetupSchedule.isPast(data)) return '모임 시간이 지났어요';
     return null;
   }
 
