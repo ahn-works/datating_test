@@ -52,6 +52,8 @@ class OomuSheet extends StatelessWidget {
     required String message,
     String confirmLabel = '삭제',
     String cancelLabel = '취소',
+    // 삭제가 아닌 확인(예: 건너뛰기)은 코랄 등으로 바꿀 수 있다. 기본은 삭제용 빨강.
+    Color confirmColor = OomuTokens.error,
   }) async {
     final result = await show<bool>(
       context: context,
@@ -100,7 +102,7 @@ class OomuSheet extends StatelessWidget {
                       height: 48,
                       child: TextButton(
                         style: TextButton.styleFrom(
-                          backgroundColor: OomuTokens.error,
+                          backgroundColor: confirmColor,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(
                               borderRadius:

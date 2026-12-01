@@ -1,5 +1,6 @@
 import 'dart:async';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import '../widgets/phone_verification_field.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -615,45 +616,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
   }
 
-  void _showExitConfirmation() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text('프로필 등록을 건너뛰시겠어요?',
-            style: TextStyle(
-                fontWeight: FontWeight.bold, fontSize: OomuTokens.fs16)),
-        content: const Text(
-          '프로필을 나중에 등록해도 동네 모임과 피드를 둘러보실 수 있습니다.\n언제든 마이페이지에서 프로필을 완성하실 수 있어요.',
-          style: TextStyle(
-              fontSize: OomuTokens.fs14, color: textBody, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('계속 작성하기', style: TextStyle(color: textCaption)),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              // 건너뛰면 이 화면에서 올린 사진은 프로필로 저장되지 않으므로 R2에서 지운다
-              for (final url in _uploadedThisScreen) {
-                unawaited(r2Storage.deleteOwnPhoto(url));
-              }
-              _uploadedThisScreen.clear();
-              globalData.setSkipProfileSetup(true);
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),
-                (route) => false,
-              );
-            },
-            child: const Text('홈으로 이동',
-                style: TextStyle(
-                    color: primaryColor, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+  // 프로필 등록 건너뛰기 확인: 기본 대화상자 대신 OOMU 바텀시트(체크리스트 74번)
+  Future<void> _showExitConfirmation() async {
+    final skip = await OomuSheet.confirm(
+      context,
+      title: '프로필 등록을 다음에 할까요?',
+      message: '지금 올린 사진은 저장되지 않아요.\n마이페이지에서 언제든 이어서 할 수 있어요.',
+      confirmLabel: '다음에 하기',
+      cancelLabel: '계속 작성',
+      confirmColor: OomuTokens.primary,
+    );
+    if (!skip || !mounted) return;
+    // 건너뛰면 이 화면에서 올린 사진은 프로필로 저장되지 않으므로 R2에서 지운다
+    for (final url in _uploadedThisScreen) {
+      unawaited(r2Storage.deleteOwnPhoto(url));
+    }
+    _uploadedThisScreen.clear();
+    globalData.setSkipProfileSetup(true);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),
+      (route) => false,
     );
   }
 
