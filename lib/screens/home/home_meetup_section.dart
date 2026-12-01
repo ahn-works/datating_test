@@ -6,6 +6,7 @@ import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/global_data.dart';
 import '../../utils/meetup_member_helper.dart';
+import '../../utils/meetup_schedule.dart';
 import '../../utils/oomu_ui_helpers.dart';
 
 /// 홈 화면 메인 모임 피드 섹션 컴포넌트
@@ -143,7 +144,8 @@ class HomeMeetupSection extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    '최신순',
+                    // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
+                    '일정순',
                     style: TextStyle(
                       fontSize: OomuTokens.fs13,
                       color: OomuTokens.textMuted,
@@ -302,6 +304,7 @@ class HomeMeetupSection extends StatelessWidget {
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
                             memberAvatars: memberAvatars,
+                            startsAt: MeetupSchedule.startOf(data),
                             onTap: () => onMeetupTap(data),
                           )
                         : OomuMeetupCard.list(
@@ -318,6 +321,7 @@ class HomeMeetupSection extends StatelessWidget {
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
                             memberAvatars: memberAvatars,
+                            startsAt: MeetupSchedule.startOf(data),
                             onTap: () => onMeetupTap(data),
                           ),
                   );

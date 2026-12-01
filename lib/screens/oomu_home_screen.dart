@@ -19,6 +19,7 @@ import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_spot_screen.dart';
 import '../utils/location_helper.dart';
+import '../utils/meetup_schedule.dart';
 import 'oomu_chat_room_screen.dart';
 import '../widgets/bouncy_tap.dart';
 import '../widgets/oomu_discovery_lifestyle_hub.dart';
@@ -1370,6 +1371,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       return false;
     }
 
+    // 모임 시간이 이미 지난 모임은 '이번 주 우리 동네 모임'에서 뺀다 (체크리스트 82번)
+    if (MeetupSchedule.isPast(item)) {
+      return false;
+    }
+
     // 1. Category Filter (대분류 & 서브태그)
     if (_selectedCategoryIndex > 0) {
       final selectedCat = _categories[_selectedCategoryIndex]['name'] as String;
@@ -1664,6 +1670,15 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           _calculateLocationRelevanceScore(dataB['location']?.toString() ?? '');
       if (scoreA != scoreB) {
         return scoreB.compareTo(scoreA);
+      }
+      // 같은 동네 안에서는 가까운 일정부터 (일정을 모르는 모임은 뒤로, 체크리스트 82번)
+      final startA = MeetupSchedule.startOf(dataA);
+      final startB = MeetupSchedule.startOf(dataB);
+      if (startA != null && startB != null && startA != startB) {
+        return startA.compareTo(startB);
+      }
+      if ((startA == null) != (startB == null)) {
+        return startA == null ? 1 : -1;
       }
       return compareFirestoreTimes(dataA['createdAt'], dataB['createdAt']);
     });

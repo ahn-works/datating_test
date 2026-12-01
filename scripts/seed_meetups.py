@@ -287,6 +287,43 @@ MEETUP_TEMPLATES = [
 ]
 
 
+WEEKDAY_KO = "월화수목금토일"
+
+
+def resolve_schedule(date_str, now):
+    """템플릿의 상대 날짜 글자('이번주 토요일 오후 2시', '오늘 저녁 8시', '평일 저녁 8시')를
+    실제로 다가올 일정(KST datetime)으로 바꾼다. (체크리스트 82번: date 글자와 scheduledAt 일치)"""
+    m = re.search(r"(오전|오후|아침|낮|저녁|밤)?\s*(\d{1,2})시(?:\s*(\d{1,2})분)?", date_str)
+    hour, minute = 19, 0
+    if m:
+        hour = int(m.group(2))
+        minute = int(m.group(3) or 0)
+        if m.group(1) in ("오후", "저녁", "밤") and hour < 12:
+            hour += 12
+    day = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    wd = re.search(r"([월화수목금토일])요일", date_str)
+    if wd:
+        offset = (WEEKDAY_KO.index(wd.group(1)) - now.weekday()) % 7
+    elif "평일" in date_str:
+        offset = 0
+        while (now + timedelta(days=offset)).weekday() >= 5 or (offset == 0 and day <= now):
+            offset += 1
+    else:  # '오늘' 등
+        offset = 0
+    candidate = day + timedelta(days=offset)
+    if candidate <= now:
+        candidate += timedelta(days=7 if wd else 1)
+    return candidate
+
+
+def schedule_label(dt):
+    """'12월 5일(토) 오후 2시' 형식 (앱 MeetupSchedule.formatLabel 과 같은 모양)"""
+    ap = "오전" if dt.hour < 12 else "오후"
+    h12 = dt.hour % 12 or 12
+    minute = f" {dt.minute}분" if dt.minute else ""
+    return f"{dt.month}월 {dt.day}일({WEEKDAY_KO[dt.weekday()]}) {ap} {h12}시{minute}"
+
+
 def seed_meetups_job(force=False, max_active=8):
     print("==================================================")
     print("🚀 Running OOMU Cold-Start Meetup Generator (Round 7)...")
@@ -327,8 +364,10 @@ def seed_meetups_job(force=False, max_active=8):
     now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     doc_id = f"seed_{template['template_id']}"
 
-    deadline_dt = now + timedelta(days=6)
-    deadline_iso = deadline_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    # 모임 일정: 날짜 글자와 scheduledAt 을 같은 값에서 만든다. 마감은 모임 시작 시각(체크리스트 82번)
+    scheduled_dt = resolve_schedule(template["date_str"], now)
+    deadline_dt = scheduled_dt
+    deadline_iso = deadline_dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     raw_max_members = template.get("memberCount", "4명")
     parsed_max_members = int(re.sub(r"[^0-9]", "", raw_max_members) or 4)
@@ -363,7 +402,8 @@ def seed_meetups_job(force=False, max_active=8):
         "price": template["price"],
         "transport": template["transport"],
         "isFemaleOnly": template["isFemaleOnly"],
-        "date": template["date_str"],
+        "date": schedule_label(scheduled_dt),
+        "scheduledAt": scheduled_dt,
         "createdAt": now_iso,
         "isSeed": True,
         "status": "active",
