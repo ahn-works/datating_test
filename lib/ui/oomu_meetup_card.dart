@@ -12,9 +12,9 @@ enum OomuMeetupCardVariant {
 
 /// OOMU 공통 모임 카드 컴포넌트 ("따뜻한 미니멀")
 /// - block / list 두 가지 변형을 지원하는 단일 부품
-/// - 구성: 사진(16:9) → 분류·장소(13sp 회색) → 제목(17sp/w600, 최대 2줄) → 일정·거리(13sp)
-///   → 호스트 아바타·닉네임·정원 + 우측 상태 라벨
-/// - 카드 테두리·그림자·속 박스 없음(사진과 여백만으로 한 덩어리). 코랄은 상태 라벨에만 사용
+/// - 시안 D(2026-12-01): 사진 → [날짜 칸 '토/6'] 제목(진한 검정) → 시간·장소(회색) → 참여자 얼굴·인원(연회색)
+///   목록형은 왼쪽 사진 76 + 분류 아이콘(회색) + 제목 + '일 7일 오후 3시 · 장소' + 참여자
+/// - 매너온도·연령·'모집중' 배지는 카드에서 뺀다(상세 화면에서). 코랄은 '1자리 남음'에만
 class OomuMeetupCard extends StatelessWidget {
   final String title;
   final String? imageUrl;
@@ -28,6 +28,7 @@ class OomuMeetupCard extends StatelessWidget {
   final String? members; // 예: "2/4"
   final String? statusBadge; // 우측 상태 라벨 (예: "오늘 번개")
   final String? infoBadge; // 일정 옆 보조 정보 (예: "도보 180m")
+  final List<String>? memberAvatars; // 참여자 사진(겹쳐 보이기, 시안 D)
   final VoidCallback? onTap;
   final OomuMeetupCardVariant variant;
 
@@ -45,6 +46,7 @@ class OomuMeetupCard extends StatelessWidget {
     this.members,
     this.statusBadge,
     this.infoBadge,
+    this.memberAvatars,
     this.onTap,
     this.variant = OomuMeetupCardVariant.block,
   });
@@ -63,17 +65,9 @@ class OomuMeetupCard extends StatelessWidget {
     this.members,
     this.statusBadge,
     this.infoBadge,
+    this.memberAvatars,
     this.onTap,
   }) : variant = OomuMeetupCardVariant.list;
-
-  static const TextStyle _caption = TextStyle(
-    fontFamily: OomuTokens.fontFamily,
-    fontFamilyFallback: OomuTokens.fontFallback,
-    fontSize: OomuTokens.fs13,
-    fontWeight: OomuTokens.w400,
-    color: OomuTokens.textMuted,
-    height: 1.5,
-  );
 
   static const TextStyle _headline = TextStyle(
     fontFamily: OomuTokens.fontFamily,
@@ -109,156 +103,228 @@ class OomuMeetupCard extends StatelessWidget {
     );
   }
 
-  /// "분류 · 장소" 한 줄
-  String? get _kickerText {
-    final parts = <String>[
-      if (category != null && category!.trim().isNotEmpty) category!.trim(),
-      if (location != null && location!.trim().isNotEmpty) location!.trim(),
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
+  // ───────────── 시안 D (2026-12-01 대표 선택): 회색 3단계 + 날짜 칸 + 참여자 얼굴 ─────────────
+  static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
+
+  /// 화면에 보이는 날짜 글자('12월 5일(토) 오후 5시', '이번주 토요일 오후 2시', '오늘 저녁 8시')에서
+  /// 요일·날짜·시간을 뽑는다. 날짜를 알 수 없으면 null(날짜 칸 없이 원래 글자 그대로).
+  /// (모임 데이터의 scheduledAt 은 화면 글자와 어긋나는 경우가 있어 쓰지 않는다.)
+  static ({String weekday, int day, String time})? parseDateLabel(
+      String? text, DateTime now) {
+    final t = (text ?? '').trim();
+    if (t.isEmpty) return null;
+    final timeMatch =
+        RegExp(r'(오전|오후|아침|낮|저녁|밤)\s*\d{1,2}시(\s*\d{1,2}분)?').firstMatch(t);
+    final time = timeMatch?.group(0)?.replaceAll(RegExp(r'\s+'), ' ') ?? '';
+    final md = RegExp(r'(\d{1,2})월\s*(\d{1,2})일').firstMatch(t);
+    if (md != null) {
+      final month = int.parse(md.group(1)!);
+      final day = int.parse(md.group(2)!);
+      final wdText = RegExp(r'\(([월화수목금토일])\)').firstMatch(t)?.group(1);
+      final wd = wdText ??
+          _weekdays[DateTime(now.year, month, day).weekday - 1];
+      return (weekday: wd, day: day, time: time);
+    }
+    int? offset;
+    if (t.contains('오늘')) offset = 0;
+    if (t.contains('내일')) offset = 1;
+    if (t.contains('모레')) offset = 2;
+    final wdMatch = RegExp(r'([월화수목금토일])요일').firstMatch(t);
+    if (offset == null && wdMatch != null) {
+      final target = _weekdays.indexOf(wdMatch.group(1)!) + 1;
+      offset = (target - now.weekday) % 7;
+      if (t.contains('다음주') || t.contains('다음 주')) offset += 7;
+    }
+    if (offset == null) return null;
+    final d = DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+    return (weekday: _weekdays[d.weekday - 1], day: d.day, time: time);
   }
 
-  /// "일정 · 거리" 한 줄
-  String? get _whenText {
-    final parts = <String>[
-      if (date != null && date!.trim().isNotEmpty) date!.trim(),
-      if (infoBadge != null && infoBadge!.trim().isNotEmpty) infoBadge!.trim(),
-    ];
-    return parts.isEmpty ? null : parts.join(' · ');
+  /// '빵그읏 (전남 여수시 화장동)' → '화장동 빵그읏', '홍대입구역 9번 출구 (서울 마포구 양화로)' → '홍대입구역 9번 출구'
+  static String shortPlace(String? location) {
+    final l = (location ?? '').trim();
+    if (l.isEmpty) return '';
+    final m = RegExp(r'^(.*?)\s*\(([^)]*)\)\s*$').firstMatch(l);
+    if (m == null) return l;
+    final place = m.group(1)!.trim();
+    final area = m.group(2)!.trim().split(RegExp(r'\s+')).last;
+    final isDong = RegExp(r'(동|읍|면|리)$').hasMatch(area);
+    if (place.isEmpty) return area;
+    return isDong ? '$area $place' : place;
   }
 
-  Widget _buildFooter() {
-    final bool isClosedBadge = statusBadge != null &&
-        (statusBadge!.contains('마감') || statusBadge!.contains('종료'));
+  ({int att, int cap})? get _attendance {
+    final m = RegExp(r'(\d+)\s*/\s*(\d+)').firstMatch(members ?? '');
+    if (m == null) return null;
+    return (att: int.parse(m.group(1)!), cap: int.parse(m.group(2)!));
+  }
 
-    return Wrap(
-      crossAxisAlignment: WrapCrossAlignment.center,
-      spacing: 6,
-      runSpacing: 4,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            OomuAvatar(imageUrl: hostAvatar, name: hostName, radius: 10),
-            const SizedBox(width: 6),
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 140),
-              child: Text(
-                hostName ?? '호스트',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontFamily: OomuTokens.fontFamily,
-                  fontFamilyFallback: OomuTokens.fontFallback,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: OomuTokens.textBody,
-                ),
-              ),
-            ),
-          ],
-        ),
-        if (mannerTemp != null && mannerTemp! > 0)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-            // 코랄은 CTA·선택 탭·하트·안 읽음 점에만 쓴다(디자인 20항목 13번). 온도는 중립색.
-            decoration: BoxDecoration(
-              color: OomuTokens.surfaceMuted,
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.thermostat_rounded,
-                    size: 11, color: OomuTokens.textMuted),
-                const SizedBox(width: 2),
-                Text(
-                  '${mannerTemp!.toStringAsFixed(1)}°C',
-                  style: const TextStyle(
-                    fontFamily: OomuTokens.fontFamily,
-                    fontFamilyFallback: OomuTokens.fontFallback,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: OomuTokens.textBody,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (members != null && members!.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.people_outline_rounded,
-                    size: 11, color: Color(0xFF6B7280)),
-                const SizedBox(width: 3),
-                Text(
-                  members!.endsWith('명') ? members! : '${members!}명',
-                  style: const TextStyle(
-                    fontFamily: OomuTokens.fontFamily,
-                    fontFamilyFallback: OomuTokens.fontFallback,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF4B5563),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        if (ageLimit != null && ageLimit!.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF3F4F6),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            child: Text(
-              ageLimit!,
+  static const TextStyle _metaD = TextStyle(
+    fontFamily: OomuTokens.fontFamily,
+    fontFamilyFallback: OomuTokens.fontFallback,
+    fontSize: OomuTokens.fs13,
+    fontWeight: OomuTokens.w400,
+    color: OomuTokens.textSecondary, // 2단계 회색: 시간·장소
+    height: 1.45,
+  );
+
+  static const TextStyle _peopleD = TextStyle(
+    fontFamily: OomuTokens.fontFamily,
+    fontFamilyFallback: OomuTokens.fontFallback,
+    fontSize: OomuTokens.fs13,
+    fontWeight: OomuTokens.w400,
+    color: OomuTokens.textTertiary, // 3단계 회색: 인원
+    height: 1.4,
+  );
+
+  /// 제목 왼쪽 '토 / 6' 날짜 칸
+  Widget _buildDateTile(String weekday, int day) {
+    return Container(
+      width: 46,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(
+        color: OomuTokens.surfaceMuted,
+        borderRadius: BorderRadius.circular(OomuTokens.r12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(weekday,
               style: const TextStyle(
-                fontFamily: OomuTokens.fontFamily,
-                fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 11,
-                fontWeight: FontWeight.w500,
-                color: Color(0xFF4B5563),
-              ),
-            ),
+                  fontFamily: OomuTokens.fontFamily,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: OomuTokens.textSecondary,
+                  height: 1.2)),
+          Text('$day',
+              style: const TextStyle(
+                  fontFamily: OomuTokens.fontFamily,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: OomuTokens.textPrimary,
+                  height: 1.15)),
+        ],
+      ),
+    );
+  }
+
+  /// 참여자 얼굴(최대 2명 겹침 + 나머지 '+N') · 'n/m명 참여' · 마감 임박/마감
+  Widget _buildPeopleLine() {
+    final a = _attendance;
+    final faces = <String>[
+      ...?memberAvatars?.where((e) => e.trim().isNotEmpty),
+    ];
+    if (faces.isEmpty && (hostAvatar ?? '').isNotEmpty) faces.add(hostAvatar!);
+    final shown = faces.take(2).toList();
+    final total = a?.att ?? shown.length;
+    final rest = total - shown.length;
+    final bool closed = statusBadge != null &&
+        (statusBadge!.contains('마감') || statusBadge!.contains('종료'));
+    final bool lastSeat = !closed && a != null && a.cap > 0 && a.cap - a.att == 1;
+
+    final stackWidgets = <Widget>[];
+    for (var i = 0; i < shown.length; i++) {
+      stackWidgets.add(Positioned(
+        left: i * 14.0,
+        child: Container(
+          padding: const EdgeInsets.all(1.5),
+          decoration: const BoxDecoration(
+              color: OomuTokens.surface, shape: BoxShape.circle),
+          child: OomuAvatar(imageUrl: shown[i], name: hostName, radius: 10),
+        ),
+      ));
+    }
+    if (rest > 0) {
+      stackWidgets.add(Positioned(
+        left: shown.length * 14.0,
+        child: Container(
+          width: 23,
+          height: 23,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: OomuTokens.surfaceMuted,
+            shape: BoxShape.circle,
+            border: Border.all(color: OomuTokens.surface, width: 1.5),
           ),
-        if (statusBadge != null && statusBadge!.isNotEmpty)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              // 모집 상태도 중립색(코랄은 CTA·선택 탭·하트·안 읽음 점에만)
-              color: OomuTokens.surfaceMuted,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(
-                color: isClosedBadge
-                    ? OomuTokens.surfaceMuted
-                    : OomuTokens.border,
-                width: 0.8,
-              ),
-            ),
-            child: Text(
-              statusBadge!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontFamily: OomuTokens.fontFamily,
-                fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: isClosedBadge
-                    ? OomuTokens.textMuted
-                    : OomuTokens.textPrimary,
-              ),
-            ),
+          child: Text('+$rest',
+              style: const TextStyle(
+                  fontFamily: OomuTokens.fontFamily,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                  color: OomuTokens.textSecondary)),
+        ),
+      ));
+    }
+    final faceCount = shown.length + (rest > 0 ? 1 : 0);
+
+    return Row(
+      children: [
+        if (faceCount > 0) ...[
+          SizedBox(
+            width: 23 + (faceCount - 1) * 14.0,
+            height: 23,
+            child: Stack(clipBehavior: Clip.none, children: stackWidgets),
           ),
+          const SizedBox(width: 6),
+        ],
+        Flexible(
+          child: Text.rich(
+            TextSpan(children: [
+              if (a != null)
+                TextSpan(text: lastSeat ? '${a.att}/${a.cap}명' : '${a.att}/${a.cap}명 참여'),
+              if (lastSeat) ...[
+                const TextSpan(text: ' · '),
+                const TextSpan(
+                    text: '1자리 남음',
+                    // 코랄은 꼭 봐야 할 정보에만(마감 임박)
+                    style: TextStyle(
+                        color: OomuTokens.coral, fontWeight: FontWeight.w600)),
+              ],
+              if (closed) ...[
+                if (a != null) const TextSpan(text: ' · '),
+                TextSpan(
+                    text: statusBadge!,
+                    style: const TextStyle(
+                        color: OomuTokens.textSecondary,
+                        fontWeight: FontWeight.w600)),
+              ],
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _peopleD,
+          ),
+        ),
       ],
+    );
+  }
+
+  /// 목록 카드 맨 위 분류(회색 아이콘 + 글자)
+  Widget? _buildCategoryLabel() {
+    final c = (category ?? '').trim();
+    if (c.isEmpty) return null;
+    IconData icon = Icons.groups_outlined;
+    if (RegExp(r'카페|디저트|커피|빵').hasMatch(c)) icon = Icons.local_cafe_outlined;
+    if (RegExp(r'러닝|운동|산책|등산|헬스|요가').hasMatch(c)) icon = Icons.directions_run_rounded;
+    if (RegExp(r'보드게임|게임|e스포츠').hasMatch(c)) icon = Icons.extension_outlined;
+    if (RegExp(r'술|와인|맥주|바').hasMatch(c)) icon = Icons.wine_bar_outlined;
+    if (RegExp(r'맛집|음식|식사|푸드|다이닝').hasMatch(c)) icon = Icons.restaurant_outlined;
+    if (RegExp(r'음악|노래|공연|전시|문화').hasMatch(c)) icon = Icons.music_note_outlined;
+    final label = c.split(RegExp(r'\s*[&·]\s*')).first;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: OomuTokens.textSecondary),
+          const SizedBox(width: 4),
+          Text(label,
+              style: const TextStyle(
+                  fontFamily: OomuTokens.fontFamily,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  color: OomuTokens.textSecondary)),
+        ],
+      ),
     );
   }
 
@@ -271,8 +337,13 @@ class OomuMeetupCard extends StatelessWidget {
   }
 
   Widget _buildBlockCard() {
-    final kicker = _kickerText;
-    final when = _whenText;
+    final parsed = parseDateLabel(date, DateTime.now());
+    final place = shortPlace(location);
+    final metaBlock = [
+      parsed != null ? parsed.time : (date ?? '').trim(),
+      place,
+      (infoBadge ?? '').trim(),
+    ].where((e) => e.isNotEmpty).join(' · ');
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(OomuTokens.radiusCard),
@@ -310,41 +381,55 @@ class OomuMeetupCard extends StatelessWidget {
               ),
             ],
           ),
-          if (kicker != null) ...[
-            const SizedBox(height: OomuTokens.s12),
-            Text(kicker,
-                maxLines: 1, overflow: TextOverflow.ellipsis, style: _caption),
-          ] else
-            const SizedBox(height: OomuTokens.s12),
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            // 단어 중간 줄바꿈("하/이볼") 방지: 어절 경계로 줄을 맞춘다.
-            child: BalancedHeading(
-              title,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: _headline,
-            ),
-          ),
-          if (when != null) ...[
-            const SizedBox(height: OomuTokens.s4),
-            Text(
-              when,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: _caption.copyWith(color: OomuTokens.textBody),
-            ),
-          ],
           const SizedBox(height: OomuTokens.s12),
-          _buildFooter(),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (parsed != null) ...[
+                _buildDateTile(parsed.weekday, parsed.day),
+                const SizedBox(width: OomuTokens.s12),
+              ],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // 단어 중간 줄바꿈("하/이볼") 방지: 어절 경계로 줄을 맞춘다.
+                    BalancedHeading(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _headline,
+                    ),
+                    if (metaBlock.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(metaBlock,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: _metaD),
+                    ],
+                    const SizedBox(height: OomuTokens.s8),
+                    _buildPeopleLine(),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
   Widget _buildListCard() {
-    final kicker = _kickerText;
-    final when = _whenText;
+    final parsed = parseDateLabel(date, DateTime.now());
+    final place = shortPlace(location);
+    final whenShort = parsed != null
+        ? '${parsed.weekday} ${parsed.day}일${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'
+        : (date ?? '').trim();
+    final metaList = [whenShort, place, (infoBadge ?? '').trim()]
+        .where((e) => e.isNotEmpty)
+        .join(' · ');
+    final categoryLabel = _buildCategoryLabel();
     return InkWell(
       onTap: onTap,
       child: Container(
@@ -357,45 +442,37 @@ class OomuMeetupCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+              child: SizedBox(
+                width: 76,
+                height: 76,
+                child: _buildImageContent(),
+              ),
+            ),
+            const SizedBox(width: OomuTokens.s12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (kicker != null) ...[
-                    Text(kicker,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _caption),
-                    const SizedBox(height: 2),
-                  ],
+                  if (categoryLabel != null) categoryLabel,
                   BalancedHeading(
                     title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: _headline,
+                    style: _headline.copyWith(fontSize: OomuTokens.fs16),
                   ),
-                  if (when != null) ...[
-                    const SizedBox(height: OomuTokens.s4),
-                    Text(
-                      when,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _caption.copyWith(color: OomuTokens.textBody),
-                    ),
+                  if (metaList.isNotEmpty) ...[
+                    const SizedBox(height: 3),
+                    Text(metaList,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _metaD),
                   ],
-                  const SizedBox(height: OomuTokens.s12),
-                  _buildFooter(),
+                  const SizedBox(height: OomuTokens.s8),
+                  _buildPeopleLine(),
                 ],
-              ),
-            ),
-            const SizedBox(width: OomuTokens.s16),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(OomuTokens.radiusCardSm),
-              child: SizedBox(
-                width: 88,
-                height: 88,
-                child: _buildImageContent(),
               ),
             ),
           ],

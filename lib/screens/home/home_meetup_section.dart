@@ -270,6 +270,14 @@ class HomeMeetupSection extends StatelessWidget {
                       OomuUiHelpers.parseMannerTemp(data);
                   final String? ageLimit = data['ageLimit']?.toString();
 
+                  // 참여자 사진(시안 D: 겹쳐 보이는 얼굴)
+                  final List<String> memberAvatars = data['memberAvatars'] is List
+                      ? (data['memberAvatars'] as List)
+                          .map((e) => e.toString())
+                          .where((e) => e.trim().isNotEmpty)
+                          .toList()
+                      : const <String>[];
+
                   String? infoBadge;
                   final distance = data['distance']?.toString();
                   if (distance != null && distance.isNotEmpty) {
@@ -293,6 +301,7 @@ class HomeMeetupSection extends StatelessWidget {
                             members: members,
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
+                            memberAvatars: memberAvatars,
                             onTap: () => onMeetupTap(data),
                           )
                         : OomuMeetupCard.list(
@@ -308,6 +317,7 @@ class HomeMeetupSection extends StatelessWidget {
                             members: members,
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
+                            memberAvatars: memberAvatars,
                             onTap: () => onMeetupTap(data),
                           ),
                   );
