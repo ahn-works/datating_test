@@ -1096,13 +1096,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: OomuTokens.s12),
-                    Wrap(
-                      spacing: OomuTokens.s8,
-                      runSpacing: OomuTokens.s8,
+                    Column(
                       children: () {
-                        final List<Widget> avatars = [];
-                        final hostAv =
-                            (_effectiveMeetup?['hostAvatar'] ?? '').toString();
+                        final List<Widget> cards = [];
                         final hostName =
                             (_effectiveMeetup?['host'] ?? '호스트').toString();
                         final hostUid = (_effectiveMeetup?['hostUid'] ??
@@ -1110,19 +1106,31 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 _effectiveMeetup?['creatorId'] ??
                                 '')
                             .toString();
-                        avatars.add(_buildMemberAvatar(hostAv,
-                            isHost: true, name: hostName, userId: hostUid));
-
+                        // 호스트가 members 배열에도 들어 있어 중복 표시되는 것을 막기 위해
+                        // 실제 해석된 호스트 uid와 표시 이름을 함께 기준으로 쓴다(백엔드 불변).
+                        final String hostResolvedUid =
+                            (_resolvedHostUid ?? '').toString().trim();
+                        final String hostDisplayName = (_hostUserDoc?['nickname'] ??
+                                _hostUserDoc?['name'] ??
+                                hostName)
+                            .toString()
+                            .trim();
+                        // 호스트는 위 '호스트 카드'(섹션 D)에서 단일 표기하므로
+                        // 이 '참여 멤버' 리스트에는 호스트를 제외한 참여자만 카드로 보여
+                        // 이름·매너온도가 중복되지 않게 한다(DP 시안 §6 멤버 프로필 카드).
+                        bool isHostUid(String s) =>
+                            s == hostUid ||
+                            (hostResolvedUid.isNotEmpty && s == hostResolvedUid);
                         final rawMembers =
                             (_effectiveMeetup?['members'] is List)
                                 ? (_effectiveMeetup!['members'] as List)
                                     .map((e) => e.toString().trim())
-                                    .where((s) => s.isNotEmpty && s != hostUid)
+                                    .where((s) => s.isNotEmpty && !isHostUid(s))
                                     .toList()
                                 : ((_effectiveMeetup?['participantIds'] is List)
                                     ? (_effectiveMeetup!['participantIds'] as List)
                                         .map((e) => e.toString().trim())
-                                        .where((s) => s.isNotEmpty && s != hostUid)
+                                        .where((s) => s.isNotEmpty && !isHostUid(s))
                                         .toList()
                                     : <String>[]);
 
@@ -1152,8 +1160,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                           targetNonHostCount = expectedNonHost;
                         }
 
+                        final Set<String> seenMemberKeys = {};
                         for (int i = 0;
-                            i < targetNonHostCount && i < 5;
+                            i < targetNonHostCount && i < 8;
                             i++) {
                           final memberUid =
                               i < rawMembers.length ? rawMembers[i] : null;
@@ -1172,14 +1181,65 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                       : '참여 이웃 ${i + 1}'))
                               .toString()
                               .trim();
-                          avatars.add(_buildMemberAvatar(
-                            resolvedAvatar,
-                            isHost: false,
-                            name: resolvedName,
-                            userId: memberUid,
+                          // 호스트가 members 에 섞여 중복되거나, 같은 멤버가 두 번
+                          // 들어온 경우 카드로 다시 그리지 않는다(백엔드 불변, 표시만 정정).
+                          if (hostDisplayName.isNotEmpty &&
+                              resolvedName == hostDisplayName) {
+                            continue;
+                          }
+                          final String dedupeKey = (memberUid != null &&
+                                  memberUid.isNotEmpty)
+                              ? 'uid:$memberUid'
+                              : 'name:$resolvedName';
+                          if (!seenMemberKeys.add(dedupeKey)) continue;
+                          cards.add(Padding(
+                            padding: const EdgeInsets.only(top: OomuTokens.s8),
+                            child: _buildMemberProfileCard(
+                              isHost: false,
+                              name: resolvedName,
+                              avatarUrl: resolvedAvatar,
+                              userId: memberUid,
+                              manner: memberDoc != null
+                                  ? OomuUiHelpers.parseMannerTemp(memberDoc)
+                                  : null,
+                              age: memberDoc?['age']?.toString(),
+                              job: memberDoc?['job']?.toString(),
+                              dong: (memberDoc?['location'] ??
+                                      memberDoc?['address'])
+                                  ?.toString(),
+                              bio: memberDoc?['bio']?.toString(),
+                              verified: memberDoc != null
+                                  ? OomuUiHelpers.resolveVerified(
+                                      memberDoc, null)
+                                  : false,
+                            ),
                           ));
                         }
-                        return avatars;
+                        if (cards.isEmpty) {
+                          cards.add(
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: OomuTokens.s16,
+                                  vertical: OomuTokens.s16),
+                              decoration: BoxDecoration(
+                                color: OomuTokens.surfaceMuted,
+                                borderRadius:
+                                    BorderRadius.circular(OomuTokens.r16),
+                              ),
+                              child: const Text(
+                                '아직 호스트 외 참여자가 없어요. 첫 참여자가 되어보세요.',
+                                style: TextStyle(
+                                  fontSize: OomuTokens.fs13,
+                                  fontWeight: OomuTokens.w500,
+                                  color: OomuTokens.textSecondary,
+                                  fontFamily: OomuTokens.fontFamily,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return cards;
                       }(),
                     ),
                     const SizedBox(height: OomuTokens.s8),
@@ -1695,11 +1755,30 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     );
   }
 
-  Widget _buildMemberAvatar(String url,
-      {required bool isHost, String? name, String? userId}) {
+  // 참여 멤버 프로필 카드 (DP 시안 §6 '참여 중인 멤버 프로필' 반영 · OOMU 토큰 깔끔)
+  // 실데이터(이름·매너온도·나이·직업·동네·한줄소개)만 노출하고, 없는 값은 생략한다.
+  Widget _buildMemberProfileCard({
+    required bool isHost,
+    required String name,
+    required String avatarUrl,
+    String? userId,
+    double? manner,
+    String? age,
+    String? job,
+    String? dong,
+    String? bio,
+    bool verified = false,
+  }) {
+    final List<String> subParts = [];
+    if (age != null && age.trim().isNotEmpty) subParts.add('${age.trim()}세');
+    if (job != null && job.trim().isNotEmpty) subParts.add(job.trim());
+    if (dong != null && dong.trim().isNotEmpty) subParts.add(dong.trim());
+    final String sub = subParts.join(' · ');
+    final bool hasBio = bio != null && bio.trim().isNotEmpty;
+
     return GestureDetector(
       onTap: () {
-        if (name != null && name.isNotEmpty) {
+        if (name.isNotEmpty) {
           final effectiveUid = userId ??
               (isHost
                   ? (_effectiveMeetup?['hostUid'] ??
@@ -1714,35 +1793,129 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               builder: (_) => UserProfileScreen(
                 userId: effectiveUid,
                 userName: name,
-                userAvatar: url,
+                userAvatar: avatarUrl,
               ),
             ),
           );
         }
       },
-      child: Stack(
-        children: [
-          OomuAvatar(
-            radius: 22,
-            imageUrl: url,
-            name: name,
-          ),
-          if (isHost)
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: OomuTokens.textPrimary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Text('👑',
-                    style: TextStyle(fontSize: OomuTokens.fs11)),
+      child: Container(
+        padding: const EdgeInsets.all(OomuTokens.s12),
+        decoration: BoxDecoration(
+          color: OomuTokens.surface,
+          borderRadius: BorderRadius.circular(OomuTokens.r16),
+          border: Border.all(color: OomuTokens.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            OomuAvatar(radius: 24, imageUrl: avatarUrl, name: name),
+            const SizedBox(width: OomuTokens.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: OomuTokens.w700,
+                          color: OomuTokens.textPrimary,
+                          fontFamily: OomuTokens.fontFamily,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: OomuTokens.s8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isHost
+                              ? OomuTokens.primarySubtle
+                              : OomuTokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(OomuTokens.r6),
+                        ),
+                        child: Text(
+                          isHost ? '모임장' : '멤버',
+                          style: TextStyle(
+                            fontSize: OomuTokens.fs11,
+                            fontWeight: OomuTokens.w700,
+                            color: isHost
+                                ? OomuTokens.coralText
+                                : OomuTokens.textSecondary,
+                            fontFamily: OomuTokens.fontFamily,
+                          ),
+                        ),
+                      ),
+                      if (verified)
+                        const Icon(Icons.verified,
+                            size: 14, color: OomuTokens.verified),
+                      if (manner != null)
+                        Text(
+                          '${manner.toStringAsFixed(1)}°C',
+                          style: const TextStyle(
+                            fontSize: OomuTokens.fs12,
+                            fontWeight: OomuTokens.w700,
+                            color: OomuTokens.coralText,
+                            fontFamily: OomuTokens.fontFamily,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (sub.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        sub,
+                        style: const TextStyle(
+                          fontSize: OomuTokens.fs12,
+                          fontWeight: OomuTokens.w500,
+                          color: OomuTokens.textSecondary,
+                          fontFamily: OomuTokens.fontFamily,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (hasBio)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: OomuTokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(OomuTokens.r8),
+                        ),
+                        child: Text(
+                          bio.trim(),
+                          style: const TextStyle(
+                            fontSize: OomuTokens.fs13,
+                            fontWeight: OomuTokens.w500,
+                            color: OomuTokens.textBody,
+                            height: 1.4,
+                            fontFamily: OomuTokens.fontFamily,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            )
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
+
 }
