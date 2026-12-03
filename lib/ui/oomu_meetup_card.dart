@@ -235,8 +235,9 @@ class OomuMeetupCard extends StatelessWidget {
     ];
     if (faces.isEmpty && (hostAvatar ?? '').isNotEmpty) faces.add(hostAvatar!);
     final shown = faces.take(2).toList();
-    final total = a?.att ?? shown.length;
-    final rest = total - shown.length;
+    // '+N'은 실제로 가진 얼굴이 3개 이상 겹칠 때만. 인원 수는 'n/m명 참여' 글자가 전하므로
+    // 얼굴 수를 att 로 부풀리지 않는다(2명인데 얼굴 1개+ '+1'로 접혀 보이던 문제, 디자인 비평 P1).
+    final rest = faces.length - shown.length;
     final bool closed = statusBadge != null &&
         (statusBadge!.contains('마감') || statusBadge!.contains('종료'));
     final bool lastSeat = !closed && a != null && a.cap > 0 && a.cap - a.att == 1;
