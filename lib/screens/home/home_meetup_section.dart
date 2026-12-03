@@ -140,26 +140,17 @@ class HomeMeetupSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: OomuTokens.spacingSm),
-              const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
-                    '일정순',
-                    style: TextStyle(
-                      fontSize: OomuTokens.fs13,
-                      color: OomuTokens.textMuted,
-                      fontFamily: OomuTokens.fontFamily,
-                      fontWeight: OomuTokens.w500,
-                    ),
-                  ),
-                  SizedBox(width: 2),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: OomuTokens.textMuted,
-                  ),
-                ],
+              // 정렬은 '일정순' 하나뿐이라 고를 메뉴가 없다. 누르는 것처럼 보이는 ⌄ 화살표를 빼고
+              // 지금 정렬 기준을 알리는 글자만 둔다(체크리스트 86번).
+              const Text(
+                // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
+                '일정순',
+                style: TextStyle(
+                  fontSize: OomuTokens.fs13,
+                  color: OomuTokens.textMuted,
+                  fontFamily: OomuTokens.fontFamily,
+                  fontWeight: OomuTokens.w500,
+                ),
               ),
             ],
           ),

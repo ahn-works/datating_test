@@ -80,8 +80,6 @@ SEED_PERSONAS = [
         "manner": 42.0,
         "default_loc": "전남 여수시 화장동",
     },
-        "default_loc": "전남 여수시 웅천동 해변문화공원",
-    },
 ]
 
 # High-engagement meetup templates with fixed persona mapping & verified lat/lng
@@ -361,7 +359,6 @@ def seed_meetups_job(force=False, max_active=8):
     if not persona:
         persona = SEED_PERSONAS[0]
 
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     doc_id = f"seed_{template['template_id']}"
 
     # 모임 일정: 날짜 글자와 scheduledAt 을 같은 값에서 만든다. 마감은 모임 시작 시각(체크리스트 82번)
@@ -404,7 +401,8 @@ def seed_meetups_job(force=False, max_active=8):
         "isFemaleOnly": template["isFemaleOnly"],
         "date": schedule_label(scheduled_dt),
         "scheduledAt": scheduled_dt,
-        "createdAt": now_iso,
+        # createdAt 은 Timestamp 로 저장한다(홈 목록 orderBy('createdAt') 가 타입 섞임 없이 정렬되게, 체크리스트 83번)
+        "createdAt": datetime.now(timezone.utc),
         "isSeed": True,
         "status": "active",
         "isClosed": False,

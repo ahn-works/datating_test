@@ -688,7 +688,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       _meetupSubscription = FirebaseFirestore.instance
           .collection('meetups')
           .orderBy('createdAt', descending: true)
-          .limit(20)
+          // 홈은 전체 모임을 가져온 뒤 내 동네로 거르므로(ensureMeetupsForLocation),
+          // 한 동네 모임이 다른 동네 최신 모임에 밀려 잘리지 않게 넉넉히 가져온다(체크리스트 83번).
+          .limit(50)
           .snapshots()
           .listen(
         (snapshot) {
