@@ -339,7 +339,8 @@ app.post('/api/sms/send', async (req, res) => {
     if (!solapiRes.ok) {
       const errText = await solapiRes.text();
       console.error('[ServerProxy] Solapi send error:', solapiRes.status, errText);
-      return res.status(502).json({ success: false, message: 'SMS 발송사 응답 오류가 발생했습니다.' });
+      // [임시 진단] Solapi 원인 노출. 확인 후 제거.
+      return res.status(502).json({ success: false, message: 'SMS 발송사 응답 오류가 발생했습니다.', _debugSolapiStatus: solapiRes.status, _debugSolapi: errText });
     }
 
     return res.json({ success: true, message: '인증번호가 발송되었습니다.', expiresIn: 180 });
