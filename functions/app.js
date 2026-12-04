@@ -160,6 +160,28 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'oomu-server-proxy', timestamp: new Date().toISOString() });
 });
 
+// [임시 진단] 환경변수/firebase-admin 상태를 값 노출 없이 boolean 으로만 확인. 확인 후 제거.
+app.get('/api/debug/selfcheck', (req, res) => {
+  let saParses = false;
+  try { if (process.env.FIREBASE_SERVICE_ACCOUNT) { JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT); saParses = true; } } catch (_) {}
+  let firestoreOk = false; let firestoreErr = '';
+  try { admin.firestore(); firestoreOk = true; } catch (e) { firestoreErr = e.message; }
+  res.json({
+    adminApps: admin.apps.length,
+    firestoreOk, firestoreErr,
+    hasFirebaseSA: !!process.env.FIREBASE_SERVICE_ACCOUNT, firebaseSAParses: saParses,
+    hasSolapiKey: !!process.env.SOLAPI_API_KEY,
+    hasSolapiSecret: !!process.env.SOLAPI_API_SECRET,
+    hasSolapiSender: !!process.env.SOLAPI_SENDER_NUMBER,
+    hasKakaoPfid: !!process.env.SOLAPI_KAKAO_PFID,
+    hasKakaoTemplate: !!process.env.SOLAPI_KAKAO_TEMPLATE_ID,
+    hasKakaoRest: !!process.env.KAKAO_REST_API_KEY,
+    hasKakaoSecret: !!process.env.KAKAO_CLIENT_SECRET,
+    hasNaverId: !!process.env.NAVER_CLIENT_ID,
+    hasNaverSecret: !!process.env.NAVER_CLIENT_SECRET,
+  });
+});
+
 // -------------------------------------------------------------
 // 1. Solapi SMS Proxy: /api/sms/send
 // -------------------------------------------------------------
