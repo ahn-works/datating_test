@@ -1757,8 +1757,14 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (_) =>
-                        OOMUHostScreen(initialLocation: _currentLocation),
+                    // 현재 동네는 globalData 가 권위 출처. 화면 상태값(_currentLocation)이
+                    // 아직 기본값(마포구 서교동)일 때 그게 모임 개설 장소로 새지 않도록 globalData 우선.
+                    builder: (_) => OOMUHostScreen(
+                      initialLocation:
+                          globalData.userLocation.value.trim().isNotEmpty
+                              ? globalData.userLocation.value.trim()
+                              : _currentLocation,
+                    ),
                   ),
                 );
               },
