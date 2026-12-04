@@ -8,8 +8,12 @@ const admin = require('firebase-admin');
 // - Vercel 등 외부 호스트: FIREBASE_SERVICE_ACCOUNT(JSON 문자열) 환경변수로 초기화.
 if (admin.apps.length === 0) {
   try {
-    const saRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
+    let saRaw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
     if (saRaw) {
+      // JSON 그대로({ 로 시작) 또는 base64(붙여넣기 줄바꿈 깨짐 방지) 둘 다 받는다.
+      if (!saRaw.startsWith('{')) {
+        try { saRaw = Buffer.from(saRaw, 'base64').toString('utf8').trim(); } catch (_) {}
+      }
       admin.initializeApp({ credential: admin.credential.cert(JSON.parse(saRaw)) });
     } else {
       admin.initializeApp();
