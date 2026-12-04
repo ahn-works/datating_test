@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import '../widgets/place_search_map_modal.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
@@ -674,41 +675,38 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
       _meetupSaved = true;
 
       if (mounted) {
-        showDialog(
+        // 개설 성공 안내 — 기본 Dialog·이모지 대신 OOMU 바텀시트(구어체).
+        OomuSheet.show<void>(
           context: context,
-          barrierDismissible: false,
-          builder: (ctx) => Dialog(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(OomuTokens.r24)),
+          builder: (ctx) => OomuSheet(
+            title: '모임을 열었어요',
             child: Padding(
-              padding: const EdgeInsets.all(32.0),
+              padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
+                  OomuTokens.pagePadding, OomuTokens.s20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.celebration, color: OomuTokens.primary, size: 64),
-                  const SizedBox(height: 24),
-                  Text('모임이 개설되었습니다!',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs20,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary)),
-                  const SizedBox(height: 12),
-                  Text('새로운 사람들과의 만남을 기대해보세요.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: textSecondary, fontSize: OomuTokens.fs14)),
-                  const SizedBox(height: 32),
+                  Text(
+                    '이제 모임 채팅방에서 이웃들과 이야기 나눠보세요.',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs14,
+                      height: 1.5,
+                      color: textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: OomuTokens.s20),
                   SizedBox(
-                    width: double.infinity,
-                    height: 50,
+                    height: 52,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                           backgroundColor: accentColor,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(OomuTokens.r12))),
                       onPressed: () {
-                        Navigator.pop(ctx); // close dialog
+                        Navigator.pop(ctx); // close sheet
                         Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(

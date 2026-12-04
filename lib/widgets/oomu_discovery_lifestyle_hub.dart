@@ -1165,6 +1165,29 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     }
   }
 
+  // 포스터를 못 불러오거나 없을 때 엑박 대신 행사 이름을 담은 깔끔한 플레이스홀더.
+  Widget _buildPosterFallback(Map<String, dynamic> item) {
+    final title = (item['title'] ?? '').toString().trim();
+    return Container(
+      color: OomuTokens.surfaceMuted,
+      alignment: Alignment.center,
+      padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s12),
+      child: Text(
+        title.isNotEmpty ? title : '공연·전시',
+        textAlign: TextAlign.center,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: OomuTokens.fs13,
+          fontWeight: FontWeight.w600,
+          color: OomuTokens.textSecondary,
+          height: 1.3,
+          fontFamily: OomuTokens.fontFamily,
+        ),
+      ),
+    );
+  }
+
   Widget _buildAblyBlockCard(Map<String, dynamic> item) {
     return BouncyTap(
       scaleDown: 0.98,
@@ -1191,21 +1214,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         ? Image(
                             image: appImg(item['image'].toString()),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Container(
-                              color: OomuTokens.surfaceMuted,
-                              child: const Center(
-                                child: Icon(Icons.image_outlined,
-                                    color: OomuTokens.textMuted),
-                              ),
-                            ),
+                            // 포스터 실패 시 엑박 대신 행사 이름을 담은 깔끔한 카드.
+                            errorBuilder: (_, __, ___) =>
+                                _buildPosterFallback(item),
                           )
-                        : Container(
-                            color: OomuTokens.surfaceMuted,
-                            child: const Center(
-                              child: Icon(Icons.image_outlined,
-                                  color: OomuTokens.textMuted),
-                            ),
-                          ),
+                        : _buildPosterFallback(item),
                     Positioned(
                       top: 8,
                       left: 8,
