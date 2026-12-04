@@ -1,0 +1,14 @@
+{
+  "name": "oomu-server-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "OOMU 서버 프록시(로그인·문자·소셜). functions/app.js 를 Vercel 에서 서빙.",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.750.0",
+    "@aws-sdk/s3-request-presigner": "^3.750.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.0.2"
+  }
+}
