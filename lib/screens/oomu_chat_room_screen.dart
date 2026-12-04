@@ -1753,10 +1753,20 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                         fontSize: OomuTokens.fs14, color: OomuTokens.textMuted),
                     filled: true,
                     fillColor: OomuTokens.surfaceMuted,
-                    // 입력창 안의 스티커 아이콘은 덜어내 전송 바를 깔끔하게 유지한다.
-                    // 스티커 기능은 왼쪽 '+' 도구함(onSticker)에 그대로 있다.
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: OomuTokens.s16, vertical: OomuTokens.s8),
+                    suffixIcon: IconButton(
+                      tooltip: '인기 움짤 스티커',
+                      icon: const Icon(
+                        Icons.sentiment_satisfied_alt_rounded,
+                        color: OomuTokens.textMuted,
+                        size: 22,
+                      ),
+                      onPressed: _sending
+                          ? null
+                          : () => ChatModals.showStickerPicker(context,
+                              onCreated: _addMessage),
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(OomuTokens.rPill),
                       borderSide: BorderSide.none,
@@ -1793,8 +1803,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                           height: 16,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: OomuTokens.surface))
-                      : const Icon(Icons.send_rounded,
-                          color: OomuTokens.surface, size: 20),
+                      : const Icon(Icons.arrow_upward_rounded,
+                          color: OomuTokens.surface, size: 22),
                 ),
               ),
             ],
