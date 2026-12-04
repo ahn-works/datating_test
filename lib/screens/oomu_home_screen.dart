@@ -433,7 +433,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                         const SizedBox(width: 8),
                                         Expanded(
                                             child: Text(
-                                                '📍 내 현재 위치 자동 할당 완료: $detected')),
+                                                '현재 위치로 $detected 동네를 찾았어요')),
                                       ],
                                     ),
                                     backgroundColor: coralAccent,
@@ -445,7 +445,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                       content: Text(
-                                          '⚠️ 위치 권한을 확인해주시거나 동네를 직접 검색해주세요.')),
+                                          '위치를 못 찾았어요. 권한을 확인하거나 동네를 직접 검색해 주세요.')),
                                 );
                               }
                             },
@@ -619,7 +619,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                           content:
-                                              Text('📍 $dong(으)로 동네를 변경했어요')),
+                                              Text('$dong(으)로 동네를 바꿨어요')),
                                     );
                                   },
                                 );
