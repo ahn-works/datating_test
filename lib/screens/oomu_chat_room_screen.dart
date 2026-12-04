@@ -1732,7 +1732,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                   tooltip: '도구함 열기',
                   padding: EdgeInsets.zero,
                   constraints:
-                      const BoxConstraints(minWidth: 40, minHeight: 40),
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
                   onPressed: _sending ? null : _showAttachmentMenu,
                   icon: const Icon(Icons.add_rounded,
                       color: OomuTokens.textSecondary, size: 22),
@@ -1753,20 +1753,10 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                         fontSize: OomuTokens.fs14, color: OomuTokens.textMuted),
                     filled: true,
                     fillColor: OomuTokens.surfaceMuted,
+                    // 입력창 안의 스티커 아이콘은 덜어내 전송 바를 깔끔하게 유지한다.
+                    // 스티커 기능은 왼쪽 '+' 도구함(onSticker)에 그대로 있다.
                     contentPadding: const EdgeInsets.symmetric(
                         horizontal: OomuTokens.s16, vertical: OomuTokens.s8),
-                    suffixIcon: IconButton(
-                      tooltip: '인기 움짤 스티커',
-                      icon: const Icon(
-                        Icons.sentiment_satisfied_alt_rounded,
-                        color: OomuTokens.textMuted,
-                        size: 22,
-                      ),
-                      onPressed: _sending
-                          ? null
-                          : () => ChatModals.showStickerPicker(context,
-                              onCreated: _addMessage),
-                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(OomuTokens.rPill),
                       borderSide: BorderSide.none,
@@ -1785,8 +1775,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               ),
               Container(
                 margin: const EdgeInsets.only(bottom: 2, left: OomuTokens.s8),
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: const BoxDecoration(
                   color: OomuTokens.coral,
                   shape: BoxShape.circle,
@@ -1794,6 +1784,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 child: IconButton(
                   tooltip: '메시지 전송',
                   padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
                   onPressed: _sending ? null : _sendMessage,
                   icon: _sending
                       ? const SizedBox(
@@ -1802,7 +1794,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: OomuTokens.surface))
                       : const Icon(Icons.send_rounded,
-                          color: OomuTokens.surface, size: 18),
+                          color: OomuTokens.surface, size: 20),
                 ),
               ),
             ],

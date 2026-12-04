@@ -441,12 +441,26 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
                     height: 120,
                     width: double.infinity,
                     fit: BoxFit.cover,
+                    // 포스터를 못 불러오면 엑박 대신 행사 이름을 담은 깔끔한 카드로.
                     errorBuilder: (_, __, ___) => Container(
                       height: 120,
+                      width: double.infinity,
                       color: OomuTokens.surfaceMuted,
-                      child: const Center(
-                        child: Icon(Icons.image_outlined,
-                            color: OomuTokens.textMuted),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: OomuTokens.spacingMd),
+                      child: Text(
+                        title.isNotEmpty ? title : '공연·전시',
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: OomuTokens.fontSm,
+                          fontWeight: FontWeight.w600,
+                          color: OomuTokens.textSecondary,
+                          fontFamily: OomuTokens.fontFamily,
+                          height: 1.3,
+                        ),
                       ),
                     ),
                   ),
