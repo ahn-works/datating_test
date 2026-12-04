@@ -1,8 +1,10 @@
 /// OOMU 서버 프록시 및 백엔드 설정 관리 클래스
 class ServerConfig {
-  /// Firebase Functions v2 기본 엔드포인트 (Seoul 리전: asia-northeast3, 프로젝트: test-b54fc)
+  /// 서버 프록시(로그인·문자·소셜·네이버) 기본 엔드포인트.
+  /// Firebase 무료(Spark) 플랜이라 Cloud Functions 대신 Vercel 에 app.js 를 올려 쓴다(2026-12-04).
+  /// 운영(구글플레이) 시에는 Vercel 프로덕션 도메인으로 바꾼다.
   static const String defaultFunctionsUrl =
-      'https://asia-northeast3-test-b54fc.cloudfunctions.net/api';
+      'https://datating-test-git-ccr-9c2e-7b8cb8-ansimhyang6025-1904s-projects.vercel.app';
 
   /// 서버 프록시 기본 엔드포인트 URL
   static String get serverProxyUrl {
