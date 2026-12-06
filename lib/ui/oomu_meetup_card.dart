@@ -335,14 +335,15 @@ class OomuMeetupCard extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: OomuTokens.textSecondary),
+          // 분류 아이콘·글자를 조금 키우고 진하게 해 목록 카드에서 또렷하게(체크리스트 #84).
+          Icon(icon, size: 16, color: OomuTokens.textBody),
           const SizedBox(width: 4),
           Text(label,
               style: const TextStyle(
                   fontFamily: OomuTokens.fontFamily,
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: OomuTokens.textSecondary)),
+                  fontWeight: FontWeight.w700,
+                  color: OomuTokens.textBody)),
         ],
       ),
     );

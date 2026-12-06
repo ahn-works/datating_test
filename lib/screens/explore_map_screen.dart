@@ -95,12 +95,12 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   // 카테고리 필터 (홈 메인 4대 카테고리 100% 일치 동기화)
   static const List<String> _categories = [
     '전체',
-    '⚡ 오늘 번개',
-    '🎨 취향 아지트',
-    '🏃‍♂️ 라이프 메이트',
-    '☕ 카페/디저트',
-    '🍷 와인/펍',
-    '🍽️ 맛집 탐방',
+    '오늘 번개',
+    '취향 아지트',
+    '라이프 메이트',
+    '카페/디저트',
+    '와인/펍',
+    '맛집 탐방',
   ];
 
   @override
@@ -288,7 +288,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         final title = (m['title'] ?? '').toString();
         final combined = '$cat $tags $title'.toLowerCase();
 
-        if (_selectedCategory == '⚡ 오늘 번개') {
+        if (_selectedCategory.contains('번개')) {
           if (m['isLightning'] != true && !combined.contains('번개'))
             return false;
         } else if (_selectedCategory.contains('라이프')) {

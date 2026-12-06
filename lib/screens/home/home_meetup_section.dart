@@ -106,15 +106,15 @@ class HomeMeetupSection extends StatelessWidget {
             top: OomuTokens.spacingMd,
             bottom: OomuTokens.spacingSm,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+          // 제목과 '일정순'은 한 줄, 소제목은 전체 폭 아래로(글자 크게 때 잘림 방지, 체크리스트 #83).
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
                       _getSectionTitle(),
                       style: const TextStyle(
                         fontSize: OomuTokens.fs20,
@@ -126,31 +126,32 @@ class HomeMeetupSection extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _getSectionSubtitle(),
-                      style: const TextStyle(
-                        fontSize: OomuTokens.fontSm,
-                        color: OomuTokens.textSecondary,
-                        fontFamily: OomuTokens.fontFamily,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(width: OomuTokens.spacingSm),
+                  // 정렬은 '일정순' 하나뿐이라 고를 메뉴가 없다. 누르는 것처럼 보이는
+                  // ⌄ 화살표를 빼고 지금 정렬 기준을 알리는 글자만 둔다(체크리스트 86번).
+                  const Text(
+                    // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
+                    '일정순',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs13,
+                      color: OomuTokens.textMuted,
+                      fontFamily: OomuTokens.fontFamily,
+                      fontWeight: OomuTokens.w500,
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              const SizedBox(width: OomuTokens.spacingSm),
-              // 정렬은 '일정순' 하나뿐이라 고를 메뉴가 없다. 누르는 것처럼 보이는 ⌄ 화살표를 빼고
-              // 지금 정렬 기준을 알리는 글자만 둔다(체크리스트 86번).
-              const Text(
-                // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
-                '일정순',
-                style: TextStyle(
-                  fontSize: OomuTokens.fs13,
-                  color: OomuTokens.textMuted,
+              const SizedBox(height: 2),
+              Text(
+                _getSectionSubtitle(),
+                style: const TextStyle(
+                  fontSize: OomuTokens.fontSm,
+                  color: OomuTokens.textSecondary,
                   fontFamily: OomuTokens.fontFamily,
-                  fontWeight: OomuTokens.w500,
                 ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
