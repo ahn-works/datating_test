@@ -39,10 +39,13 @@ cat <<'BRIEF'
 - 서버: Firebase 무료(Spark) + 사진은 Cloudflare Worker oomu-upload. 지도는 네이버만.
 - Flutter: /home/user/sdk/flutter/bin/flutter (분석·테스트 후 git checkout pubspec.lock)
 BRIEF
-if [ -f docs/HANDOFF_20261127.md ]; then
-  echo "----- 인수인계: 현재 상태 -----"
-  sed -n '/^## 현재 상태/,/^## 바로 할 일/p' docs/HANDOFF_20261127.md | sed '$d' | tail -n +2
-  echo "----- 최근 작업 기록(마지막 8줄) -----"
-  grep '^- 20' docs/HANDOFF_20261127.md | tail -n 8 | python3 -c 'import sys; [print(l.rstrip()[:160]) for l in sys.stdin]'
+# 단일 현황 파일(docs/STATUS.md)의 핵심 구간만 먼저 보여 준다.
+# 모든 채팅이 같은 최신 상태를 읽어 중복 작업을 막기 위한 장치. 날짜별 HANDOFF 는 과거 기록.
+if [ -f docs/STATUS.md ]; then
+  echo "----- 통합 현황 docs/STATUS.md (재작업 금지·백엔드·환경 한계) -----"
+  sed -n '/<!-- BRIEF_START -->/,/<!-- BRIEF_END -->/p' docs/STATUS.md | sed '/<!-- BRIEF_/d'
+  echo "----- 최근 작업(docs/STATUS.md '최근 작업 요약' 참고) · 체크리스트로 진행률 확인 -----"
+else
+  echo "(docs/STATUS.md 없음 — 생성 필요)"
 fi
 echo "========================================="
