@@ -164,19 +164,19 @@ class _LoginScreenState extends State<LoginScreen>
           setState(() => _currentStage = 2);
 
           if (state != null && state.startsWith('naver')) {
-            _showLoading('💬 네이버 공식 인증 정보 확인 중...');
+            _showLoading('네이버 공식 인증 정보 확인 중...');
             await authService.handleNaverOAuthCode(code, state);
             if (mounted) {
               _hideLoading();
-              _showToast('🎉 네이버 계정 인증 완료! 환영합니다.');
+              _showToast('네이버 계정 인증 완료! 환영합니다.');
               _navigateHome();
             }
           } else {
-            _showLoading('💬 카카오 공식 인증 정보 확인 중...');
+            _showLoading('카카오 공식 인증 정보 확인 중...');
             await authService.handleKakaoOAuthCode(code);
             if (mounted) {
               _hideLoading();
-              _showToast('🎉 카카오 계정 인증 완료! 환영합니다.');
+              _showToast('카카오 계정 인증 완료! 환영합니다.');
               _navigateHome();
             }
           }
@@ -521,7 +521,7 @@ class _LoginScreenState extends State<LoginScreen>
       setState(() => _suPhoneVerified = true);
       globalData.userPhone.value = cleanPhone;
       globalData.isPhoneVerified.value = true;
-      _showToast('휴대폰 본인인증 및 중복가입 확인이 완료되었어요 ✓');
+      _showToast('휴대폰 본인인증 및 중복가입 확인이 완료되었어요');
     } else {
       _showToast('인증번호가 일치하지 않아요. 다시 확인해 주세요.');
     }
@@ -571,7 +571,7 @@ class _LoginScreenState extends State<LoginScreen>
       );
       if (mounted) {
         _hideLoading();
-        _showToast('가입 완료! 환영합니다 🎉');
+        _showToast('가입 완료! 환영합니다');
         await _navigateHome();
       }
     } catch (e) {
@@ -653,7 +653,7 @@ class _LoginScreenState extends State<LoginScreen>
                       await authService.signInWithKakao();
                       if (!mounted) return;
                       _hideLoading();
-                      _showToast('카카오 계정으로 로그인되었습니다 🎉');
+                      _showToast('카카오 계정으로 로그인되었습니다');
                       await _navigateHome();
                     } catch (e) {
                       if (mounted) {
@@ -728,7 +728,7 @@ class _LoginScreenState extends State<LoginScreen>
     final naverAuthUrl =
         'https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id=$clientId&redirect_uri=$redirectUri&state=$state';
 
-    _showLoading('💬 네이버 공식 로그인 페이지로 이동 중...');
+    _showLoading('네이버 공식 로그인 페이지로 이동 중...');
     await redirectToExternalUrl(naverAuthUrl);
   }
 
@@ -1944,7 +1944,7 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     child: Text(
                       _suPhoneVerified
-                          ? '인증완료 ✓'
+                          ? '인증완료'
                           : (_suPhoneCodeSent ? '재발송' : '인증번호 받기'),
                       style: TextStyle(
                         fontSize: OomuTokens.fs13,

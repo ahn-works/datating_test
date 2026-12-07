@@ -55,7 +55,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   final List<Map<String, dynamic>> _liveSpots = [
     {
       'id': 'spot_01',
-      'title': '홍대입구역 9번 출구 인생네컷 & 와플 🧇',
+      'title': '홍대입구역 9번 출구 인생네컷 & 와플',
       'location': '마포구 홍대입구역 9번 출구 앞',
       'distance': '홍대입구역',
       'timeLeft': '오늘 번개',
@@ -70,7 +70,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_02',
-      'title': '연남동 연트럴파크 돗자리 캔맥주 급구 🍺',
+      'title': '연남동 연트럴파크 돗자리 캔맥주 급구',
       'location': '마포구 경의선숲길 잔디광장',
       'distance': '연트럴파크',
       'timeLeft': '오늘 번개',
@@ -85,7 +85,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_03',
-      'title': '성수동 서울숲 잔디마당 플랫화이트 번개 ☕',
+      'title': '성수동 서울숲 잔디마당 플랫화이트 번개',
       'location': '성동구 서울숲 메인 출구',
       'distance': '서울숲',
       'timeLeft': '모집 중',
@@ -100,7 +100,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_04',
-      'title': '망원 한강공원 야경 산책 & 라면 먹방 🏃',
+      'title': '망원 한강공원 야경 산책 & 라면 먹방',
       'location': '마포구 망원 한강공원 편의점 앞',
       'distance': '망원 한강공원',
       'timeLeft': '오늘 번개',
@@ -118,7 +118,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   final List<Map<String, dynamic>> _yeosuLiveSpots = [
     {
       'id': 'spot_yeosu_01',
-      'title': '화장동 선소상가 바삭 와플 & 크로플 🧇',
+      'title': '화장동 선소상가 바삭 와플 & 크로플',
       'location': '여수시 화장동 선소상가거리',
       'distance': '선소상가',
       'timeLeft': '오늘 번개',
@@ -133,7 +133,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_02',
-      'title': '성산공원 호수 둘레길 야경 산책 & 힐링 🏃',
+      'title': '성산공원 호수 둘레길 야경 산책 & 힐링',
       'location': '여수시 화장동 성산공원 입구',
       'distance': '성산공원 둘레길',
       'timeLeft': '오늘 번개',
@@ -148,7 +148,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_03',
-      'title': '웅천 친수공원 잔디마당 노을 캔맥주 급구 🍺',
+      'title': '웅천 친수공원 잔디마당 노을 캔맥주 급구',
       'location': '여수시 웅천동 해변공원',
       'distance': '웅천 친수공원',
       'timeLeft': '모집 중',
@@ -163,7 +163,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_04',
-      'title': '무선지구 롯데마트 앞 소금빵 & 카페 나들이 ☕',
+      'title': '무선지구 롯데마트 앞 소금빵 & 카페 나들이',
       'location': '여수시 화장동 롯데마트 인근',
       'distance': '무선지구',
       'timeLeft': '모집 중',
@@ -1130,7 +1130,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '대분류 ➔ 중분류 ➔ 소분류로 원하는 모임을 탐색하세요',
+                            '대분류 중분류 소분류로 원하는 모임을 탐색하세요',
                             style:
                                 TextStyle(fontSize: OomuTokens.fs12, color: textSecondary),
                           ),

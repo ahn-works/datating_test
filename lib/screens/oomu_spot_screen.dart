@@ -25,10 +25,10 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
   int _selectedFilterIndex = 0;
   final List<String> _filters = [
     '전체 스팟',
-    '⚡ 10분 이내',
-    '☕ 카페 & 디저트',
-    '🍻 동네 술 한잔',
-    '🏃 야외 액티비티'
+    '10분 이내',
+    '카페 & 디저트',
+    '동네 술 한잔',
+    '야외 액티비티'
   ];
 
   late Timer _ticker;
@@ -37,7 +37,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
   final List<Map<String, dynamic>> _spots = [
     {
       'id': 'spot_01',
-      'title': '홍대입구역 9번 출구 인생네컷 & 와플 🧇',
+      'title': '홍대입구역 9번 출구 인생네컷 & 와플',
       'location': '마포구 홍대입구역 9번 출구 앞',
       'distance': '180m',
       'timeLeft': '8분 남음',
@@ -52,7 +52,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_02',
-      'title': '연남동 연트럴파크 돗자리 캔맥주 급구 🍺',
+      'title': '연남동 연트럴파크 돗자리 캔맥주 급구',
       'location': '마포구 경의선숲길 잔디광장',
       'distance': '350m',
       'timeLeft': '12분 남음',
@@ -67,7 +67,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_03',
-      'title': '성수동 서울숲 잔디마당 플랫화이트 번개 ☕',
+      'title': '성수동 서울숲 잔디마당 플랫화이트 번개',
       'location': '성동구 서울숲 메인 출구',
       'distance': '520m',
       'timeLeft': '15분 남음',
@@ -82,7 +82,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_04',
-      'title': '망원 한강공원 야경 산책 & 라면 먹방 🏃',
+      'title': '망원 한강공원 야경 산책 & 라면 먹방',
       'location': '마포구 망원 한강공원 편의점 앞',
       'distance': '750m',
       'timeLeft': '22분 남음',
@@ -165,7 +165,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                           colors: [OomuTokens.coral, OomuTokens.warning]),
                       borderRadius: BorderRadius.circular(OomuTokens.r8),
                     ),
-                    child: const Text('⚡ 소소스팟 즉시 합류',
+                    child: const Text('소소스팟 즉시 합류',
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
@@ -248,7 +248,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                            '🎉 [${spot['title']}] 스팟에 즉시 합류했습니다! 채팅방으로 이동합니다.'),
+                            '[${spot['title']}] 스팟에 즉시 합류했습니다! 채팅방으로 이동합니다.'),
                         backgroundColor: coralAccent,
                       ),
                     );
@@ -329,7 +329,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('⚡ 소소스팟 번개 개설하기',
+                Text('소소스팟 번개 개설하기',
                     style: TextStyle(
                         fontSize: OomuTokens.fs20,
                         fontWeight: FontWeight.w800,
@@ -409,7 +409,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     ),
                     onPressed: () {
                       final title = titleCtrl.text.trim().isEmpty
-                          ? '홍대 즉석 번개 스팟 ⚡'
+                          ? '홍대 즉석 번개 스팟'
                           : titleCtrl.text.trim();
                       setState(() {
                         _spots.insert(0, {
@@ -431,7 +431,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                            content: Text('⚡ [$title] 소소스팟이 개설되었습니다!'),
+                            content: Text('[$title] 소소스팟이 개설되었습니다!'),
                             backgroundColor: coralAccent),
                       );
                     },
@@ -472,7 +472,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     colors: [OomuTokens.coral, OomuTokens.warning]),
                 borderRadius: BorderRadius.circular(OomuTokens.r8),
               ),
-              child: const Text('⚡ LIVE',
+              child: const Text('LIVE',
                   style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -492,7 +492,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
             tooltip: '주변 스팟 새로고침',
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('📍 내 주변 1km 실시간 스팟을 새로고침했습니다')),
+                const SnackBar(content: Text('내 주변 1km 실시간 스팟을 새로고침했습니다')),
               );
             },
           ),
@@ -902,7 +902,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('🎉 [${widget.spot['title']}] 스팟에 즉시 합류했습니다!'),
+        content: Text('[${widget.spot['title']}] 스팟에 즉시 합류했습니다!'),
         backgroundColor: coralAccent,
       ),
     );
@@ -991,7 +991,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                 borderRadius: BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: Text(
-                                '⚡ $timeLeft',
+                                '$timeLeft',
                                 style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: OomuTokens.fs11,
@@ -1007,7 +1007,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                 borderRadius: BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: Text(
-                                '📍 $distance',
+                                '$distance',
                                 style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: OomuTokens.fs11,

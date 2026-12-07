@@ -129,7 +129,7 @@ class MeetupParticipationAction extends StatelessWidget {
           case 'pending':
             return _button('모임장 승인 대기 중', null);
           case 'approved':
-            return _button('참여 승인됨 · 단톡방 입장하기 💬', openChatRoom);
+            return _button('참여 승인됨 · 단톡방 입장하기', openChatRoom);
           case 'rejected':
             return _button('이번 신청은 승인되지 않았어요', null);
           default:

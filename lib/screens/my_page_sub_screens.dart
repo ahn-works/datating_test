@@ -87,7 +87,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     _phoneCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('📵 연락처 지인이 차단되었습니다. 모임·피드·추천에서 서로 노출되지 않습니다.'),
+        content: Text('연락처 지인이 차단되었습니다. 모임·피드·추천에서 서로 노출되지 않습니다.'),
       ),
     );
   }
@@ -111,7 +111,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
       SnackBar(
         content: Text(
           added > 0
-              ? '📵 연락처 지인 $added명이 일괄 차단 등록되었습니다 (양방향 노출 완벽 차단).'
+              ? '연락처 지인 $added명이 일괄 차단 등록되었습니다 (양방향 노출 완벽 차단).'
               : '이미 등록된 연락처 지인 목록입니다.',
         ),
       ),
@@ -296,7 +296,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '📵 차단된 연락처 지인 (${blockedPhones.length}명)',
+                        '차단된 연락처 지인 (${blockedPhones.length}명)',
                         style: const TextStyle(
                           fontSize: OomuTokens.fs15,
                           fontWeight: FontWeight.w800,
@@ -421,7 +421,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '🚫 앱 내 차단한 사용자 (${blockedList.length}명)',
+                    '앱 내 차단한 사용자 (${blockedList.length}명)',
                     style: const TextStyle(
                       fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.w800,
@@ -478,7 +478,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                             globalData.unblockUser(userName);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('🎉 $userName님의 차단이 해제되었습니다.'),
+                                content: Text('$userName님의 차단이 해제되었습니다.'),
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -540,7 +540,7 @@ class ReportHistoryScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '🛡️ 24시간 이내 신속 검토 및 조치 보장',
+                            '24시간 이내 신속 검토 및 조치 보장',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: OomuTokens.fs14,
@@ -931,7 +931,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('📞 고객지원 안내',
+                  Text('고객지원 안내',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: OomuTokens.fs15)),

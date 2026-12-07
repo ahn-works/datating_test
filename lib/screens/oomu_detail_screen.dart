@@ -803,7 +803,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(_isFavorite
-                              ? '❤️ 찜한 모임에 추가되었습니다'
+                              ? '찜한 모임에 추가되었습니다'
                               : '찜한 모임에서 제거되었습니다'),
                           duration: const Duration(seconds: 1),
                         ),

@@ -163,7 +163,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('📍 \'${first.name}\' 네이버 지도로 이동했습니다.'),
+              content: Text('\'${first.name}\' 네이버 지도로 이동했습니다.'),
               backgroundColor: coralAccent,
               duration: const Duration(seconds: 2),
             ),
@@ -210,7 +210,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('🎯 $targetName (동네 위치 정밀 동기화 완료)'),
+            content: Text('$targetName (동네 위치 정밀 동기화 완료)'),
             backgroundColor: OomuTokens.verified,
             duration: const Duration(seconds: 2),
           ),
@@ -764,7 +764,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                     BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: const Text(
-                                '📍 선택된 모임',
+                                '선택된 모임',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: OomuTokens.fs11,
@@ -1027,7 +1027,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                   BorderRadius.circular(OomuTokens.r6),
                             ),
                             child: const Text(
-                              '⚡번개',
+                              '번개',
                               style: const TextStyle(
                                   color: OomuTokens.surface,
                                   fontSize: OomuTokens.fs11,
@@ -1136,7 +1136,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                         color: OomuTokens.mannerYellowBorder),
                                   ),
                                   child: Text(
-                                    '${m['manner'] ?? 41.2}°C 🔥',
+                                    '${m['manner'] ?? 41.2}°C',
                                     style: const TextStyle(
                                         fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.w800,
@@ -1235,8 +1235,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                               alignment: Alignment.center,
                               child: Text(
                                 isSelectedOnMap
-                                    ? '📍 지도에 표시 중'
-                                    : '📍 지도에서 위치 보기',
+                                    ? '지도에 표시 중'
+                                    : '지도에서 위치 보기',
                                 style: TextStyle(
                                   fontSize: OomuTokens.fs12,
                                   fontWeight: FontWeight.w700,

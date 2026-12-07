@@ -843,7 +843,7 @@ class ChatModals {
                     Navigator.pop(ctx);
                     onCreated({
                       'type': 'poll',
-                      'title': '📊 ${titleCtrl.text}',
+                      'title': '${titleCtrl.text}',
                       'opt1': opt1Ctrl.text,
                       'opt2': opt2Ctrl.text,
                     });
@@ -1275,7 +1275,7 @@ class ChatModals {
                                           Navigator.pop(ctx);
                                           onCreated({
                                             'type': 'hotspot',
-                                            'title': '☕ 우리 동네 핫플 추천!',
+                                            'title': '우리 동네 핫플 추천!',
                                             'name': place['name'],
                                             'category': place['category'],
                                             'address': place['address'],
@@ -1413,7 +1413,7 @@ class ChatModals {
                         Navigator.pop(ctx);
                         onCreated({
                           'type': 'review',
-                          'title': '⭐️ 모임 참석 후기 도착!',
+                          'title': '모임 참석 후기 도착!',
                           'stars': selectedStars,
                           'review': textCtrl.text.trim(),
                         });

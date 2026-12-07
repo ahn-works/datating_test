@@ -323,7 +323,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       onPoll: () => ChatModals.showPollCreator(context, onCreated: _addMessage),
       onSafeReturn: () => _addMessage({
         'type': 'safe_return',
-        'title': '🏠 안전 귀가 알림',
+        'title': '안전 귀가 알림',
         'desc': '방금 집에 무사히 도착했습니다! 다들 푹 쉬세요.',
       }),
       onAiTopics: () => ChatModals.showAiTopics(
@@ -333,14 +333,14 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       ),
       onProfileExchange: () => _addMessage({
         'type': 'profile_exchange',
-        'title': '🤝 명함/프로필 교환 요청',
+        'title': '명함/프로필 교환 요청',
         'desc': '서로의 상세 프로필과 소셜 정보를 확인해볼까요?',
         'acceptedMembers': <String>[],
         'status': 'pending',
       }),
       onSecretAfter: () => _addMessage({
         'type': 'secret_after',
-        'title': '💖 시크릿 애프터 1:1 호감 매칭',
+        'title': '시크릿 애프터 1:1 호감 매칭',
         'desc': '모임 종료 후 비공개 호감 매칭이 오픈되었습니다! 마음에 드는 멤버를 선택해 보세요.',
         'secretChoices': <String>[],
       }),
@@ -662,7 +662,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                                   _addMessage({
                                     'type': 'text',
                                     'text':
-                                        '📍 [네이버 지도 중간 지점 추천]\n우리 중간 지점 핫플로 [$sName] ($sCat · $sDist) 어때요? ($sAddress)',
+                                        '[네이버 지도 중간 지점 추천]\n우리 중간 지점 핫플로 [$sName] ($sCat · $sDist) 어때요? ($sAddress)',
                                   });
                                 },
                                 style: ElevatedButton.styleFrom(
@@ -1482,7 +1482,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               globalData.unblockUser(sender);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('🎉 $sender님의 차단이 해제되었습니다.')),
+                SnackBar(content: Text('$sender님의 차단이 해제되었습니다.')),
               );
             },
             child: const Padding(

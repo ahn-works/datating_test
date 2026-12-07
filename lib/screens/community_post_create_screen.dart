@@ -213,11 +213,11 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
       'authorId': uid,
       'title': title,
       'content': content,
-      'category': _selectedCategory == '🎭 공연·핫플'
+      'category': _selectedCategory == '공연·핫플'
           ? '공연/전시'
-          : _selectedCategory == '🍰 맛집·카페'
+          : _selectedCategory == '맛집·카페'
               ? '맛집/카페'
-              : _selectedCategory == '❓ 동네질문'
+              : _selectedCategory == '동네질문'
                   ? '질문/추천'
                   : '동네 토크',
       'tag': _selectedTag,

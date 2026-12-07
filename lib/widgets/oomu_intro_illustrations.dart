@@ -184,21 +184,21 @@ class _OomuSplashLiveMeetupPreviewState
 
   static const List<Map<String, String>> _liveMeetups = [
     {
-      'badge': '🏃 러닝 크루',
+      'badge': '러닝 크루',
       'title': '주말 아침 망원 한강 5km 러닝 크루',
       'sub': '망원러너_지안 · 토 오전 9:00 · 4/6명',
       'cover': 'assets/images/cover_running_hangang.jpg',
       'avatar': 'assets/images/지안.png',
     },
     {
-      'badge': '🍷 와인·다이닝',
+      'badge': '와인·다이닝',
       'title': '성수 소소스팟 비스트로 와인 모임',
       'sub': '성수와인_초연 · 금 저녁 7:30 · 6/8명',
       'cover': 'assets/images/cover_wine.jpg',
       'avatar': 'assets/images/초연.png',
     },
     {
-      'badge': '🎭 공연·전시',
+      'badge': '공연·전시',
       'title': '성수 디올 & 미디어아트 전시 동행',
       'sub': '전시메이트_시연 · 일 오후 2:00 · 5/6명',
       'cover': 'assets/images/cover_cafe.jpg',
@@ -427,18 +427,18 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
   int _activeIndex = 0;
 
   static const List<String> _categories = [
-    '🔥 전체',
-    '🏃 러닝·운동',
-    '🍷 와인·다이닝',
-    '⚡ 오늘 번개',
+    '전체',
+    '러닝·운동',
+    '와인·다이닝',
+    '오늘 번개',
   ];
 
   static const List<Map<String, dynamic>> _featuredMeetups = [
     {
       'chipIndex': 1,
       'badge': '라이프 메이트',
-      'distance': '📍 도보 8분 · 망원한강공원',
-      'title': '주말 아침 망원 한강공원 5km 러닝 크루 🏃',
+      'distance': '도보 8분 · 망원한강공원',
+      'title': '주말 아침 망원 한강공원 5km 러닝 크루',
       'schedule': '이번 주 토요일 오전 9:00 · 망원나들목 집결',
       'cover': 'assets/images/cover_running_hangang.jpg',
       'hostName': '망원러너_지안',
@@ -454,8 +454,8 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
     {
       'chipIndex': 2,
       'badge': '와인·다이닝',
-      'distance': '📍 도보 5분 · 성수 연무장길',
-      'title': '성수 소소스팟 비스트로 내추럴 와인 모임 🍷',
+      'distance': '도보 5분 · 성수 연무장길',
+      'title': '성수 소소스팟 비스트로 내추럴 와인 모임',
       'schedule': '이번 주 금요일 저녁 7:30 · 성수동 비스트로',
       'cover': 'assets/images/cover_wine.jpg',
       'hostName': '성수와인_초연',
@@ -470,9 +470,9 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
     },
     {
       'chipIndex': 3,
-      'badge': '⚡ 오늘 번개',
-      'distance': '📍 도보 6분 · 서울숲 카페거리',
-      'title': '서울숲 잔디마당 플랫화이트 & 산책 번개 ☕',
+      'badge': '오늘 번개',
+      'distance': '도보 6분 · 서울숲 카페거리',
+      'title': '서울숲 잔디마당 플랫화이트 & 산책 번개',
       'schedule': '오늘 오후 2:00 · 서울숲역 3번 출구 앞',
       'cover': 'assets/images/cover_cafe.jpg',
       'hostName': '숲길산책_시연',
@@ -581,7 +581,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
-                        '✓ 동네인증 완료',
+                        '동네인증 완료',
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: FontWeight.w800,
@@ -878,7 +878,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '성수 겉바속촉 수제 소금빵 오픈런 🥐',
+                              '성수 겉바속촉 수제 소금빵 오픈런',
                               style: TextStyle(
                                 fontSize: 11.5,
                                 fontWeight: FontWeight.w800,
@@ -889,7 +889,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              '⚡ 오늘 오후 1시 · 성수동 카페거리',
+                              '오늘 오후 1시 · 성수동 카페거리',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -978,7 +978,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
 
   static const List<String> _filters = [
     '전체 46',
-    '📍 우리동네 8',
+    '우리동네 8',
     '공연·전시 19',
     'SNS 맛집 12',
     '러닝·액티비티 7',
@@ -1099,8 +1099,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_cafe.jpg',
                         badge: '공연·전시',
                         badgeColor: const Color(0xFF2FA98C),
-                        title: '성수 디올 팝업 &\n미디어아트 전시 🎨',
-                        placeAndMembers: '📍 성수동 · 4/6명',
+                        title: '성수 디올 팝업 &\n미디어아트 전시',
+                        placeAndMembers: '성수동 · 4/6명',
                         hostAvatar: 'assets/images/시연.png',
                         hostName: '시연',
                         isHighlighted:
@@ -1113,8 +1113,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_salt_bread.jpg',
                         badge: 'SNS 맛집',
                         badgeColor: const Color(0xFFFF5C39),
-                        title: '성수 비건 베이커리\n& 소금빵 투어 🥐',
-                        placeAndMembers: '📍 서울숲 · 3/4명',
+                        title: '성수 비건 베이커리\n& 소금빵 투어',
+                        placeAndMembers: '서울숲 · 3/4명',
                         hostAvatar: 'assets/images/민지.png',
                         hostName: '민지',
                         isHighlighted:
@@ -1131,8 +1131,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_food.jpg',
                         badge: '뮤지컬·콘서트',
                         badgeColor: const Color(0xFF2FA98C),
-                        title: '샤롯데씨어터 뮤지컬\n관람 & 뒷풀이 🎭',
-                        placeAndMembers: '📍 잠실역 · 5/6명',
+                        title: '샤롯데씨어터 뮤지컬\n관람 & 뒷풀이',
+                        placeAndMembers: '잠실역 · 5/6명',
                         hostAvatar: 'assets/images/주아.png',
                         hostName: '주아',
                         isHighlighted: _selectedFilter == 2,
@@ -1144,8 +1144,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_running.jpg',
                         badge: '러닝 크루',
                         badgeColor: const Color(0xFFFF5C39),
-                        title: '반포 한강 야경\n5km 시티런 모임 🏃',
-                        placeAndMembers: '📍 반포한강 · 6/8명',
+                        title: '반포 한강 야경\n5km 시티런 모임',
+                        placeAndMembers: '반포한강 · 6/8명',
                         hostAvatar: 'assets/images/정재.png',
                         hostName: '정재',
                         isHighlighted: _selectedFilter == 4,
@@ -1485,7 +1485,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                       _buildRealChatMsgLeft(
                         avatarPath: 'assets/images/초연.png',
                         sender: '초연',
-                        text: '이번 주 금요일 저녁 7시에 성수동 비스트로에서 모임 진행해요 🍷',
+                        text: '이번 주 금요일 저녁 7시에 성수동 비스트로에서 모임 진행해요',
                         photoAttachment: 'assets/images/cover_wine.jpg',
                         photoCaption: '이번 주 갈집 비스트로 내부',
                       ),
@@ -1493,7 +1493,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                       _buildRealChatMsgLeft(
                         avatarPath: 'assets/images/민지.png',
                         sender: '민지',
-                        text: '분위기 너무 좋네요! 와인 모임 처음인데 기대돼요 🙌',
+                        text: '분위기 너무 좋네요! 와인 모임 처음인데 기대돼요',
                       ),
                       const SizedBox(height: 7),
                       Align(
@@ -1511,7 +1511,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                             ),
                           ),
                           child: const Text(
-                            '저도 참여 완료했어요! 금요일에 봬요 😊',
+                            '저도 참여 완료했어요! 금요일에 봬요',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,

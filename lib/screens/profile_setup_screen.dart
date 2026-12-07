@@ -1401,7 +1401,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           style: const TextStyle(
               fontSize: OomuTokens.fs14, color: textTitle, height: 1.5),
           decoration: InputDecoration(
-            hintText: '어떤 동네 친구를 만나고 싶으신가요? 편하게 적어주세요 😊',
+            hintText: '어떤 동네 친구를 만나고 싶으신가요? 편하게 적어주세요',
             hintStyle:
                 const TextStyle(color: textCaption, fontSize: OomuTokens.fs14),
             filled: true,

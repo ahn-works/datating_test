@@ -234,7 +234,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                         color: const Color(0xFFFFF0EB),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text('📍 장소 선택',
+                      child: const Text('장소 선택',
                           style: TextStyle(
                               color: coralAccent,
                               fontWeight: FontWeight.w800,

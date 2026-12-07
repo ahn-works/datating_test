@@ -875,21 +875,21 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'admin_user',
-                                    label: '👑 관리자 (운영팀)',
+                                    label: '관리자 (운영팀)',
                                     isSelected: activeUid == 'admin_user',
                                   ),
                                   const SizedBox(width: 8),
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'test_user_1',
-                                    label: '👤 김민우 (호스트)',
+                                    label: '김민우 (호스트)',
                                     isSelected: activeUid == 'test_user_1',
                                   ),
                                   const SizedBox(width: 8),
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'test_user_2',
-                                    label: '🌸 이지은 (참가자)',
+                                    label: '이지은 (참가자)',
                                     isSelected: activeUid == 'test_user_2',
                                   ),
                                 ],
@@ -1399,7 +1399,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
         globalData.switchUser(uid);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('🔄 [$label] 계정으로 전환되었습니다.'),
+            content: Text('[$label] 계정으로 전환되었습니다.'),
             duration: const Duration(seconds: 1),
             backgroundColor: isSelected ? coralAccent : OomuTokens.textPrimary,
           ),

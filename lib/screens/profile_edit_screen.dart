@@ -995,7 +995,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       '나의 이야기 (한줄 소개)', '동네 이웃들에게 전하고 싶은 따뜻한 인사를 남겨주세요.'),
                   _buildTextField('한줄 소개', _bioController,
                       maxLines: 3,
-                      hint: '예: 동네 친구들과 소소하고 따뜻하게 이야기 나누는 것을 좋아합니다 😊'),
+                      hint: '예: 동네 친구들과 소소하고 따뜻하게 이야기 나누는 것을 좋아합니다'),
                   const Divider(height: 36),
 
                   // 4. 관심사 / 취향 (Interests & Hobbies)

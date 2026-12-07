@@ -671,8 +671,8 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     ),
                     child: Text(
                       data != null && data.hasWeather
-                          ? '🌬️ ${data.locationName} ${data.tempC.toStringAsFixed(1)}°C · 미세먼지 ${data.airQualityLabel}'
-                          : '🌬️ $_dongLabel 날씨 정보를 불러올 수 없어요',
+                          ? '${data.locationName} ${data.tempC.toStringAsFixed(1)}°C · 미세먼지 ${data.airQualityLabel}'
+                          : '$_dongLabel 날씨 정보를 불러올 수 없어요',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1076,7 +1076,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             'category': '트렌드 영화',
             'title': m.title,
             'subtitle': m.synopsis,
-            'benefit': '★ ${m.rating.toStringAsFixed(1)} · ${m.genre}',
+            'benefit': '${m.rating.toStringAsFixed(1)} · ${m.genre}',
             'image': m.posterUrl,
             'tip': '주말 동네 영화관 또는 OTT 정주행 추천작',
           }),
@@ -1600,7 +1600,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '🍴 직접 요리하기 귀찮을 땐? $_dongLabel 근처 추천 식당',
+                        '직접 요리하기 귀찮을 땐? $_dongLabel 근처 추천 식당',
                         style: const TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w800,
@@ -1788,7 +1788,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '🎁 동네 혜택: ${(spot['benefit'] ?? '').toString()}',
+                      '동네 혜택: ${(spot['benefit'] ?? '').toString()}',
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -1898,7 +1898,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  '💰 ${(sub['badge'] ?? '청년지원금').toString()}',
+                  '${(sub['badge'] ?? '청년지원금').toString()}',
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
@@ -2059,7 +2059,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
-                    '💡 ${item['tip']}',
+                    '${item['tip']}',
                     style: const TextStyle(
                         fontSize: 12.5, color: textBody, height: 1.4),
                   ),
@@ -2100,22 +2100,22 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     final tarotCards = [
       {
         'title': '인연·연애운',
-        'icon': '🔮',
-        'revealedName': '🌸 The Lovers (연인)',
+        'icon': '',
+        'revealedName': 'The Lovers (연인)',
         'score': '98점 (최상)',
         'desc': '오늘 감성 카페나 산책길에서 티키타카가 통하는 뜻밖의 설레는 인연을 만날 확률이 아주 높아요!',
       },
       {
         'title': '성공·재물운',
-        'icon': '☀️',
-        'revealedName': '☀️ The Sun (태양)',
+        'icon': '',
+        'revealedName': 'The Sun (태양)',
         'score': '95점 (대길)',
         'desc': '자신감과 활기가 넘치는 하루! 망설였던 새로운 취미 시작이나 번개 제안이 큰 호응을 얻어요.',
       },
       {
         'title': '동네·소셜운',
-        'icon': '🌟',
-        'revealedName': '🌟 The Star (별)',
+        'icon': '',
+        'revealedName': 'The Star (별)',
         'score': '96점 (인기 폭발)',
         'desc': '다정한 배려와 유쾌한 리액션으로 오늘 어떤 모임에 가도 가장 빛나는 인기인이 되는 날이에요.',
       },
@@ -2154,7 +2154,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   children: [
                     const Row(
                       children: [
-                        Text('🍀 ', style: TextStyle(fontSize: 16)),
+                        Text('', style: TextStyle(fontSize: 16)),
                         Text(
                           '오늘의 동네 행운 지수',
                           style: TextStyle(
@@ -2173,7 +2173,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: const Text(
-                        '96점 · 최상 ✨',
+                        '96점 · 최상',
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w800,
@@ -2215,7 +2215,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         color: subtleSurface,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text('🌸 행운의 컬러: 코랄 핑크',
+                      child: const Text('행운의 컬러: 코랄 핑크',
                           style: TextStyle(
                               fontSize: 11.5,
                               color: textBody,
@@ -2228,7 +2228,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         color: subtleSurface,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text('☕ 행운의 장소: 로컬 감성 카페',
+                      child: const Text('행운의 장소: 로컬 감성 카페',
                           style: TextStyle(
                               fontSize: 11.5,
                               color: textBody,
@@ -2268,7 +2268,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               children: [
                 const Row(
                   children: [
-                    Text('🔮 ', style: TextStyle(fontSize: 16)),
+                    Text('', style: TextStyle(fontSize: 16)),
                     Text(
                       '오늘의 소셜 & 인연 타로 카드',
                       style: TextStyle(
@@ -2423,7 +2423,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   children: [
                     const Row(
                       children: [
-                        Text('⚖️ ', style: TextStyle(fontSize: 16)),
+                        Text('', style: TextStyle(fontSize: 16)),
                         Text(
                           '오늘의 동네 밸런스 토론',
                           style: TextStyle(
@@ -2482,7 +2482,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       children: [
                         const Expanded(
                           child: Text(
-                            'A. 동네 이웃들과 삼겹살에 시원한 하이볼 한잔 🍻',
+                            'A. 동네 이웃들과 삼겹살에 시원한 하이볼 한잔',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
@@ -2533,7 +2533,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       children: [
                         const Expanded(
                           child: Text(
-                            'B. 포근한 침대에서 넷플릭스 보며 마라탕 배달 🛋️',
+                            'B. 포근한 침대에서 넷플릭스 보며 마라탕 배달',
                             style: TextStyle(
                               fontSize: 12.5,
                               fontWeight: FontWeight.w700,
