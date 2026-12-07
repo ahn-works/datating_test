@@ -331,7 +331,7 @@ class HomeMeetupSection extends StatelessWidget {
                   ),
                   child: InkWell(
                     onTap: onToggleShowAll,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(OomuTokens.r12),
                     child: Container(
                       width: double.infinity,
                       constraints: const BoxConstraints(
@@ -343,7 +343,7 @@ class HomeMeetupSection extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                         border: Border.all(
                             color: const Color(0xFFE5E7EB), width: 1),
                         boxShadow: [
@@ -362,7 +362,7 @@ class HomeMeetupSection extends StatelessWidget {
                                 ? '모임 목록 접기'
                                 : '동네 모임 더보기 (+${visibleMeetups.length - initialCount}개)',
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.w600,
                               color: Color(0xFF262626),
                               fontFamily: 'Pretendard',

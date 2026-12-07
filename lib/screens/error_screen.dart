@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import 'package:flutter/services.dart';
 
 class ErrorScreen extends StatelessWidget {
@@ -49,7 +50,7 @@ class ErrorScreen extends StatelessWidget {
                 title ?? '네트워크 연결이 불안정해요',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: OomuTokens.fs20,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
                   letterSpacing: -0.4,
@@ -61,7 +62,7 @@ class ErrorScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   color: Color(0xFF64748B),
-                  fontSize: 14,
+                  fontSize: OomuTokens.fs14,
                   height: 1.5,
                 ),
               ),
@@ -78,7 +79,7 @@ class ErrorScreen extends StatelessWidget {
                       foregroundColor: const Color(0xFF64748B),
                       side: const BorderSide(color: Color(0xFFCBD5E1)),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r14)),
                     ),
                     child: const Text('뒤로 가기', style: TextStyle(fontWeight: FontWeight.w700)),
                   ),
@@ -98,7 +99,7 @@ class ErrorScreen extends StatelessWidget {
                       backgroundColor: const Color(0xFFFF6B4A),
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r14)),
                       elevation: 0,
                     ),
                   ),

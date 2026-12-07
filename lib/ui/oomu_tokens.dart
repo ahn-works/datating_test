@@ -40,6 +40,7 @@ class OomuTokens {
   static const Color kakaoYellow = Color(0xFFFEE500);
   static const Color kakaoText = Color(0xFF191919);
   static const Color naverGreen = Color(0xFF03C75A);
+  static const Color naverNavy = Color(0xFF191F28); // 네이버 길찾기 버튼 등 브랜드 검정
   static const Color googleText = Color(0xFF3C3C3C);
   static const Color googleRed = Color(0xFFEA4335);
   static const Color googleYellow = Color(0xFFFBBC05);

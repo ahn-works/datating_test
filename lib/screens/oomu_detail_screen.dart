@@ -631,7 +631,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: const Center(
@@ -653,7 +653,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -667,14 +667,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               const Text(
                 '모임을 찾을 수 없어요',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '삭제되었거나 존재하지 않는 모임입니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -703,7 +703,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -716,14 +716,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               const Text(
                 '차단한 사용자의 모임입니다.',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '차단 관리 메뉴에서 언제든지 차단을 해제할 수 있습니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -953,9 +953,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAFAFA),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFF0F0F0)),
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
+                        border: Border.all(color: OomuTokens.border),
                       ),
                       child: Column(
                         children: [
@@ -1085,7 +1085,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                               child: Text(
                                 '${_calcRemainingSeats(_effectiveMeetup?['members'])} · 정원 $maxCapacity명',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: OomuTokens.fs11,
                                   color: OomuTokens.textBody,
                                   fontWeight: FontWeight.w700,
                                   fontFamily: OomuTokens.fontFamily,
@@ -1252,7 +1252,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                           child: Text(
                             '호스트 승인 후 단톡방 입장 · 매너온도 36.5°C 이상 이웃',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: OomuTokens.fs12,
                               color: OomuTokens.textSecondary,
                               fontWeight: OomuTokens.w400,
                             ),
@@ -1267,9 +1267,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAFBFD),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFEDEFF2)),
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r14),
+                        border: Border.all(color: OomuTokens.border),
                       ),
                       child: Row(
                         children: [
@@ -1283,7 +1283,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 Text(
                                   '2030 클린 모임 안전 수칙 준수',
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: OomuTokens.fs13,
                                     fontWeight: FontWeight.w700,
                                     color: OomuTokens.textPrimary,
                                   ),
@@ -1292,7 +1292,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 Text(
                                   '부적절한 언행이나 연락처 요구 시 즉시 제재됩니다.',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: OomuTokens.fs11,
                                     color: OomuTokens.textSecondary,
                                   ),
                                 ),
@@ -1309,13 +1309,13 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                   horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(OomuTokens.r8),
                                 border: Border.all(color: OomuTokens.border),
                               ),
                               child: const Text(
                                 '신고·차단',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: OomuTokens.fs12,
                                   color: OomuTokens.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1515,7 +1515,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   Text(
                     '${hostManner.toStringAsFixed(1)}°C',
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.w700,
                       color: OomuTokens.coralText,
                       fontFamily: OomuTokens.fontFamily,
@@ -1526,7 +1526,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   const Text(
                     '매너온도',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: OomuTokens.fs11,
                       color: OomuTokens.textMuted,
                       fontWeight: FontWeight.w500,
                       fontFamily: OomuTokens.fontFamily,
@@ -1710,7 +1710,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                     _mapLinkButton(
                         icon: Icons.directions_outlined,
                         label: '네이버 길찾기',
-                        background: const Color(0xFF191F28),
+                        background: OomuTokens.naverNavy,
                         onPressed: () => NaverMapService.launchNaverDirections(
                             locName,
                             lat: _targetLat,
@@ -1741,7 +1741,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           backgroundColor: background,
           elevation: 0,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10)),
+              borderRadius: BorderRadius.circular(OomuTokens.r10)),
           padding: const EdgeInsets.symmetric(horizontal: 12),
           minimumSize: const Size(0, 30),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -1749,7 +1749,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         icon: Icon(icon, size: 14),
         label: Text(label,
             style: const TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600)),
+                fontSize: OomuTokens.fs12, fontWeight: FontWeight.w600)),
         onPressed: onPressed,
       ),
     );

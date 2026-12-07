@@ -394,7 +394,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24))),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -409,13 +409,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     height: 4,
                     decoration: BoxDecoration(
                         color: const Color(0xFFE5E5EA),
-                        borderRadius: BorderRadius.circular(2)),
+                        borderRadius: BorderRadius.circular(OomuTokens.r2)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text('프로필 사진 변경',
                     style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        TextStyle(fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -425,12 +425,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           Navigator.pop(ctx);
                           _pickAndUploadPhoto(ImageSource.camera);
                         },
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
                             color: OomuTokens.primarySubtle,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
                                 color: const Color(0xFFF25767)
                                     .withValues(alpha: 0.3)),
@@ -443,7 +443,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               Text('사진 찍기',
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
+                                      fontSize: OomuTokens.fs14)),
                             ],
                           ),
                         ),
@@ -456,12 +456,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           Navigator.pop(ctx);
                           _pickAndUploadPhoto(ImageSource.gallery);
                         },
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
                             color: OomuTokens.primarySubtle,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
                                 color: const Color(0xFFF25767)
                                     .withValues(alpha: 0.3)),
@@ -474,7 +474,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               Text('앨범에서 선택',
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
+                                      fontSize: OomuTokens.fs14)),
                             ],
                           ),
                         ),
@@ -485,7 +485,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 const SizedBox(height: 20),
                 const Text('기본 캐릭터 아바타',
                     style: TextStyle(
-                        fontSize: 13,
+                        fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF767676))),
                 const SizedBox(height: 10),
@@ -816,7 +816,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         iconTheme: IconThemeData(color: textPrimary),
         title: Text('내 프로필 수정',
             style: TextStyle(
-                color: textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                color: textPrimary, fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
         actions: [
           TextButton.icon(
             onPressed: () => _openPreview(context),
@@ -827,7 +827,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               style: TextStyle(
                 color: OomuTokens.coral,
                 fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontSize: OomuTokens.fs14,
               ),
             ),
           ),
@@ -917,7 +917,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     Color(0xFFF25767),
                                     Color(0xFFF25767)
                                   ]),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r10),
                                 ),
                                 child: const Text('Admin',
                                     style: TextStyle(
@@ -934,7 +934,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   Center(
                     child: Text('사진을 탭하여 변경',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: OomuTokens.fs12,
                             color: textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),

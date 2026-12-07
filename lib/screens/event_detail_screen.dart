@@ -5,6 +5,7 @@ import '../utils/oomu_ui_helpers.dart';
 import 'package:flutter/services.dart';
 import '../services/naver_map_service.dart';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import 'oomu_host_screen.dart';
 
@@ -115,11 +116,11 @@ class EventDetailScreen extends StatelessWidget {
                 children: [
                   Text(category,
                       style:
-                          const TextStyle(fontSize: 13, color: textSecondary)),
+                          const TextStyle(fontSize: OomuTokens.fs13, color: textSecondary)),
                   const SizedBox(height: 8),
                   BalancedHeading(title,
                       style: const TextStyle(
-                          fontSize: 22,
+                          fontSize: OomuTokens.fs22,
                           height: 1.4,
                           fontWeight: FontWeight.w700,
                           color: textPrimary)),
@@ -129,7 +130,7 @@ class EventDetailScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(OomuTokens.r18),
                       border: Border.all(color: OomuUiHelpers.borderSubtle),
                       boxShadow: [
                         BoxShadow(
@@ -159,7 +160,7 @@ class EventDetailScreen extends StatelessWidget {
                                 children: [
                                   const Text('장소',
                                       style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: OomuTokens.fs11,
                                           color: textSecondary,
                                           fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 2),
@@ -168,7 +169,7 @@ class EventDetailScreen extends StatelessWidget {
                                           ? '정확한 장소 확인 필요'
                                           : location,
                                       style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: OomuTokens.fs14,
                                           fontWeight: FontWeight.w800,
                                           color: textPrimary)),
                                 ],
@@ -184,7 +185,7 @@ class EventDetailScreen extends StatelessWidget {
                                   minimumSize: const Size(48, 48),
                                   foregroundColor: textPrimary,
                                   shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(12))),
+                                      borderRadius: BorderRadius.circular(OomuTokens.r12))),
                               onPressed: location.isEmpty
                                   ? null
                                   : () => NaverMapService.launchDirections(
@@ -212,13 +213,13 @@ class EventDetailScreen extends StatelessWidget {
                                 children: [
                                   const Text('방문 일정',
                                       style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: OomuTokens.fs11,
                                           color: textSecondary,
                                           fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 2),
                                   Text(period,
                                       style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: OomuTokens.fs14,
                                           fontWeight: FontWeight.w800,
                                           color: textPrimary)),
                                 ],
@@ -245,7 +246,7 @@ class EventDetailScreen extends StatelessWidget {
                                 children: [
                                   const Text('카테고리 & 무드',
                                       style: TextStyle(
-                                          fontSize: 11,
+                                          fontSize: OomuTokens.fs11,
                                           color: textSecondary,
                                           fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 2),
@@ -254,7 +255,7 @@ class EventDetailScreen extends StatelessWidget {
                                           ? category
                                           : '$category · $vibe',
                                       style: const TextStyle(
-                                          fontSize: 14,
+                                          fontSize: OomuTokens.fs14,
                                           fontWeight: FontWeight.w800,
                                           color: textPrimary)),
                                 ],
@@ -271,7 +272,7 @@ class EventDetailScreen extends StatelessWidget {
                   // Event Introduction
                   const Text('어떤 곳인가요?',
                       style: TextStyle(
-                          fontSize: 16,
+                          fontSize: OomuTokens.fs16,
                           fontWeight: FontWeight.w800,
                           color: textPrimary)),
                   const SizedBox(height: 8),
@@ -280,7 +281,7 @@ class EventDetailScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(OomuTokens.r16),
                       border: Border.all(color: OomuUiHelpers.borderSubtle),
                     ),
                     child: Text(
@@ -306,7 +307,7 @@ class EventDetailScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(OomuTokens.r16),
                       border: Border.all(color: const Color(0xFFE2E8F0)),
                     ),
                     child: Column(
@@ -382,7 +383,7 @@ class EventDetailScreen extends StatelessWidget {
                     foregroundColor: textPrimary,
                     side: const BorderSide(color: Color(0xFFCBD5E1)),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12)),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                   ),
                 ),
@@ -416,14 +417,14 @@ class EventDetailScreen extends StatelessWidget {
                     label: const Text(
                       '함께 갈 모임 열기',
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: OomuTokens.fs14,
                           fontWeight: FontWeight.bold,
                           color: Colors.white),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: coralAccent,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(OomuTokens.r12)),
                       elevation: 0,
                     ),
                   ),

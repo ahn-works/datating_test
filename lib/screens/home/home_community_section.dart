@@ -214,7 +214,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
               ),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(OomuTokens.r12),
                 border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
                 boxShadow: [
                   BoxShadow(
@@ -309,7 +309,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                         '$dong의 일상과 소식을 나눠보세요',
                         style: const TextStyle(
                           color: Color(0xFF8E8E93),
-                          fontSize: 14,
+                          fontSize: OomuTokens.fs14,
                           fontWeight: FontWeight.w500,
                           fontFamily: 'Pretendard',
                         ),
@@ -325,7 +325,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       ),
                       decoration: BoxDecoration(
                         color: OomuTokens.coral,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(OomuTokens.r20),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -337,7 +337,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                             '글쓰기',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 12,
+                              fontSize: OomuTokens.fs12,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'Pretendard',
                             ),
@@ -704,7 +704,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                               child: Text(
                                 authorName,
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: OomuTokens.fs13,
                                   fontWeight: FontWeight.w600,
                                   color: OomuTokens.textPrimary,
                                 ),
@@ -719,7 +719,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                     horizontal: 5, vertical: 1.5),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFF0F1),
-                                  borderRadius: BorderRadius.circular(4),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r4),
                                   border: Border.all(
                                     color: const Color(0xFFFFD4D8),
                                     width: 0.8,
@@ -734,7 +734,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                     Text(
                                       '${authorManner.toStringAsFixed(1)}°C',
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.w700,
                                         color: OomuTokens.coral,
                                         fontFamily: 'Pretendard',
@@ -753,7 +753,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                       ? resolvePostTimeLabel(post).trim()
                                       : meta,
                                   style: const TextStyle(
-                                    fontSize: 12,
+                                    fontSize: OomuTokens.fs12,
                                     color: Color(0xFF8E8E93),
                                     fontWeight: FontWeight.w400,
                                     fontFamily: 'Pretendard',

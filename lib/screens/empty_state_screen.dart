@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import 'package:flutter/services.dart';
 
 class EmptyStateScreen extends StatelessWidget {
@@ -43,7 +44,7 @@ class EmptyStateScreen extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 18,
+                fontSize: OomuTokens.fs18,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFF0F172A),
                 letterSpacing: -0.4,
@@ -54,7 +55,7 @@ class EmptyStateScreen extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: OomuTokens.fs14,
                 color: Color(0xFF64748B),
                 height: 1.5,
               ),
@@ -71,14 +72,14 @@ class EmptyStateScreen extends StatelessWidget {
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                   ),
                   elevation: 0,
                 ),
                 child: Text(
                   actionLabel!,
                   style: const TextStyle(
-                    fontSize: 14,
+                    fontSize: OomuTokens.fs14,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

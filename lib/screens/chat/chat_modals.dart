@@ -414,7 +414,7 @@ class ChatModals {
                         const SizedBox(height: 4),
                         const Text(
                           '날짜와 장소를 선택해 단톡방 이웃들에게 투표를 제안해보세요.',
-                          style: TextStyle(fontSize: 12, color: OomuTokens.textSecondary),
+                          style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textSecondary),
                         ),
                         const SizedBox(height: 18),
 
@@ -448,12 +448,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r20),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -465,12 +465,12 @@ class ChatModals {
                               label: const Text('달력에서 선택'),
                               backgroundColor: OomuTokens.surfaceMuted,
                               labelStyle: const TextStyle(
-                                fontSize: 12,
+                                fontSize: OomuTokens.fs12,
                                 fontWeight: FontWeight.w600,
                                 color: OomuTokens.coral,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(OomuTokens.r20),
                                 side: const BorderSide(color: OomuTokens.coral),
                               ),
                               onPressed: () async {
@@ -529,12 +529,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r20),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -546,12 +546,12 @@ class ChatModals {
                               label: const Text('직접 입력'),
                               backgroundColor: OomuTokens.surfaceMuted,
                               labelStyle: const TextStyle(
-                                fontSize: 12,
+                                fontSize: OomuTokens.fs12,
                                 fontWeight: FontWeight.w600,
                                 color: OomuTokens.coral,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(OomuTokens.r20),
                                 side: const BorderSide(color: OomuTokens.coral),
                               ),
                               onPressed: () async {
@@ -596,7 +596,7 @@ class ChatModals {
                               color: OomuTokens.textPrimary),
                           decoration: InputDecoration(
                             hintText: '장소 이름 입력 또는 오른쪽 검색 버튼 탭',
-                            hintStyle: const TextStyle(fontSize: 13, color: OomuTokens.textMuted),
+                            hintStyle: const TextStyle(fontSize: OomuTokens.fs13, color: OomuTokens.textMuted),
                             prefixIcon: const Icon(Icons.place_rounded, color: OomuTokens.coral, size: 20),
                             suffixIcon: Padding(
                               padding: const EdgeInsets.only(right: 6),
@@ -605,14 +605,14 @@ class ChatModals {
                                   backgroundColor: OomuTokens.coral.withValues(alpha: 0.1),
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(OomuTokens.r8),
                                   ),
                                 ),
                                 icon: const Icon(Icons.search, size: 16, color: OomuTokens.coral),
                                 label: const Text(
                                   '장소 검색',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.w700,
                                     color: OomuTokens.coral,
                                   ),
@@ -676,12 +676,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r16),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -1072,12 +1072,12 @@ class ChatModals {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: OomuTokens.surfaceMuted,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r12),
                           ),
                           child: Text(
                             userLoc.split(' ').take(2).join(' '),
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               fontWeight: FontWeight.w600,
                               color: OomuTokens.coral,
                             ),
@@ -1102,7 +1102,7 @@ class ChatModals {
                       decoration: InputDecoration(
                         hintText: '장소 이름, 동네, 분위기 검색 (예: 성산, 선소, 카페)',
                         hintStyle: const TextStyle(
-                            fontSize: 13,
+                            fontSize: OomuTokens.fs13,
                             color: OomuTokens.textMuted),
                         prefixIcon: const Icon(Icons.search,
                             color: OomuTokens.textSecondary, size: 20),
@@ -1243,7 +1243,7 @@ class ChatModals {
                                           Text(
                                             '${place['category']} • ${place['address']}',
                                             style: const TextStyle(
-                                                fontSize: 12,
+                                                fontSize: OomuTokens.fs12,
                                                 color: OomuTokens.textSecondary),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis),
@@ -1252,7 +1252,7 @@ class ChatModals {
                                             Text(
                                               place['desc']!,
                                               style: const TextStyle(
-                                                  fontSize: 11,
+                                                  fontSize: OomuTokens.fs11,
                                                   color: OomuTokens.textMuted),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis),

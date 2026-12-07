@@ -1071,7 +1071,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: const Center(
@@ -1095,7 +1095,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -1109,14 +1109,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               const Text(
                 '게시글을 찾을 수 없어요',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '삭제되었거나 존재하지 않는 게시글입니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -1147,7 +1147,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -1160,14 +1160,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               const Text(
                 '차단된 사용자의 게시글입니다.',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '차단 관리 메뉴에서 언제든지 차단을 해제할 수 있습니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),

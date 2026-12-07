@@ -328,7 +328,7 @@ class _LoginScreenState extends State<LoginScreen>
         shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(OomuTokens.r16)),
         title: const Text('비밀번호 재설정',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: OomuTokens.fs18)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -348,7 +348,7 @@ class _LoginScreenState extends State<LoginScreen>
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                    OutlineInputBorder(borderRadius: BorderRadius.circular(OomuTokens.r10)),
               ),
             ),
           ],
@@ -363,7 +363,7 @@ class _LoginScreenState extends State<LoginScreen>
             style: ElevatedButton.styleFrom(
               backgroundColor: OomuTokens.coral,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                  borderRadius: BorderRadius.circular(OomuTokens.r8)),
             ),
             onPressed: () async {
               final email = emailCtrl.text.trim();
@@ -395,7 +395,7 @@ class _LoginScreenState extends State<LoginScreen>
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r20)),
       ),
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.7,
@@ -411,7 +411,7 @@ class _LoginScreenState extends State<LoginScreen>
                 height: 4,
                 decoration: BoxDecoration(
                   color: const Color(0xFFDDDDDD),
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(OomuTokens.r2),
                 ),
               ),
             ),
@@ -423,7 +423,7 @@ class _LoginScreenState extends State<LoginScreen>
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF222222),
                     ),
@@ -1189,7 +1189,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '우리 동네에서\n취향 맞는 이웃 만나기',
                 style: TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 26,
+                  fontSize: OomuTokens.fs26,
                   fontWeight: FontWeight.w700,
                   height: 1.34,
                   letterSpacing: -0.5,

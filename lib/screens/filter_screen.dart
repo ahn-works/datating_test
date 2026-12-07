@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 
 class FilterScreen extends StatefulWidget {
   const FilterScreen({super.key});
@@ -33,7 +34,7 @@ class _FilterScreenState extends State<FilterScreen> {
               style: TextStyle(
                   color: textPrimary,
                   fontWeight: FontWeight.w800,
-                  fontSize: 18)),
+                  fontSize: OomuTokens.fs18)),
           backgroundColor: Colors.white,
           elevation: 0,
           iconTheme: IconThemeData(color: textPrimary),
@@ -55,7 +56,7 @@ class _FilterScreenState extends State<FilterScreen> {
           Text('나이대',
               style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 18,
+                  fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),
           RangeSlider(
@@ -78,7 +79,7 @@ class _FilterScreenState extends State<FilterScreen> {
           Text('성별',
               style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 18,
+                  fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),
           Row(
@@ -92,21 +93,21 @@ class _FilterScreenState extends State<FilterScreen> {
                       padding: const EdgeInsets.symmetric(vertical: 12),
                       decoration: BoxDecoration(
                           color: isSel ? textPrimary : surfaceColor,
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(OomuTokens.r12)),
                       alignment: Alignment.center,
                       child: Text(g,
                           style: TextStyle(
                               color: isSel ? Colors.white : textSecondary,
                               fontWeight:
                                   isSel ? FontWeight.bold : FontWeight.w600,
-                              fontSize: 14)),
+                              fontSize: OomuTokens.fs14)),
                     )));
           }).toList()),
           const SizedBox(height: 40),
           Text('관심 카테고리',
               style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 18,
+                  fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),
           Wrap(
@@ -123,7 +124,7 @@ class _FilterScreenState extends State<FilterScreen> {
                           horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
                           color: isSel ? Colors.white : surfaceColor,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(OomuTokens.r20),
                           border: Border.all(
                               color: isSel ? textPrimary : Colors.transparent)),
                       child: Text(c,
@@ -131,7 +132,7 @@ class _FilterScreenState extends State<FilterScreen> {
                               color: isSel ? textPrimary : textSecondary,
                               fontWeight:
                                   isSel ? FontWeight.w700 : FontWeight.w600,
-                              fontSize: 14)),
+                              fontSize: OomuTokens.fs14)),
                     ));
               }).toList()),
           const SizedBox(height: 60),
@@ -144,12 +145,12 @@ class _FilterScreenState extends State<FilterScreen> {
                     backgroundColor: textPrimary,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16))),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16))),
                 child: const Text('필터 적용하기',
                     style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        fontSize: 16))),
+                        fontSize: OomuTokens.fs16))),
           ),
         ]),
       );
