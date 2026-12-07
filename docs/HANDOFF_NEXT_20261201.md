@@ -34,7 +34,7 @@
 - 검수는 **앱 화면에서**(코드·테스트만으로 '완료' 금지). 디자인은 360·390px + 글자 1.5배까지.
 - UI 수정 시 기존 onTap/Stream/props/상태변수/import 삭제 금지. 기본 AlertDialog 대신 `OomuSheet`.
 - 과장 금지("완벽" 등), 통과 근거가 아닌 화면을 통과 캡처로 보내지 않기(2026-12-01 대표 지적).
-- 테스트 계정 test11@naver.com(관리자, 여수시 학동). 비밀번호는 저장소·메모에 쓰지 않는다. 일반 계정이 필요하면 Auth REST signUp 으로 만들어 시험 후 앱 탈퇴로 삭제(대표 허락).
+- 테스트 계정 test11@＊＊＊(대표 보유)(관리자, 여수시 학동). 비밀번호는 저장소·메모에 쓰지 않는다. 일반 계정이 필요하면 Auth REST signUp 으로 만들어 시험 후 앱 탈퇴로 삭제(대표 허락).
 - Flutter: `/home/user/sdk/flutter/bin/flutter` (analyze/test 뒤 `git checkout pubspec.lock`).
 - 앱 실측 방법: `flutter build web --release --base-href /datating_test/` → Playwright 로 `https://ahn-works.github.io/datating_test/` 요청을 로컬 빌드로 route(네이버 지도 키 때문), serviceWorkers block. 글자 1.5배는 페이지 로드 전 `document.documentElement.style.fontSize='24px'`.
 - Firestore 조회: Auth REST signInWithPassword(웹 키는 `lib/main.dart` 의 AIza…)로 ID 토큰 → Firestore REST.
