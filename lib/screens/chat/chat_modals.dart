@@ -167,10 +167,12 @@ class ChatModals {
                   ],
                 ),
                 const SizedBox(height: OomuTokens.s20),
-                const Center(
+                Center(
+                  // 글자 크게에서 '실시간/으로'처럼 어절 중간이 끊기지 않게(체크리스트 #73)
                   child: Text(
-                    '선택한 도구 카드가 대화방 멤버들에게 실시간으로 공유돼요.',
-                    style: TextStyle(
+                    BalancedText.display('선택한 도구 카드가 대화방 멤버들에게 실시간으로 공유돼요.'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                         color: OomuTokens.textMuted, fontSize: OomuTokens.fs12),
                   ),
                 ),
@@ -1466,11 +1468,11 @@ class ChatModals {
               const SizedBox(height: OomuTokens.s12),
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome_rounded,
+                  const Icon(Icons.gif_box_rounded,
                       size: 20, color: OomuTokens.coral),
                   const SizedBox(width: OomuTokens.s8),
                   const Text(
-                    '🔥 실시간 인기 움짤 스티커',
+                    '실시간 인기 움짤 스티커',
                     style: TextStyle(
                       fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.w700,
@@ -1498,7 +1500,7 @@ class ChatModals {
               ),
               const SizedBox(height: OomuTokens.s4),
               const Text(
-                '탭하면 채팅방에 바로 전송돼요 · Cloudflare R2 무제한 CDN',
+                '탭하면 채팅방에 바로 전송돼요',
                 style: TextStyle(
                     fontSize: OomuTokens.fs12, color: OomuTokens.textSecondary),
               ),

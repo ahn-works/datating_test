@@ -284,9 +284,10 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             ),
           ),
         ),
-        title: const Text(
-          '동네 커뮤니티 글쓰기',
-          style: TextStyle(
+        title: Text(
+          // 수정 모드면 '글 수정'(체크리스트 #65)
+          widget.initialPost != null ? '글 수정' : '동네 커뮤니티 글쓰기',
+          style: const TextStyle(
             color: OomuTokens.textPrimary,
             fontSize: OomuTokens.fs16,
             fontWeight: OomuTokens.w700,
@@ -309,7 +310,9 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             ),
           ),
           child: OomuButton(
-            label: _submitting ? '저장 중' : '등록',
+            label: _submitting
+                ? '저장 중'
+                : (widget.initialPost != null ? '저장' : '등록'),
             isLoading: _submitting,
             onPressed: canSubmit
                 ? () {

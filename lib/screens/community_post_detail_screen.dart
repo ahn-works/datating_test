@@ -1332,7 +1332,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                 navigator.pop({'deleted': true, 'id': postId});
                                 messenger.showSnackBar(
                                   const SnackBar(
-                                    content: Text('게시글이 삭제되었습니다.'),
+                                    content: Text('글을 삭제했어요.'),
                                   ),
                                 );
                               }

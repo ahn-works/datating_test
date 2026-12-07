@@ -629,7 +629,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      '👩 여성',
+                      '여성',
                       style: TextStyle(
                         color: _gender == '여성'
                             ? Colors.white
@@ -663,7 +663,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      '👨 남성',
+                      '남성',
                       style: TextStyle(
                         color: _gender == '남성'
                             ? Colors.white
@@ -919,7 +919,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                   ]),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
-                                child: const Text('👑 Admin',
+                                child: const Text('Admin',
                                     style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 10,

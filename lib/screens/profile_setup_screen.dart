@@ -1068,7 +1068,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           children: [
             Expanded(
               child: _buildGenderCard(
-                label: '👩 여성',
+                label: '여성',
                 gender: '여성',
                 isSelected: _selectedGender == '여성',
               ),
@@ -1076,7 +1076,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildGenderCard(
-                label: '👨 남성',
+                label: '남성',
                 gender: '남성',
                 isSelected: _selectedGender == '남성',
               ),
@@ -1596,7 +1596,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       color: Colors.white, strokeWidth: 2.5))
               : Text(
                   _currentStep == 4
-                      ? (widget.isEditing ? '수정 완료 ✨' : 'OOMU 시작하기 ✨')
+                      ? (widget.isEditing ? '수정 완료' : 'OOMU 시작하기')
                       : '다음으로',
                   style: const TextStyle(
                       fontSize: OomuTokens.fs16, fontWeight: FontWeight.bold),

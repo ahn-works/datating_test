@@ -846,8 +846,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 fontSize: OomuTokens.fs18)),
         leading: IconButton(
           icon: Icon(Icons.close, color: textPrimary),
-          onPressed: () => Navigator.pushReplacement(context,
-              MaterialPageRoute(builder: (_) => const OOMUHomeScreen())),
+          // X는 홈을 새로 쌓지 않고 이전 화면으로 돌아간다(체크리스트 #51).
+          onPressed: () => Navigator.maybePop(context),
         ),
       ),
       body: SingleChildScrollView(

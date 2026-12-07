@@ -224,22 +224,29 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           );
           if (image == null) return;
 
-          if (!R2StorageService.isImageFile(image.name)) {
+          // 파일 내용(매직 바이트)까지 확인한 뒤에 '올리는 중'을 보여준다(체크리스트 #67)
+          final bytes = await image.readAsBytes();
+          if (!mounted) return;
+          if (!R2StorageService.isImageFile(image.name, bytes)) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('사진 파일만 보낼 수 있어요.')),
+                behavior: SnackBarBehavior.floating,
+                margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+                content: Text('사진 파일만 보낼 수 있어요.'),
+              ),
             );
             return;
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('사진을 업로드하고 있어요.'),
+              behavior: SnackBarBehavior.floating,
+              margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+              content: Text('사진을 올리고 있어요.'),
               duration: Duration(seconds: 2),
             ),
           );
 
-          final bytes = await image.readAsBytes();
           final downloadUrl = await r2Storage.uploadImageBytes(
             bytes: bytes,
             fileName: image.name,
@@ -249,8 +256,13 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           await _addMessage(
               {'type': 'image', 'imageUrl': downloadUrl, 'title': '사진을 보냈어요'});
         } catch (e) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(R2StorageService.userMessage(e))),
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+              content: Text(R2StorageService.userMessage(e)),
+            ),
           );
         }
       },
@@ -725,7 +737,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         }
         if (mounted) setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('메시지가 삭제되었습니다.')),
+          const SnackBar(content: Text('메시지를 삭제했어요.')),
         );
       },
       onReport: () {

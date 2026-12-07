@@ -289,7 +289,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('이야기가 동네 커뮤니티에 등록되었습니다!'),
+                          content: Text('글을 올렸어요.'),
                         ),
                       );
                     }
@@ -594,7 +594,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                   });
                                   messenger.showSnackBar(
                                     const SnackBar(
-                                        content: Text('게시글이 삭제되었습니다.')),
+                                        content: Text('글을 삭제했어요.')),
                                   );
                                 }
                               },
