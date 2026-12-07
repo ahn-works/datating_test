@@ -331,27 +331,18 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                   category: R2UploadCategory.meetupCover,
                 );
               } catch (e) {
-                // 사진 형식·크기 문제는 진짜 이유를 그대로 보여 준다(체크리스트 43번)
-                if (e is R2InvalidFileTypeException || e is R2FileSizeExceededException) rethrow;
-                debugPrint('[R2 Storage] Cover upload fallback: $e');
-                uploadedUrl = file.path;
+                // 규칙(대표 지시): 사진은 Cloudflare(R2)에만 올리고 Firestore에는
+                // 경로(URL)만 저장한다. 업로드 실패 시 로컬 경로·base64로 대체
+                // 저장하지 않고 그대로 실패 처리해 아래 catch가 안내하게 둔다.
+                rethrow;
               }
 
-              final String finalCover;
-              if (uploadedUrl.isNotEmpty && !uploadedUrl.startsWith('blob:')) {
-                finalCover = await R2StorageService.compressDataUrlIfOversized(
-                  uploadedUrl,
-                  maxDimension: 720,
-                  maxChars: 140000,
-                );
-              } else {
-                finalCover = await R2StorageService.toCompressedDataUrl(
-                  bytes,
-                  file.name,
-                  maxDimension: 720,
-                  maxChars: 140000,
-                );
+              // Cloudflare 업로드 성공 URL(http)만 커버로 사용한다.
+              // (Firestore에 사진 원본/base64 Data URL 저장 금지)
+              if (uploadedUrl.isEmpty || !uploadedUrl.startsWith('http')) {
+                throw R2UploadFailedException();
               }
+              final String finalCover = uploadedUrl;
               if (mounted) {
                 // 커버를 다른 사진으로 바꾸면 앞서 올린 사진은 지운다(체크리스트 48번)
                 final previousCover = _coverImageUrl;
