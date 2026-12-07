@@ -1867,7 +1867,7 @@ class ChatModals {
                       final confirm = await OomuSheet.confirm(
                           context,
                           title: '메시지를 삭제할까요?',
-                          message: '삭제한 메시지는 대화방 참여자 모두에게 더 이상 보이지 않아요.',
+                          message: '삭제하면 내 대화방에서만 사라져요. 상대방에게는 계속 보여요.',
                         );
                       if (confirm == true) {
                         await onDelete();

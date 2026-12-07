@@ -147,10 +147,18 @@ class FirestoreChatRepository implements ChatRepository {
       .collection('messages')
       .orderBy('timestamp')
       .snapshots()
-      .map((s) => s.docs
-          .map((d) => {...d.data(), 'id': d.id})
-          .where((d) => !isLegacyChatSeed(d))
-          .toList());
+      .map((s) {
+        final me = currentUid;
+        return s.docs
+            .map((d) => {...d.data(), 'id': d.id})
+            .where((d) => !isLegacyChatSeed(d))
+            // 내가 삭제(숨김)한 메시지는 내 화면에서만 뺀다(상대에게는 보임).
+            .where((d) {
+              final hidden = d['deletedFor'];
+              return !(hidden is List && me != null && hidden.contains(me));
+            })
+            .toList();
+      });
 
   String _requireUid() {
     final uid = currentUid;
@@ -239,38 +247,18 @@ class FirestoreChatRepository implements ChatRepository {
   @override
   Future<void> deleteMessage(String roomId, String messageId) async {
     final uid = _requireUid();
-    final db = FirebaseFirestore.instance;
-    final msgRef = db
+    final msgRef = FirebaseFirestore.instance
         .collection('chatRooms')
         .doc(roomId)
         .collection('messages')
         .doc(messageId);
-    final snap = await msgRef.get();
-    if (snap.exists) {
-      final senderId = snap.data()?['senderId'];
-      if (senderId != null && senderId != uid) {
-        throw StateError('내가 작성한 메시지만 삭제할 수 있어요.');
-      }
-      final photoUrl = (snap.data()?['imageUrl'] ?? '').toString();
-      await msgRef.delete();
-      // 사진 메시지면 Cloudflare 에서도 내 사진만 지운다
-      unawaited(r2Storage.deleteOwnPhoto(photoUrl));
-      // 채팅 목록 미리보기(lastMessage)를 남은 가장 최근 메시지로 맞춘다(체크리스트 47번)
-      try {
-        final roomRef = db.collection('chatRooms').doc(roomId);
-        final latest = await roomRef
-            .collection('messages')
-            .orderBy('timestamp', descending: true)
-            .limit(1)
-            .get();
-        final data = latest.docs.isEmpty ? null : latest.docs.first.data();
-        final preview = data == null
-            ? ''
-            : (data['text'] ?? data['title'] ?? '새 메시지').toString();
-        await roomRef.update({'lastMessage': preview});
-      } catch (e) {
-        debugPrint('[ChatRepository] lastMessage 갱신 생략: $e');
-      }
-    }
+    // 삭제는 '삭제한 사람 화면에서만' 반영한다(soft hide). 상대방 화면에는 그대로
+    // 남는다. 메시지를 실제로 지우지 않고 내 uid만 deletedFor 에 더해 두고, 읽을 때
+    // 거른다(messages 스트림). 규칙(firestore.rules: messages update=작성자)상 삭제
+    // 버튼이 뜨는 내 메시지에서만 수행되므로 통과한다. 사진은 상대가 계속 봐야 하므로
+    // Cloudflare 원본은 지우지 않는다. lastMessage 미리보기도 공유 값이라 건드리지 않는다.
+    await msgRef.update({
+      'deletedFor': FieldValue.arrayUnion([uid]),
+    });
   }
 }

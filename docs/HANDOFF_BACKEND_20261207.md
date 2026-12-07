@@ -15,6 +15,13 @@
 ### ✅ 완료: 모임 사진 Cloudflare-only (2026-12-07)
 - `oomu_host_screen.dart:332-343` R2 실패 시 base64/로컬경로 폴백 제거 → http URL만 커버로 저장, 실패 시 저장 중단+안내. analyze 에러 0.
 
+### ✅ 완료: 채팅 삭제 per-user 숨김 (2026-12-07)
+- 상시지시 3번. 하드삭제(모두 사라짐) → soft hide(삭제한 사람 화면에서만).
+- `chat_repository.dart` deleteMessage: `msgRef.delete()` 제거 → `deletedFor` 배열에 내 uid arrayUnion. messages 스트림에서 deletedFor에 내 uid 있으면 필터.
+- 규칙 변경 없음(firestore.rules:233 작성자 update 허용, 삭제 버튼은 내 메시지에만). 사진 R2 원본·lastMessage 미리보기 안 건드림(상대 계속 봐야 함).
+- 확인창 문구 '내 대화방에서만 사라져요. 상대방에게는 계속 보여요.'. test 146 통과.
+- 참고: chat_repository.dart의 foundation·r2_storage import는 사용자 규칙(import 삭제 금지)에 따라 유지 → unused_import 경고 2개(무해, CI `--no-fatal-warnings`).
+
 ### 🟢 1. 모임 사진 폴백 제거 (규칙 위반, 최우선)
 - 증상: R2 업로드 실패 시 base64 Data URL을 Firestore `imageUrl`에 직접 저장
 - 위치: `lib/screens/oomu_host_screen.dart:333-353`
