@@ -365,8 +365,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(source == ImageSource.camera
-                        ? '카메라로 촬영한 모임 커버 사진이 등록되었습니다.'
-                        : '갤러리에서 선택한 모임 커버 사진이 등록되었습니다.'),
+                        ? '카메라로 촬영한 모임 커버 사진이 등록됐어요.'
+                        : '갤러리에서 선택한 모임 커버 사진이 등록됐어요.'),
                     backgroundColor: OomuTokens.primary,
                   ),
                 );
@@ -1299,7 +1299,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             NaverMapService.formatDistanceFromNeighborhood(lat, lng);
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("'${result.name}' 네이버 지도 위치가 지정되었습니다."),
+        content: Text("'${result.name}' 네이버 지도 위치가 지정됐어요."),
         backgroundColor: OomuTokens.primary,
         duration: const Duration(seconds: 2),
       ));

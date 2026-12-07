@@ -1399,7 +1399,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
         globalData.switchUser(uid);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('[$label] 계정으로 전환되었습니다.'),
+            content: Text('[$label] 계정으로 전환됐어요.'),
             duration: const Duration(seconds: 1),
             backgroundColor: isSelected ? coralAccent : OomuTokens.textPrimary,
           ),

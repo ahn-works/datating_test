@@ -122,7 +122,7 @@ class _SavedMeetupsScreenState extends State<SavedMeetupsScreen> {
                   globalData.toggleFavorite(item);
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('[$title] 찜 목록에서 제외되었습니다.'),
+                      content: Text('[$title] 찜 목록에서 제외됐어요.'),
                       behavior: SnackBarBehavior.floating,
                       duration: const Duration(seconds: 1),
                     ),

@@ -154,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen>
             setState(() => _currentStage = 2);
             _hideLoading();
             _showToast(
-                '간편인증 알림 [$error]: ${errorDesc ?? "인증이 취소되었거나 거절되었습니다."}');
+                '간편인증 알림 [$error]: ${errorDesc ?? "인증이 취소되었거나 거절됐어요."}');
           }
           return;
         }
@@ -310,7 +310,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   static const String _termsOfServiceText =
       '제1조 (목적)\n본 약관은 OOMU 서비스(동네 모임, 핫스팟, 문화예술 소모임, 소개팅 매칭)를 이용함에 있어 이용자와 당사 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.\n\n'
-      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 건전한 커뮤니티 문화를 지향합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 무관용 원칙으로 즉시 삭제되며 가해자는 영구 차단 조치됩니다.\n\n'
+      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 건전한 커뮤니티 문화를 지향합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 무관용 원칙으로 즉시 삭제되며 가해자는 영구 차단 조치할게요.\n\n'
       '제3조 (서비스의 제공 및 변경)\n회사는 연중무휴, 1일 24시간 안정적인 서비스를 제공하기 위해 노력합니다.\n\n'
       '제4조 (회원의 의무)\n회원은 타인의 정보를 도용하거나 허위 사실을 게시하여서는 안 됩니다.';
 
@@ -653,7 +653,7 @@ class _LoginScreenState extends State<LoginScreen>
                       await authService.signInWithKakao();
                       if (!mounted) return;
                       _hideLoading();
-                      _showToast('카카오 계정으로 로그인되었습니다');
+                      _showToast('카카오 계정으로 로그인됐어요');
                       await _navigateHome();
                     } catch (e) {
                       if (mounted) {

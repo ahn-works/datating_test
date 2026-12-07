@@ -431,7 +431,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                            content: Text('[$title] 소소스팟이 개설되었습니다!'),
+                            content: Text('[$title] 소소스팟이 개설됐어요!'),
                             backgroundColor: coralAccent),
                       );
                     },

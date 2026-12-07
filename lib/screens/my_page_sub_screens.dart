@@ -87,7 +87,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     _phoneCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('연락처 지인이 차단되었습니다. 모임·피드·추천에서 서로 노출되지 않습니다.'),
+        content: Text('연락처 지인이 차단됐어요. 모임·피드·추천에서 서로 노출되지 않습니다.'),
       ),
     );
   }
@@ -111,7 +111,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
       SnackBar(
         content: Text(
           added > 0
-              ? '연락처 지인 $added명이 일괄 차단 등록되었습니다 (양방향 노출 완벽 차단).'
+              ? '연락처 지인 $added명이 일괄 차단 등록됐어요 (양방향 노출 완벽 차단).'
               : '이미 등록된 연락처 지인 목록입니다.',
         ),
       ),
@@ -391,7 +391,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                                     .removeBlockedAcquaintancePhone(phone);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                      content: Text('$name 연락처 차단이 해제되었습니다.')),
+                                      content: Text('$name 연락처 차단이 해제됐어요.')),
                                 );
                               },
                               child: const Text(
@@ -478,7 +478,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                             globalData.unblockUser(userName);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('$userName님의 차단이 해제되었습니다.'),
+                                content: Text('$userName님의 차단이 해제됐어요.'),
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -1027,7 +1027,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('문의가 접수되었습니다. 검토 후 신속히 답변드리겠습니다.'),
+                              content: Text('문의가 접수됐어요. 검토 후 신속히 답변드릴게요.'),
                               backgroundColor: OomuTokens.coral,
                             ),
                           );

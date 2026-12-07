@@ -276,7 +276,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('위치 권한이 거부되었습니다.')));
+              .showSnackBar(const SnackBar(content: Text('위치 권한이 거부됐어요.')));
           return;
         }
       }
@@ -341,7 +341,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       onSecretAfter: () => _addMessage({
         'type': 'secret_after',
         'title': '시크릿 애프터 1:1 호감 매칭',
-        'desc': '모임 종료 후 비공개 호감 매칭이 오픈되었습니다! 마음에 드는 멤버를 선택해 보세요.',
+        'desc': '모임 종료 후 비공개 호감 매칭이 오픈됐어요! 마음에 드는 멤버를 선택해 보세요.',
         'secretChoices': <String>[],
       }),
       onReview: () => ChatModals.showReview(context, onCreated: _addMessage),
@@ -742,7 +742,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       },
       onReport: () {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('신고가 접수되었습니다. 검토 후 조치됩니다.')),
+          const SnackBar(content: Text('신고가 접수됐어요. 검토 후 조치할게요.')),
         );
       },
       onBlock: () {
@@ -1482,7 +1482,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               globalData.unblockUser(sender);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('$sender님의 차단이 해제되었습니다.')),
+                SnackBar(content: Text('$sender님의 차단이 해제됐어요.')),
               );
             },
             child: const Padding(

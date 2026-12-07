@@ -708,7 +708,7 @@ class ChatModals {
                             Navigator.pop(ctx);
                             onCreated({
                               'type': 'schedule',
-                              'title': '새로운 일정이 제안되었습니다!',
+                              'title': '새로운 일정이 제안됐어요!',
                               'date':
                                   '${selectedDate!.month}월 ${selectedDate!.day}일',
                               'timeStr': selectedTime!.format(ctx),

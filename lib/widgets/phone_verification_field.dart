@@ -240,7 +240,7 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
       } else {
         setState(() {
           _busy = false;
-          _error = '인증번호가 일치하지 않거나 만료되었습니다.';
+          _error = '인증번호가 일치하지 않거나 만료됐어요.';
         });
         return;
       }

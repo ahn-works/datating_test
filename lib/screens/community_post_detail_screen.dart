@@ -251,7 +251,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('댓글이 등록되었습니다.')),
+      const SnackBar(content: Text('댓글이 등록됐어요.')),
     );
   }
 
@@ -320,7 +320,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('움짤 스티커 댓글이 등록되었습니다!')),
+        const SnackBar(content: Text('움짤 스티커 댓글이 등록됐어요!')),
       );
     } catch (e) {
       debugPrint('[CommunityPostDetailScreen] sticker comment error: $e');
@@ -750,7 +750,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('게시글 링크가 클립보드에 복사되었습니다!'),
+                          content: Text('게시글 링크가 클립보드에 복사됐어요!'),
                         ),
                       );
                     },
@@ -947,7 +947,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                       });
                                       messenger.showSnackBar(
                                         const SnackBar(
-                                          content: Text('댓글이 삭제되었습니다.'),
+                                          content: Text('댓글이 삭제됐어요.'),
                                         ),
                                       );
                                     }

@@ -304,7 +304,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                     onPressed: () {
                       if (isFull) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('모집 인원이 마감되었습니다!')),
+                          const SnackBar(content: Text('모집 인원이 마감됐어요!')),
                         );
                         return;
                       }
@@ -321,7 +321,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                         SnackBar(
                           content: Text(
                             !isAttending
-                                ? '모임 참석이 확정되었습니다!'
+                                ? '모임 참석이 확정됐어요!'
                                 : '일정 참석을 취소했습니다.',
                           ),
                         ),
@@ -1495,7 +1495,7 @@ class _InteractiveSecretAfterMatchCardState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '${_selectedMembers.join(", ")}님에게 비공개 호감이 전달되었습니다! (0% 노출 보장)',
+          '${_selectedMembers.join(", ")}님에게 비공개 호감이 전달됐어요! (0% 노출 보장)',
         ),
       ),
     );
