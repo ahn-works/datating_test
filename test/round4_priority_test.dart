@@ -28,12 +28,12 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify confirmation dialog appears
-      expect(find.text('프로필 등록을 건너뛰시겠어요?'), findsOneWidget);
-      expect(find.text('계속 작성하기'), findsOneWidget);
-      expect(find.text('홈으로 이동'), findsOneWidget);
+      expect(find.text('프로필 등록을 다음에 할까요?'), findsOneWidget);
+      expect(find.text('계속 작성'), findsOneWidget);
+      expect(find.text('다음에 하기'), findsOneWidget);
 
       // Tap "홈으로 이동"
-      await tester.tap(find.text('홈으로 이동'));
+      await tester.tap(find.text('다음에 하기'));
       await tester.pumpAndSettle();
 
       // Verify navigation to OOMUHomeScreen and exit from ProfileSetupScreen
@@ -55,7 +55,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify exit confirmation dialog appears
-      expect(find.text('프로필 등록을 건너뛰시겠어요?'), findsOneWidget);
+      expect(find.text('프로필 등록을 다음에 할까요?'), findsOneWidget);
     });
 
     testWidgets('3. UserProfileScreen renders 2-column key-value rows with honest labels and answers', (tester) async {

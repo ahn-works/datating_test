@@ -1,0 +1,12 @@
+name = "oomu-upload"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "oomu-spot"
+
+[vars]
+FIREBASE_PROJECT = "test-b54fc"
+# SIGN_SECRET 은 비밀값: Cloudflare 대시보드 또는 `wrangler secret put SIGN_SECRET` 으로만 넣는다(레포 금지).

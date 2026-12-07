@@ -3,10 +3,21 @@ const cors = require('cors');
 const crypto = require('crypto');
 const admin = require('firebase-admin');
 
-// Initialize Firebase Admin SDK if not already initialized
+// Initialize Firebase Admin SDK if not already initialized.
+// - Firebase Functions / GCP: 인자 없이 기본 자격으로(기존 동작 그대로).
+// - Vercel 등 외부 호스트: FIREBASE_SERVICE_ACCOUNT(JSON 문자열) 환경변수로 초기화.
 if (admin.apps.length === 0) {
   try {
-    admin.initializeApp();
+    let saRaw = (process.env.FIREBASE_SERVICE_ACCOUNT || '').trim();
+    if (saRaw) {
+      // JSON 그대로({ 로 시작) 또는 base64(붙여넣기 줄바꿈 깨짐 방지) 둘 다 받는다.
+      if (!saRaw.startsWith('{')) {
+        try { saRaw = Buffer.from(saRaw, 'base64').toString('utf8').trim(); } catch (_) {}
+      }
+      admin.initializeApp({ credential: admin.credential.cert(JSON.parse(saRaw)) });
+    } else {
+      admin.initializeApp();
+    }
   } catch (e) {
     console.warn('[ServerProxy] Firebase Admin init notice:', e.message);
   }

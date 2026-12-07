@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import 'package:flutter/services.dart';
 
 class EmptyStateScreen extends StatelessWidget {
@@ -29,13 +30,13 @@ class EmptyStateScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(22),
               decoration: const BoxDecoration(
-                color: Color(0xFFFFF4EB), // OOMU 소프트 살구 틴트
+                color: OomuTokens.primarySubtle, // OOMU 소프트 살구 틴트
                 shape: BoxShape.circle,
               ),
               child: Icon(
                 icon,
                 size: 44,
-                color: const Color(0xFFFF6B4A),
+                color: OomuTokens.coral,
               ),
             ),
             const SizedBox(height: 20),
@@ -43,9 +44,9 @@ class EmptyStateScreen extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A),
+                fontSize: OomuTokens.fs18,
+                fontWeight: FontWeight.w700,
+                color: OomuTokens.textPrimary,
                 letterSpacing: -0.4,
               ),
             ),
@@ -54,8 +55,8 @@ class EmptyStateScreen extends StatelessWidget {
               message,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 14,
-                color: Color(0xFF64748B),
+                fontSize: OomuTokens.fs14,
+                color: OomuTokens.textMuted,
                 height: 1.5,
               ),
             ),
@@ -67,19 +68,19 @@ class EmptyStateScreen extends StatelessWidget {
                   onAction!();
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF6B4A),
+                  backgroundColor: OomuTokens.coral,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                   ),
                   elevation: 0,
                 ),
                 child: Text(
                   actionLabel!,
                   style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontSize: OomuTokens.fs14,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

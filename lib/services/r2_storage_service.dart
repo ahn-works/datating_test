@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+// ignore: unused_import
 import '../utils/image_compressor.dart';
 import '../utils/server_config.dart';
 
@@ -15,7 +16,16 @@ enum R2UploadCategory {
 
 class R2InvalidFileTypeException implements Exception {
   final String message;
-  R2InvalidFileTypeException([this.message = '사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.']);
+  R2InvalidFileTypeException([this.message = '사진 파일만 올릴 수 있어요.']);
+
+  @override
+  String toString() => message;
+}
+
+/// 사진을 Cloudflare 에 올리지 못했을 때. 사진을 DB(Firestore)에 직접 넣는 대체 저장은 하지 않는다(대표 지시 2026-11-30).
+class R2UploadFailedException implements Exception {
+  final String message;
+  R2UploadFailedException([this.message = '사진을 올리지 못했어요. 다시 시도해 주세요.']);
 
   @override
   String toString() => message;
@@ -27,8 +37,7 @@ class R2FileSizeExceededException implements Exception {
   R2FileSizeExceededException(this.sizeInBytes, this.maxBytes);
 
   @override
-  String toString() => '사진 파일 크기가 너무 큽니다 (${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)}MB). '
-      'Cloudflare 무료 요금제 용량 관리를 위해 ${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하의 사진만 업로드 가능합니다.';
+  String toString() => '사진이 너무 커요. ${(maxBytes / (1024 * 1024)).toStringAsFixed(0)}MB 이하로 골라 주세요.';
 }
 
 /// Cloudflare R2 고성능 사진 스토리지 서비스 (서버 Presigned URL 격리 준수)
@@ -67,7 +76,10 @@ class R2StorageService {
       if (doc.exists && doc.data() != null) {
         final data = doc.data()!;
         final pubUrl = (data['publicBaseUrl'] ?? '').toString().trim();
-        if (pubUrl.isNotEmpty) publicBaseUrl = pubUrl;
+        // 예전 공개 주소(*.r2.dev)는 비공개로 바뀌어 401 → 업로드 서버의 보기 주소를 쓴다.
+        if (pubUrl.isNotEmpty && !pubUrl.contains('.r2.dev')) {
+          publicBaseUrl = pubUrl;
+        }
       }
     } catch (e) {
       debugPrint('[R2 Storage] Public config load fallback: $e');
@@ -109,6 +121,19 @@ class R2StorageService {
     'gif': 'image/gif',
   };
 
+  /// 사진 오류를 사용자에게 보여 줄 한 줄 문장으로(앞머리·영문 오류 없이, 체크리스트 59번)
+  static String userMessage(Object error) {
+    if (error is R2InvalidFileTypeException ||
+        error is R2UploadFailedException ||
+        error is R2FileSizeExceededException) {
+      return error.toString();
+    }
+    return '사진을 올리지 못했어요. 다시 시도해 주세요.';
+  }
+
+  /// HEIC/HEIF 파일의 ftyp 브랜드(앱·업로드 서버 같은 목록)
+  static const Set<String> heicBrands = {'heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1'};
+
   /// 사진 확장자 및 매직 바이트 검증
   static bool isImageFile(String fileName, [Uint8List? bytes]) {
     final clean = fileName.trim().toLowerCase();
@@ -126,10 +151,21 @@ class R2StorageService {
       if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return true;
       // GIF: 47 49 46 38
       if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38) return true;
-      // WEBP: 52 49 46 46 (RIFF)
-      if (bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46) return true;
+      // WEBP: 52 49 46 46 (RIFF) + 'WEBP'
+      if (bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
+          bytes.length >= 12 && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
+        return true;
+      }
+      // HEIC/HEIF: 4~7번째 바이트 'ftyp' + 8~11번째 브랜드가 HEIC 계열(mp4 등 다른 ftyp 파일 거부, 체크리스트 57번)
+      if (bytes.length >= 12 && bytes[4] == 0x66 && bytes[5] == 0x74 && bytes[6] == 0x79 && bytes[7] == 0x70) {
+        final brand = String.fromCharCodes(bytes.sublist(8, 12));
+        return heicBrands.contains(brand);
+      }
+      // 파일 내용이 사진 형식이 아니면 거부(이름만 .jpg 인 웹페이지 등, 체크리스트 43번)
+      return false;
     }
-
+    // 내용 없이 이름만 검사할 때는 확장자로 판단
+    if (bytes != null) return false;
     return true;
   }
 
@@ -149,11 +185,9 @@ class R2StorageService {
   }
 
   /// 사진 바이트를 영구적이고 기기간 완벽 호환되는 Base64 Data URL로 변환
+  /// [중단] 사진을 DB 에 글자(Data URL)로 넣지 않는다. 호출되면 업로드 실패로 처리한다.
   static String toDataUrl(Uint8List bytes, String fileName) {
-    final ext = getFileExtension(fileName);
-    final mime = getMimeType(ext);
-    final b64 = base64Encode(bytes);
-    return 'data:$mime;base64,$b64';
+    throw R2UploadFailedException();
   }
 
   /// Firestore 1MB 문서 한도 초과 방지를 위해 사진을 고화질 경량(40~70KB) Data URL로 압축 변환
@@ -164,15 +198,8 @@ class R2StorageService {
     double quality = 0.72,
     int maxChars = 95000,
   }) async {
-    final ext = getFileExtension(fileName);
-    final mime = getMimeType(ext);
-    return compressBytesToDataUrl(
-      bytes,
-      mime,
-      maxDimension: maxDimension,
-      quality: quality,
-      maxChars: maxChars,
-    );
+    // [중단] 사진을 DB 에 글자(Data URL)로 넣지 않는다. 호출되면 업로드 실패로 처리한다.
+    throw R2UploadFailedException();
   }
 
   /// 이미 생성된 Data URL이 Firestore 용량 한도를 초과하지 않도록 자동 경량화
@@ -182,15 +209,11 @@ class R2StorageService {
     double quality = 0.72,
     int maxChars = 95000,
   }) async {
-    if (!url.startsWith('data:image') || url.length <= maxChars) {
+    // Cloudflare 에 올라간 주소(http/https)만 통과. Data URL·기기 경로는 DB 에 넣지 않는다.
+    if (url.startsWith('https://') || url.startsWith('http://')) {
       return url;
     }
-    return compressDataUrlForFirestore(
-      url,
-      maxDimension: maxDimension,
-      quality: quality,
-      maxChars: maxChars,
-    );
+    throw R2UploadFailedException();
   }
 
   /// S3 / R2 공개 URL 반환
@@ -353,7 +376,7 @@ class R2StorageService {
   }) async {
     // 1. 사진 파일 확장자 및 매직 바이트 검증
     if (!isImageFile(fileName, bytes)) {
-      throw R2InvalidFileTypeException('사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.');
+      throw R2InvalidFileTypeException();
     }
 
     // 2. 파일 용량 제한 (5MB)
@@ -386,7 +409,8 @@ class R2StorageService {
       if (user != null) {
         final idToken = await user.getIdToken();
         if (idToken != null && idToken.isNotEmpty) {
-          final proxyBase = ServerConfig.serverProxyUrl;
+          // 사진 업로드는 Cloudflare Worker(oomu-upload)로 보낸다 (Firebase 무료 플랜: 서버 함수 없음)
+          final proxyBase = ServerConfig.r2UploadBaseUrl;
           final signUri = Uri.parse('$proxyBase/api/r2/sign-upload');
 
           final signResponse = await http
@@ -437,8 +461,8 @@ class R2StorageService {
     }
 
     // 5. 오프라인/게스트/서버 점검 시 사진 유실 및 Firestore 1MB 초과 방지를 위한 경량 Data URL 안전 폴백
-    debugPrint('[R2 Storage] Presigned upload unavailable, compressing as lightweight Data URL');
-    return toCompressedDataUrl(bytes, fileName);
+    debugPrint('[R2 Storage] Upload to Cloudflare failed; not storing photo in DB');
+    throw R2UploadFailedException();
   }
 
   // AWS SigV4 헬퍼 함수들
@@ -464,6 +488,99 @@ class R2StorageService {
     final kRegion = _hmacSha256(kDate, regionName);
     final kService = _hmacSha256(kRegion, serviceName);
     return _hmacSha256(kService, 'aws4_request');
+  }
+
+  /// 프로필 대표 사진을 바꿀 때 사진 목록(photoUrls)도 같이 맞춘다(체크리스트 44번).
+  /// 옛 사진이 목록에 있으면 그 자리를, 없으면 맨 앞을 새 사진으로. 목록이 비어 있으면 [새 사진].
+  static Future<List<String>> photoListWithNewAvatar(
+      String uid, String newUrl, String? oldUrl) async {
+    List<String> list = [];
+    try {
+      final snap = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 5));
+      final raw = snap.data()?['photoUrls'];
+      if (raw is List) list = raw.map((e) => e.toString()).toList();
+    } catch (_) {}
+    final old = (oldUrl ?? '').trim();
+    final idx = old.isEmpty ? -1 : list.indexOf(old);
+    if (idx >= 0) {
+      list[idx] = newUrl;
+    } else if (list.isEmpty) {
+      list = [newUrl];
+    } else if (list.first != newUrl) {
+      list.insert(0, newUrl);
+    }
+    // 같은 사진 중복 제거(순서 유지)
+    final seen = <String>{};
+    return list.where((u) => u.isNotEmpty && seen.add(u)).toList();
+  }
+
+  /// 프로필 사진을 바꿀 때 옛 사진은 지우지 않는다(체크리스트 54번).
+  /// 글·댓글·채팅 메시지가 작성 당시 프로필 사진 주소(authorAvatar 등)를 복사해 두기 때문에,
+  /// 옛 사진을 지우면 예전 글·채팅의 작성자 사진이 깨진다. 남의 채팅방까지 찾아볼 수 없어
+  /// 앱에서는 "아무 데서도 안 쓰는지"를 확인할 방법이 없으므로 보존한다.
+  /// (사용자가 글·사진·메시지를 직접 지울 때는 deleteOwnPhoto 로 지운다.)
+  Future<void> deleteReplacedAvatar(String? oldUrl, String newUrl) async {
+    final old = (oldUrl ?? '').trim();
+    if (old.isEmpty || old == newUrl.trim()) return;
+    debugPrint('[R2 Storage] 옛 프로필 사진 보존(글·채팅에서 참조 가능)');
+  }
+
+  /// 내가 올린 사진을 Cloudflare 에서 지운다(글·사진 삭제, 프로필 사진 교체 시).
+  /// 업로드 서버가 본인 폴더의 사진만 지우므로 남의 사진·봇 사진은 지워지지 않는다. 실패해도 화면 동작은 막지 않는다.
+  Future<void> deleteOwnPhoto(String? url) async {
+    final u = (url ?? '').trim();
+    final base = ServerConfig.r2UploadBaseUrl;
+    if (!u.startsWith('$base/f/')) return;
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return;
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) return;
+      await http
+          .post(
+            Uri.parse('$base/api/r2/delete'),
+            headers: {
+              'Authorization': 'Bearer $idToken',
+              'Content-Type': 'application/json',
+            },
+            body: jsonEncode({'url': u}),
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (e) {
+      debugPrint('[R2 Storage] delete skipped: $e');
+    }
+  }
+
+  /// 회원 탈퇴 때 내가 올린 사진(프로필·모임 커버·글·채팅)을 Cloudflare 에서 모두 지운다(체크리스트 63번).
+  /// 업로드 서버가 토큰 주인 폴더만 지우므로 다른 사람 사진은 지워지지 않는다.
+  /// 지운 개수를 돌려주고, 실패하면 -1 (탈퇴 자체는 막지 않는다).
+  Future<int> deleteAllMyPhotos() async {
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) return -1;
+      final idToken = await user.getIdToken();
+      if (idToken == null || idToken.isEmpty) return -1;
+      final res = await http
+          .post(
+            Uri.parse('${ServerConfig.r2UploadBaseUrl}/api/r2/delete-mine'),
+            headers: {
+              'Authorization': 'Bearer $idToken',
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) return -1;
+      final data = jsonDecode(res.body);
+      return (data is Map && data['deleted'] is int) ? data['deleted'] as int : 0;
+    } catch (e) {
+      debugPrint('[R2 Storage] delete-mine skipped: $e');
+      return -1;
+    }
   }
 }
 

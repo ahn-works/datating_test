@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../ui/oomu_tokens.dart';
@@ -18,6 +19,7 @@ import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_spot_screen.dart';
 import '../utils/location_helper.dart';
+import '../utils/meetup_schedule.dart';
 import 'oomu_chat_room_screen.dart';
 import '../widgets/bouncy_tap.dart';
 import '../widgets/oomu_discovery_lifestyle_hub.dart';
@@ -53,7 +55,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   final List<Map<String, dynamic>> _liveSpots = [
     {
       'id': 'spot_01',
-      'title': '홍대입구역 9번 출구 인생네컷 & 와플 🧇',
+      'title': '홍대입구역 9번 출구 인생네컷 & 와플',
       'location': '마포구 홍대입구역 9번 출구 앞',
       'distance': '홍대입구역',
       'timeLeft': '오늘 번개',
@@ -68,7 +70,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_02',
-      'title': '연남동 연트럴파크 돗자리 캔맥주 급구 🍺',
+      'title': '연남동 연트럴파크 돗자리 캔맥주 급구',
       'location': '마포구 경의선숲길 잔디광장',
       'distance': '연트럴파크',
       'timeLeft': '오늘 번개',
@@ -83,7 +85,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_03',
-      'title': '성수동 서울숲 잔디마당 플랫화이트 번개 ☕',
+      'title': '성수동 서울숲 잔디마당 플랫화이트 번개',
       'location': '성동구 서울숲 메인 출구',
       'distance': '서울숲',
       'timeLeft': '모집 중',
@@ -98,7 +100,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_04',
-      'title': '망원 한강공원 야경 산책 & 라면 먹방 🏃',
+      'title': '망원 한강공원 야경 산책 & 라면 먹방',
       'location': '마포구 망원 한강공원 편의점 앞',
       'distance': '망원 한강공원',
       'timeLeft': '오늘 번개',
@@ -116,7 +118,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   final List<Map<String, dynamic>> _yeosuLiveSpots = [
     {
       'id': 'spot_yeosu_01',
-      'title': '화장동 선소상가 바삭 와플 & 크로플 🧇',
+      'title': '화장동 선소상가 바삭 와플 & 크로플',
       'location': '여수시 화장동 선소상가거리',
       'distance': '선소상가',
       'timeLeft': '오늘 번개',
@@ -131,7 +133,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_02',
-      'title': '성산공원 호수 둘레길 야경 산책 & 힐링 🏃',
+      'title': '성산공원 호수 둘레길 야경 산책 & 힐링',
       'location': '여수시 화장동 성산공원 입구',
       'distance': '성산공원 둘레길',
       'timeLeft': '오늘 번개',
@@ -146,7 +148,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_03',
-      'title': '웅천 친수공원 잔디마당 노을 캔맥주 급구 🍺',
+      'title': '웅천 친수공원 잔디마당 노을 캔맥주 급구',
       'location': '여수시 웅천동 해변공원',
       'distance': '웅천 친수공원',
       'timeLeft': '모집 중',
@@ -161,7 +163,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
     {
       'id': 'spot_yeosu_04',
-      'title': '무선지구 롯데마트 앞 소금빵 & 카페 나들이 ☕',
+      'title': '무선지구 롯데마트 앞 소금빵 & 카페 나들이',
       'location': '여수시 화장동 롯데마트 인근',
       'distance': '무선지구',
       'timeLeft': '모집 중',
@@ -176,6 +178,27 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
   ];
 
+  // '오늘 번개' 캐러셀을 실제 Firestore 모임(_loadedMeetups) 중 오늘/번개 건으로
+  // 채운다. 메인 피드와 같은 필터(_matchesFilters: 지난 모임 제외·카테고리·차단)를 써서
+  // 캐러셀과 피드가 같은 실데이터를 보여 준다. 실제 번개 모임이 없으면 빈 리스트 →
+  // 캐러셀 섹션은 자동으로 숨는다(HomeLightningSection visibleSpots.isEmpty). 탭하면
+  // 진짜 모임 상세가 열린다. (가짜 하드코딩 목록은 쓰지 않음)
+  List<Map<String, dynamic>> _realLightningSpots() {
+    return _loadedMeetups.where(_matchesFilters).map((m) {
+      final spot = Map<String, dynamic>.from(m);
+      spot['image'] =
+          (m['image'] ?? m['imageUrl'] ?? m['coverImageUrl'] ?? '').toString();
+      spot['hostAvatar'] =
+          (m['hostAvatar'] ?? m['hostAvatarUrl'] ?? '').toString();
+      spot['timeLeft'] = '오늘 번개';
+      return spot;
+    }).toList();
+  }
+
+  // TODO(스토어 제출 직전): 아래 하드코딩 번개 목록(_liveSpots·_yeosuLiveSpots)과
+  // RegionalBotMeetupService.getLiveLightningSpotsForLocation 를 삭제. 지금은 실데이터
+  // 연결로 전환돼 사용되지 않음(대표 지시: 가짜는 스토어 때만 제거).
+  // ignore: unused_element
   List<Map<String, dynamic>> _getLiveSpotsForLocation(String location) {
     final clean = location.trim();
     if (clean.contains('여수') || clean.contains('화장동') || clean.contains('학동')) {
@@ -207,6 +230,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   int _selectedCategoryIndex = 0;
   String _selectedSubCategory = '전체';
   StreamSubscription<QuerySnapshot>? _meetupSubscription;
+  // 실시간 로딩이 응답도 오류도 없이 멈추면 스켈레톤이 무한이므로 타임아웃으로 끊는다(체크리스트 #91).
+  Timer? _meetupsTimeout;
   List<Map<String, dynamic>> _loadedMeetups = [];
   bool _isMeetupsLoading = true;
   Object? _meetupsError;
@@ -331,7 +356,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) {
           // 검색 필터링된 리스트
@@ -363,8 +388,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                            color: const Color(0xFFE5E5EA),
-                            borderRadius: BorderRadius.circular(2)),
+                            color: OomuTokens.border,
+                            borderRadius: BorderRadius.circular(OomuTokens.r2)),
                       ),
                     ),
                     const SizedBox(height: 18),
@@ -372,27 +397,27 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       children: [
                         Text('우리 동네 설정',
                             style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
+                                fontSize: OomuTokens.fs20,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                         const Spacer(),
                         Container(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                              color: const Color(0xFFFFF0EB),
-                              borderRadius: BorderRadius.circular(8)),
+                              color: OomuTokens.primarySubtle,
+                              borderRadius: BorderRadius.circular(OomuTokens.r8)),
                           child: Text('전국 지원',
                               style: TextStyle(
                                   color: coralAccent,
                                   fontWeight: FontWeight.bold,
-                                  fontSize: 11)),
+                                  fontSize: OomuTokens.fs11)),
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text('내 위치를 공유하거나 원하는 동네를 검색해보세요.',
-                        style: TextStyle(fontSize: 13, color: textSecondary)),
+                        style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary)),
                     const SizedBox(height: 16),
 
                     // 1. GPS 현재 위치로 찾기 Button (실제 GPS + 역지오코딩 연동)
@@ -431,7 +456,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                         const SizedBox(width: 8),
                                         Expanded(
                                             child: Text(
-                                                '📍 내 현재 위치 자동 할당 완료: $detected')),
+                                                '현재 위치로 $detected 동네를 찾았어요')),
                                       ],
                                     ),
                                     backgroundColor: coralAccent,
@@ -443,7 +468,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
                                       content: Text(
-                                          '⚠️ 위치 권한을 확인해주시거나 동네를 직접 검색해주세요.')),
+                                          '위치를 못 찾았어요. 권한을 확인하거나 동네를 직접 검색해 주세요.')),
                                 );
                               }
                             },
@@ -453,9 +478,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                             vertical: 14, horizontal: 16),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFFF4EE), Color(0xFFFFECE5)],
+                            colors: [OomuTokens.primarySubtle, OomuTokens.primarySubtle],
                           ),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(OomuTokens.r16),
                           border: Border.all(
                               color: coralAccent.withValues(alpha: 0.3)),
                         ),
@@ -467,7 +492,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Color(0xFFF25767)))
+                                      strokeWidth: 2, color: OomuTokens.coral))
                             else
                               Icon(Icons.my_location,
                                   color: coralAccent, size: 18),
@@ -478,8 +503,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   : '현재 위치로 동네 자동 찾기 (GPS 연동)',
                               style: TextStyle(
                                   color: coralAccent,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: OomuTokens.fs14),
                             ),
                           ],
                         ),
@@ -498,15 +523,15 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       decoration: InputDecoration(
                         hintText: '읍·면·동 검색 (예: 판교, 해운대, 서교, 둔산동)',
                         hintStyle:
-                            TextStyle(fontSize: 13, color: textSecondary),
+                            TextStyle(fontSize: OomuTokens.fs13, color: textSecondary),
                         prefixIcon: const Icon(Icons.search,
-                            size: 20, color: Color(0xFF8E8E93)),
+                            size: 20, color: OomuTokens.textMuted),
                         filled: true,
                         fillColor: surfaceColor,
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14, vertical: 12),
                         border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(14),
+                            borderRadius: BorderRadius.circular(OomuTokens.r14),
                             borderSide: BorderSide.none),
                       ),
                     ),
@@ -530,9 +555,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
                                   color: isSel
-                                      ? const Color(0xFF1E1E24)
+                                      ? OomuTokens.textPrimary
                                       : surfaceColor,
-                                  borderRadius: BorderRadius.circular(12),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r12),
                                 ),
                                 child: Text(
                                   reg,
@@ -541,7 +566,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     fontWeight: isSel
                                         ? FontWeight.bold
                                         : FontWeight.w500,
-                                    fontSize: 12,
+                                    fontSize: OomuTokens.fs12,
                                   ),
                                 ),
                               ),
@@ -564,7 +589,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   const SizedBox(height: 8),
                                   Text('\'$searchQuery\' 검색 결과가 없습니다.',
                                       style: TextStyle(
-                                          color: textSecondary, fontSize: 13)),
+                                          color: textSecondary, fontSize: OomuTokens.fs13)),
                                 ],
                               ),
                             )
@@ -581,19 +606,19 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     Icons.location_on,
                                     color: isSelected
                                         ? coralAccent
-                                        : const Color(0xFFC7C7CC),
+                                        : OomuTokens.border,
                                     size: 20,
                                   ),
                                   title: Text(
                                     dong,
                                     style: TextStyle(
                                       fontWeight: isSelected
-                                          ? FontWeight.w800
+                                          ? FontWeight.w700
                                           : FontWeight.w500,
                                       color: isSelected
                                           ? coralAccent
                                           : textPrimary,
-                                      fontSize: 14,
+                                      fontSize: OomuTokens.fs14,
                                     ),
                                   ),
                                   trailing: isSelected
@@ -617,7 +642,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                           content:
-                                              Text('📍 $dong(으)로 동네를 변경했어요')),
+                                              Text('$dong(으)로 동네를 바꿨어요')),
                                     );
                                   },
                                 );
@@ -655,6 +680,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   @override
   void dispose() {
     _meetupSubscription?.cancel();
+    _meetupsTimeout?.cancel();
     globalData.userLocation.removeListener(_onGlobalLocationChanged);
     globalData.currentUserId.removeListener(_onActiveUserChanged);
     super.dispose();
@@ -662,6 +688,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _subscribeMeetups() {
     _meetupSubscription?.cancel();
+    _meetupsTimeout?.cancel();
     if (Firebase.apps.isEmpty) {
       if (mounted) {
         setState(() {
@@ -682,15 +709,30 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         _meetupsError = null;
       });
     }
+    // 12초 안에 데이터·오류가 하나도 안 오면 에러 상태('다시 시도하기')로 전환(체크리스트 #91).
+    if (_loadedMeetups.isEmpty) {
+      _meetupsTimeout = Timer(const Duration(seconds: 12), () {
+        if (!mounted) return;
+        if (_isMeetupsLoading && _loadedMeetups.isEmpty) {
+          setState(() {
+            _isMeetupsLoading = false;
+            _meetupsError = TimeoutException('모임 목록을 불러오지 못했어요.');
+          });
+        }
+      });
+    }
     try {
       _meetupSubscription = FirebaseFirestore.instance
           .collection('meetups')
           .orderBy('createdAt', descending: true)
-          .limit(20)
+          // 홈은 전체 모임을 가져온 뒤 내 동네로 거르므로(ensureMeetupsForLocation),
+          // 한 동네 모임이 다른 동네 최신 모임에 밀려 잘리지 않게 넉넉히 가져온다(체크리스트 83번).
+          .limit(50)
           .snapshots()
           .listen(
         (snapshot) {
           if (!mounted) return;
+          _meetupsTimeout?.cancel();
           final List<Map<String, dynamic>> items = [];
           for (final doc in snapshot.docs) {
             final data = Map<String, dynamic>.from(doc.data())..['id'] = doc.id;
@@ -717,6 +759,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         },
         onError: (err) {
           if (!mounted) return;
+          _meetupsTimeout?.cancel();
           setState(() {
             _isMeetupsLoading = false;
             _meetupsError = err;
@@ -724,6 +767,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         },
       );
     } catch (e) {
+      _meetupsTimeout?.cancel();
       if (mounted) {
         setState(() {
           _isMeetupsLoading = false;
@@ -893,7 +937,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: OomuTokens.border,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(OomuTokens.r2),
                     ),
                   ),
                   Padding(
@@ -1070,7 +1114,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) {
         return DraggableScrollableSheet(
@@ -1086,8 +1130,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
-                    borderRadius: BorderRadius.circular(2),
+                    color: OomuTokens.border,
+                    borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
                 Padding(
@@ -1101,15 +1145,15 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           Text(
                             'OOMU 카테고리 전체 체계도',
                             style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.w800,
+                                fontSize: OomuTokens.fs18,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary),
                           ),
                           const SizedBox(height: 4),
                           Text(
-                            '대분류 ➔ 중분류 ➔ 소분류로 원하는 모임을 탐색하세요',
+                            '대분류 중분류 소분류로 원하는 모임을 탐색하세요',
                             style:
-                                TextStyle(fontSize: 12, color: textSecondary),
+                                TextStyle(fontSize: OomuTokens.fs12, color: textSecondary),
                           ),
                         ],
                       ),
@@ -1126,7 +1170,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                               style: TextStyle(
                                 color: coralAccent,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                                fontSize: OomuTokens.fs13,
                               ),
                             ),
                           ),
@@ -1148,7 +1192,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                     children: [
                       Text('지금 내 상황',
                           style: TextStyle(
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.bold,
                               color: textPrimary)),
                       const SizedBox(height: 10),
@@ -1160,11 +1204,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           return ChoiceChip(
                             label: Text(v.title),
                             selected: isSelected,
-                            selectedColor: const Color(0xFFFFECE5),
+                            selectedColor: OomuTokens.primarySubtle,
                             labelStyle: TextStyle(
                               color: isSelected ? coralAccent : textPrimary,
                               fontWeight: FontWeight.w600,
-                              fontSize: 13,
+                              fontSize: OomuTokens.fs13,
                             ),
                             onSelected: (val) {
                               setState(() {
@@ -1178,7 +1222,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       const SizedBox(height: 24),
                       Text('전체 카테고리',
                           style: TextStyle(
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.bold,
                               color: textPrimary)),
                       const SizedBox(height: 12),
@@ -1187,8 +1231,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           margin: const EdgeInsets.only(bottom: 14),
                           decoration: BoxDecoration(
                             color: surfaceColor,
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFEBEBEF)),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16),
+                            border: Border.all(color: OomuTokens.border),
                           ),
                           child: Theme(
                             data: Theme.of(context)
@@ -1200,8 +1244,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                               title: Text(
                                 mainCat.name,
                                 style: TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: OomuTokens.fs15,
                                     color: textPrimary),
                               ),
                               children: [
@@ -1258,7 +1302,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                                   Text(
                                                     sub.name,
                                                     style: TextStyle(
-                                                        fontSize: 14,
+                                                        fontSize: OomuTokens.fs14,
                                                         fontWeight:
                                                             FontWeight.bold,
                                                         color: textPrimary),
@@ -1318,7 +1362,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                                     ),
                                                     child: Text('#$tag',
                                                         style: TextStyle(
-                                                            fontSize: 11,
+                                                            fontSize: OomuTokens.fs11,
                                                             color:
                                                                 textSecondary)),
                                                   ),
@@ -1366,6 +1410,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
     final itemLoc = (item['location'] ?? '').toString();
     if (!OomuUiHelpers.matchesRegionFilter(_currentLocation, itemLoc)) {
+      return false;
+    }
+
+    // 모임 시간이 이미 지난 모임은 '이번 주 우리 동네 모임'에서 뺀다 (체크리스트 82번)
+    if (MeetupSchedule.isPast(item)) {
       return false;
     }
 
@@ -1443,6 +1492,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: OomuTokens.background,
+      // 글래스 메뉴바 뒤로 화면 내용이 비치도록 본문을 바 아래까지 늘린다(2026-11-30 시안 B)
+      extendBody: true,
       appBar: _homeDashboardTab == 0
           ? HomeHeaderAppBar(
               currentLocation: _currentLocation,
@@ -1464,39 +1515,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           onExplore: () =>
                               setState(() => _homeDashboardTab = 0))
                       : const MyPageScreen(isEmbedded: true)))),
-      floatingActionButton: _homeDashboardTab == 0
-          ? FloatingActionButton.extended(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        OOMUHostScreen(initialLocation: _currentLocation),
-                  ),
-                );
-              },
-              backgroundColor: OomuTokens.textPrimary,
-              foregroundColor: Colors.white,
-              elevation: 1,
-              highlightElevation: 2,
-              shape: const StadiumBorder(),
-              tooltip: '새 모임 열기',
-              icon: const CircleAvatar(
-                radius: 12,
-                backgroundColor: Colors.white,
-                child: Icon(Icons.event_available_outlined, color: OomuTokens.textPrimary, size: 16),
-              ),
-              label: const Text(
-                '모임 열기',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  fontFamily: OomuTokens.fontFamily,
-                ),
-              ),
-            )
-          : null,
+      // '모임 열기'는 메뉴바 옆 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
+      floatingActionButton: null,
       bottomNavigationBar: _buildBottomNav(context),
     );
   }
@@ -1537,14 +1557,25 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         if (_selectedCategoryIndex == 1)
           SliverToBoxAdapter(
             child: HomeLightningSection(
-              spots: _getLiveSpotsForLocation(_currentLocation),
+              spots: _realLightningSpots(),
               onSpotTap: (spot) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SoSoSpotDetailScreen(spot: spot),
-                  ),
-                );
+                // 실제 모임이면 진짜 상세로, 아니면 기존 스팟 상세로.
+                if ((spot['id'] ?? '').toString().isNotEmpty) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          OOMUDetailScreen(meetup: _meetupForDetail(spot)),
+                    ),
+                  );
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SoSoSpotDetailScreen(spot: spot),
+                    ),
+                  );
+                }
               },
             ),
           ),
@@ -1643,7 +1674,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
               const Text(
                 '모임 목록을 불러오지 못했어요.',
                 style: TextStyle(
-                    fontSize: 15,
+                    fontSize: OomuTokens.fs15,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
@@ -1693,6 +1724,15 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       if (scoreA != scoreB) {
         return scoreB.compareTo(scoreA);
       }
+      // 같은 동네 안에서는 가까운 일정부터 (일정을 모르는 모임은 뒤로, 체크리스트 82번)
+      final startA = MeetupSchedule.startOf(dataA);
+      final startB = MeetupSchedule.startOf(dataB);
+      if (startA != null && startB != null && startA != startB) {
+        return startA.compareTo(startB);
+      }
+      if ((startA == null) != (startB == null)) {
+        return startA == null ? 1 : -1;
+      }
       return compareFirestoreTimes(dataA['createdAt'], dataB['createdAt']);
     });
 
@@ -1721,14 +1761,109 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     );
   }
 
-  Widget _buildBottomNav(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(
-          top: BorderSide(color: OomuTokens.border, width: 1),
+  /// OOMU 글래스 표면: 반투명 흰색 + 뒤 흐림 + 흰 테두리 + 아주 옅은 그림자 (시안 B)
+  Widget _glassSurface({required double radius, required Widget child}) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: [
+          BoxShadow(
+            color: OomuTokens.textPrimary.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(radius),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.66),
+              borderRadius: BorderRadius.circular(radius),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.7)),
+            ),
+            child: child,
+          ),
         ),
       ),
+    );
+  }
+
+  /// 홈 탭 '모임 열기': 메뉴바와 같은 유리 재질의 동그라미 + 코랄 '+' (예전 FloatingActionButton.extended 와 같은 이동)
+  Widget _buildCreateMeetupButton(BuildContext context) {
+    return Tooltip(
+      message: '새 모임 열기',
+      child: Semantics(
+        button: true,
+        label: '모임 열기',
+        child: _glassSurface(
+          radius: 32,
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    // 현재 동네는 globalData 가 권위 출처. 화면 상태값(_currentLocation)이
+                    // 아직 기본값(마포구 서교동)일 때 그게 모임 개설 장소로 새지 않도록 globalData 우선.
+                    builder: (_) => OOMUHostScreen(
+                      initialLocation:
+                          globalData.userLocation.value.trim().isNotEmpty
+                              ? globalData.userLocation.value.trim()
+                              : _currentLocation,
+                    ),
+                  ),
+                );
+              },
+              child: const SizedBox(
+                width: 64,
+                height: 64,
+                child: Icon(Icons.add_rounded,
+                    color: OomuTokens.primary, size: 30),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomNav(BuildContext context) {
+    final bool showCreateButton = _homeDashboardTab == 0;
+    final double bottomInset = MediaQuery.of(context).padding.bottom;
+    return Padding(
+      // 떠 있는 바: 양옆 16, 아래 12 + 기기 안전 영역
+      padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: _glassSurface(
+              radius: 24,
+              child: MediaQuery.removePadding(
+                context: context,
+                removeBottom: true,
+                child: _buildBottomNavBar(context),
+              ),
+            ),
+          ),
+          if (showCreateButton) ...[
+            const SizedBox(width: 12),
+            _buildCreateMeetupButton(context),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBottomNavBar(BuildContext context) {
+    return Container(
+      // 유리 표면 위에 올리므로 흰 배경·윗줄 테두리 없이 투명하게
+      color: Colors.transparent,
       child: Theme(
         data: Theme.of(context).copyWith(
           splashColor: Colors.transparent,
@@ -1742,11 +1877,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           unselectedItemColor: OomuTokens.textMuted,
           showUnselectedLabels: true,
           selectedLabelStyle:
-              const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
+              const TextStyle(fontWeight: FontWeight.w600, fontSize: OomuTokens.fs11),
           unselectedLabelStyle:
-              const TextStyle(fontWeight: FontWeight.w500, fontSize: 11),
+              const TextStyle(fontWeight: FontWeight.w500, fontSize: OomuTokens.fs11),
           elevation: 0,
-          backgroundColor: Colors.white,
+          backgroundColor: Colors.transparent,
           onTap: (index) {
             OomuHaptics.selection();
             if (index == 3) {

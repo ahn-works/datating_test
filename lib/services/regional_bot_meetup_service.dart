@@ -150,10 +150,21 @@ class RegionalBotMeetupService {
       return OomuUiHelpers.matchesRegionFilter(cleanLoc, loc);
     }).toList();
 
-    if (matching.length >= 3) {
-      return currentMeetups;
+    // 2026-11-30 대표 결정: 앱이 즉석에서 만든 가짜 모임(bot_auto_…)은 DB에 없어서 상세가
+    // '모임을 찾을 수 없어요'로 열렸다. 이제 DB에 있는 모임만 보여 준다(봇 모임도 DB에 실제로 저장).
+    if (matching.length < 3) {
+      debugPrint('[RegionalBot] $cleanLoc: DB 모임 ${matching.length}개 (가짜 모임은 더 이상 채우지 않음)');
     }
+    return currentMeetups;
+  }
 
+  // 예전 가짜 모임 채우기 로직(사용 안 함, 기록용으로 보존)
+  // ignore: unused_element
+  static List<Map<String, dynamic>> _legacyFillWithGenerated(
+    String cleanLoc,
+    List<Map<String, dynamic>> currentMeetups, {
+    VoidCallback? onEnriched,
+  }) {
     final dong = extractDongName(cleanLoc);
     final generated = _cachedByLocation[dong] ?? _buildDefaultRegionalMeetups(cleanLoc);
     _cachedByLocation[dong] = generated;

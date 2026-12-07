@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
 
 Widget buildNaverMapWidget({
@@ -17,9 +18,9 @@ Widget buildNaverMapWidget({
     width: width,
     height: height,
     decoration: BoxDecoration(
-      color: const Color(0xFFF7F8FA),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE5E8EC)),
+      color: OomuTokens.surfaceMuted,
+      borderRadius: BorderRadius.circular(OomuTokens.r16),
+      border: Border.all(color: OomuTokens.border),
     ),
     child: Center(
       child: SingleChildScrollView(
@@ -30,15 +31,15 @@ Widget buildNaverMapWidget({
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: const Color(0xFF03C75A),
-                borderRadius: BorderRadius.circular(8),
+                color: OomuTokens.naverGreen,
+                borderRadius: BorderRadius.circular(OomuTokens.r8),
               ),
               child: const Text(
                 '네이버 지도',
                 style: TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  fontSize: OomuTokens.fs12,
                 ),
               ),
             ),
@@ -51,9 +52,9 @@ Widget buildNaverMapWidget({
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 15,
-                  color: Color(0xFF191919),
+                  fontWeight: FontWeight.w700,
+                  fontSize: OomuTokens.fs15,
+                  color: OomuTokens.kakaoText,
                 ),
               ),
             ),
@@ -69,13 +70,13 @@ Widget buildNaverMapWidget({
                   final isSel = id == selectedMarkerId;
                   return ActionChip(
                     backgroundColor:
-                        isSel ? const Color(0xFF191F28) : Colors.white,
+                        isSel ? OomuTokens.naverNavy : Colors.white,
                     label: Text(
                       title.length > 12 ? '${title.substring(0, 11)}..' : title,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
-                        color: isSel ? Colors.white : const Color(0xFF191F28),
+                        color: isSel ? Colors.white : OomuTokens.naverNavy,
                       ),
                     ),
                     onPressed: () => onMarkerTap(id, isSel),
@@ -91,11 +92,11 @@ Widget buildNaverMapWidget({
                   Flexible(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF03C75A),
+                        backgroundColor: OomuTokens.naverGreen,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(OomuTokens.r10),
                         ),
                       ),
                       onPressed: () =>
@@ -105,7 +106,7 @@ Widget buildNaverMapWidget({
                         '네이버 지도 보기',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: OomuTokens.fs13),
                       ),
                     ),
                   ),
@@ -113,11 +114,11 @@ Widget buildNaverMapWidget({
                   Flexible(
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF191919),
+                        backgroundColor: OomuTokens.kakaoText,
                         foregroundColor: Colors.white,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10),
+                          borderRadius: BorderRadius.circular(OomuTokens.r10),
                         ),
                       ),
                       onPressed: () => NaverMapService.launchDirections(
@@ -127,13 +128,13 @@ Widget buildNaverMapWidget({
                       icon: const Icon(
                         Icons.directions_rounded,
                         size: 16,
-                        color: Color(0xFF03C75A),
+                        color: OomuTokens.naverGreen,
                       ),
                       label: const Text(
                         '길찾기',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: OomuTokens.fs13),
                       ),
                     ),
                   ),

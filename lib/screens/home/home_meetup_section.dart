@@ -6,6 +6,7 @@ import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/global_data.dart';
 import '../../utils/meetup_member_helper.dart';
+import '../../utils/meetup_schedule.dart';
 import '../../utils/oomu_ui_helpers.dart';
 
 /// 홈 화면 메인 모임 피드 섹션 컴포넌트
@@ -105,15 +106,15 @@ class HomeMeetupSection extends StatelessWidget {
             top: OomuTokens.spacingMd,
             bottom: OomuTokens.spacingSm,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+          // 제목과 '일정순'은 한 줄, 소제목은 전체 폭 아래로(글자 크게 때 잘림 방지, 체크리스트 #83).
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
                       _getSectionTitle(),
                       style: const TextStyle(
                         fontSize: OomuTokens.fs20,
@@ -125,25 +126,13 @@ class HomeMeetupSection extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _getSectionSubtitle(),
-                      style: const TextStyle(
-                        fontSize: OomuTokens.fontSm,
-                        color: OomuTokens.textSecondary,
-                        fontFamily: OomuTokens.fontFamily,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: OomuTokens.spacingSm),
-              const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '최신순',
+                  ),
+                  const SizedBox(width: OomuTokens.spacingSm),
+                  // 정렬은 '일정순' 하나뿐이라 고를 메뉴가 없다. 누르는 것처럼 보이는
+                  // ⌄ 화살표를 빼고 지금 정렬 기준을 알리는 글자만 둔다(체크리스트 86번).
+                  const Text(
+                    // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
+                    '일정순',
                     style: TextStyle(
                       fontSize: OomuTokens.fs13,
                       color: OomuTokens.textMuted,
@@ -151,13 +140,18 @@ class HomeMeetupSection extends StatelessWidget {
                       fontWeight: OomuTokens.w500,
                     ),
                   ),
-                  SizedBox(width: 2),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: OomuTokens.textMuted,
-                  ),
                 ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _getSectionSubtitle(),
+                style: const TextStyle(
+                  fontSize: OomuTokens.fontSm,
+                  color: OomuTokens.textSecondary,
+                  fontFamily: OomuTokens.fontFamily,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -270,6 +264,14 @@ class HomeMeetupSection extends StatelessWidget {
                       OomuUiHelpers.parseMannerTemp(data);
                   final String? ageLimit = data['ageLimit']?.toString();
 
+                  // 참여자 사진(시안 D: 겹쳐 보이는 얼굴)
+                  final List<String> memberAvatars = data['memberAvatars'] is List
+                      ? (data['memberAvatars'] as List)
+                          .map((e) => e.toString())
+                          .where((e) => e.trim().isNotEmpty)
+                          .toList()
+                      : const <String>[];
+
                   String? infoBadge;
                   final distance = data['distance']?.toString();
                   if (distance != null && distance.isNotEmpty) {
@@ -293,6 +295,8 @@ class HomeMeetupSection extends StatelessWidget {
                             members: members,
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
+                            memberAvatars: memberAvatars,
+                            startsAt: MeetupSchedule.startOf(data),
                             onTap: () => onMeetupTap(data),
                           )
                         : OomuMeetupCard.list(
@@ -308,6 +312,8 @@ class HomeMeetupSection extends StatelessWidget {
                             members: members,
                             statusBadge: statusBadge,
                             infoBadge: infoBadge,
+                            memberAvatars: memberAvatars,
+                            startsAt: MeetupSchedule.startOf(data),
                             onTap: () => onMeetupTap(data),
                           ),
                   );
@@ -325,7 +331,7 @@ class HomeMeetupSection extends StatelessWidget {
                   ),
                   child: InkWell(
                     onTap: onToggleShowAll,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(OomuTokens.r12),
                     child: Container(
                       width: double.infinity,
                       constraints: const BoxConstraints(
@@ -337,9 +343,9 @@ class HomeMeetupSection extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                         border: Border.all(
-                            color: const Color(0xFFE5E7EB), width: 1),
+                            color: OomuTokens.border, width: 1),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withValues(alpha: 0.03),
@@ -356,9 +362,9 @@ class HomeMeetupSection extends StatelessWidget {
                                 ? '모임 목록 접기'
                                 : '동네 모임 더보기 (+${visibleMeetups.length - initialCount}개)',
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF262626),
+                              color: OomuTokens.textPrimary,
                               fontFamily: 'Pretendard',
                             ),
                           ),
@@ -368,7 +374,7 @@ class HomeMeetupSection extends StatelessWidget {
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
                             size: 18,
-                            color: const Color(0xFF8E8E93),
+                            color: OomuTokens.textMuted,
                           ),
                         ],
                       ),

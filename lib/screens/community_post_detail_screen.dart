@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../services/r2_storage_service.dart';
 import '../services/community_like_service.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -6,8 +7,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../ui/oomu_avatar.dart';
+import '../widgets/live_profile.dart';
 import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tag.dart';
+import '../ui/oomu_sheet.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/firestore_time.dart';
@@ -249,7 +252,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('댓글이 등록되었습니다.')),
+      const SnackBar(content: Text('댓글이 등록됐어요.')),
     );
   }
 
@@ -318,7 +321,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       });
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('움짤 스티커 댓글이 등록되었습니다!')),
+        const SnackBar(content: Text('움짤 스티커 댓글이 등록됐어요!')),
       );
     } catch (e) {
       debugPrint('[CommunityPostDetailScreen] sticker comment error: $e');
@@ -472,10 +475,16 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
 
   Widget _buildBodyContent(List<Map<String, dynamic>> displayComments) {
     final post = _effectivePost;
-    final author = (post['author'] ?? '동네주민').toString();
-    final isAuthorMe = author == globalData.userNickname.value ||
-        (post['authorId'] != null &&
-            post['authorId'] == globalData.activeUserId);
+    final authorUid = (post['authorId'] ??
+            post['authorUid'] ??
+            post['userId'] ??
+            post['uid'] ??
+            '')
+        .toString();
+    final isAuthorMe = LiveProfile.isMine(authorUid) ||
+        (post['author'] ?? '').toString() == globalData.userNickname.value;
+    // 내 글이면 최신 닉네임으로 표시(프로필 바꾸면 과거 글에도 반영).
+    final author = LiveProfile.name(authorUid, post['author'] ?? '동네주민');
     final effectiveAuthorAvatar =
         (isAuthorMe && globalData.userAvatar.value.isNotEmpty)
             ? globalData.userAvatar.value
@@ -748,7 +757,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('게시글 링크가 클립보드에 복사되었습니다!'),
+                          content: Text('게시글 링크가 클립보드에 복사됐어요!'),
                         ),
                       );
                     },
@@ -806,10 +815,18 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                   (comm['likes'] is num) ? (comm['likes'] as num).toInt() : 0;
               final commId = comm['id']?.toString();
 
-              final commAuthor = (comm['author'] ?? '이웃').toString();
-              final isCommMe = commAuthor == globalData.userNickname.value ||
-                  (comm['authorId'] != null &&
-                      comm['authorId'] == globalData.activeUserId);
+              final commUid = (comm['authorId'] ??
+                      comm['authorUid'] ??
+                      comm['userId'] ??
+                      comm['uid'] ??
+                      '')
+                  .toString();
+              final isCommMe = LiveProfile.isMine(commUid) ||
+                  (comm['author'] ?? '').toString() ==
+                      globalData.userNickname.value;
+              // 내 댓글이면 최신 닉네임으로 표시(프로필 바꾸면 과거 댓글에도 반영).
+              final commAuthor =
+                  LiveProfile.name(commUid, comm['author'] ?? '이웃');
               final effectiveCommAvatar =
                   (isCommMe && globalData.userAvatar.value.isNotEmpty)
                       ? globalData.userAvatar.value
@@ -909,31 +926,10 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                   onTap: () async {
                                     final messenger =
                                         ScaffoldMessenger.of(context);
-                                    final confirm = await showDialog<bool>(
-                                      context: context,
-                                      builder: (dCtx) => AlertDialog(
-                                        title: const Text('댓글을 삭제할까요?'),
-                                        content:
-                                            const Text('삭제된 댓글은 복구할 수 없습니다.'),
-                                        actions: [
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(dCtx, false),
-                                            child: const Text('취소'),
-                                          ),
-                                          TextButton(
-                                            onPressed: () =>
-                                                Navigator.pop(dCtx, true),
-                                            child: const Text(
-                                              '삭제',
-                                              style: TextStyle(
-                                                color: Colors.red,
-                                                fontWeight: FontWeight.bold,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                    final confirm = await OomuSheet.confirm(
+                                      context,
+                                      title: '댓글을 삭제할까요?',
+                                      message: '삭제한 댓글은 되돌릴 수 없어요.',
                                     );
                                     if (confirm == true && mounted) {
                                       final cId = comm['id']?.toString();
@@ -966,7 +962,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                       });
                                       messenger.showSnackBar(
                                         const SnackBar(
-                                          content: Text('댓글이 삭제되었습니다.'),
+                                          content: Text('댓글이 삭제됐어요.'),
                                         ),
                                       );
                                     }
@@ -1090,7 +1086,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: const Center(
@@ -1114,7 +1110,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -1128,14 +1124,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               const Text(
                 '게시글을 찾을 수 없어요',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '삭제되었거나 존재하지 않는 게시글입니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -1166,7 +1162,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           title: const Text('동네 이야기',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -1179,14 +1175,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               const Text(
                 '차단된 사용자의 게시글입니다.',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '차단 관리 메뉴에서 언제든지 차단을 해제할 수 있습니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -1266,61 +1262,28 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                           ),
                           const SizedBox(height: OomuTokens.s16),
                           ListTile(
-                            leading: Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: Colors.red.withValues(alpha: 0.1),
-                                shape: BoxShape.circle,
-                              ),
-                              child: const Icon(
-                                Icons.delete_outline,
-                                color: Colors.red,
-                                size: 20,
-                              ),
+                            // 목록 화면 '내 게시글 관리' 시트와 같은 모양(아이콘 + 빨간 글자)
+                            leading: const Icon(
+                              Icons.delete_outline,
+                              color: OomuTokens.error,
+                              size: 22,
                             ),
                             title: const Text(
-                              '게시글 삭제하기',
+                              '삭제하기',
                               style: TextStyle(
-                                color: Colors.red,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            subtitle: const Text(
-                              '이 게시글과 모든 댓글을 완전히 삭제합니다',
-                              style: TextStyle(
-                                fontSize: OomuTokens.fs12,
-                                color: OomuTokens.textMuted,
+                                color: OomuTokens.error,
+                                fontSize: OomuTokens.fs15,
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                             onTap: () async {
                               final navigator = Navigator.of(context);
                               final messenger = ScaffoldMessenger.of(context);
                               Navigator.pop(bCtx);
-                              final confirm = await showDialog<bool>(
-                                context: context,
-                                builder: (dCtx) => AlertDialog(
-                                  title: const Text('게시글을 삭제할까요?'),
-                                  content:
-                                      const Text('삭제된 게시글은 다시 복구할 수 없습니다.'),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, false),
-                                      child: const Text('취소'),
-                                    ),
-                                    TextButton(
-                                      onPressed: () =>
-                                          Navigator.pop(dCtx, true),
-                                      child: const Text(
-                                        '삭제',
-                                        style: TextStyle(
-                                          color: Colors.red,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              final confirm = await OomuSheet.confirm(
+                                context,
+                                title: '게시글을 삭제할까요?',
+                                message: '삭제한 글과 댓글은 되돌릴 수 없어요.',
                               );
                               if (confirm == true && mounted) {
                                 if (_canUseFirestore && postId != null) {
@@ -1329,6 +1292,9 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                         .collection('community_posts')
                                         .doc(postId)
                                         .delete();
+                                    // 글에 붙은 내 사진도 Cloudflare 에서 지운다(남의 사진은 서버가 거절)
+                                    unawaited(r2Storage.deleteOwnPhoto(
+                                        (_effectivePost['image'] ?? '').toString()));
                                     try {
                                       final authorUid =
                                           (_effectivePost['authorId'] ??
@@ -1381,7 +1347,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                                 navigator.pop({'deleted': true, 'id': postId});
                                 messenger.showSnackBar(
                                   const SnackBar(
-                                    content: Text('게시글이 삭제되었습니다.'),
+                                    content: Text('글을 삭제했어요.'),
                                   ),
                                 );
                               }

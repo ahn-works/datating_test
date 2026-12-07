@@ -24,7 +24,7 @@ class MeetupParticipationAction extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(OomuTokens.r12)),
             ),
             child: Text(text, textAlign: TextAlign.center)),
       );
@@ -50,7 +50,7 @@ class MeetupParticipationAction extends StatelessWidget {
             foregroundColor: OomuUiHelpers.textSecondary,
             side: const BorderSide(color: OomuUiHelpers.borderNeutral),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r12)),
           ),
         ),
       );
@@ -129,7 +129,7 @@ class MeetupParticipationAction extends StatelessWidget {
           case 'pending':
             return _button('모임장 승인 대기 중', null);
           case 'approved':
-            return _button('참여 승인됨 · 단톡방 입장하기 💬', openChatRoom);
+            return _button('참여 승인됨 · 단톡방 입장하기', openChatRoom);
           case 'rejected':
             return _button('이번 신청은 승인되지 않았어요', null);
           default:
@@ -152,7 +152,7 @@ class MeetupParticipationAction extends StatelessWidget {
           const Padding(
               padding: EdgeInsets.all(20),
               child: Text('참여 신청 관리',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+                  style: TextStyle(fontSize: OomuTokens.fs20, fontWeight: FontWeight.w700))),
           Expanded(
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance

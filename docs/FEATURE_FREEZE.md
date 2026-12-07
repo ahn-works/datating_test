@@ -9,4 +9,4 @@ A~Z 풀스택 검사를 100% 통과해 **더 이상 건드리지 않는** 기능
 
 | 기능 | 고정일 | 고정 커밋 | 검사보고서 | 지키는 자동 테스트 | 비고 |
 | --- | --- | --- | --- | --- | --- |
-| (아직 없음) | | | | | 첫 후보: 모임 생성 A~Z |
+| 사진 업로드·표시·삭제(Cloudflare Worker `oomu-upload` + R2 `oomu-spot`) | 2026-11-30 | `05bbab5` | [5차](reports/검사보고서_20261130_사진업로드_5차.md) (1~4차: 같은 폴더) | `test/r2_storage_test.dart`, `test/balanced_text_keep_all_test.dart` | 고정 파일: `lib/services/r2_storage_service.dart`, `workers/oomu-upload/worker.js`·`wrangler.toml`, `lib/utils/image_compressor*.dart`, `test/r2_storage_test.dart`. 여러 기능이 같이 쓰는 화면 파일·`auth_service.dart`·`firestore.rules` 는 제외. 탈퇴 사진 삭제(delete-mine)·Worker 권한은 자동 테스트 없음(5차 실측으로 확인). |

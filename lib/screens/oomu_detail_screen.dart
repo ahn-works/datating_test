@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+// ignore: unused_import
 import 'package:latlong2/latlong.dart';
 
 import '../services/naver_map_service.dart';
@@ -23,6 +24,7 @@ import '../utils/oomu_ui_helpers.dart';
 import '../widgets/balanced_text.dart';
 import '../widgets/balanced_heading.dart';
 import '../widgets/bouncy_tap.dart';
+// ignore: unused_import
 import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
@@ -561,20 +563,12 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
 
   void _showReportReasonDialog(BuildContext context) {
     final reasons = ['부적절한 만남 유도', '스팸 및 상업적 홍보', '위험 및 불법적인 내용', '허위 정보 / 사칭'];
-    showDialog(
+    OomuSheet.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text(
-          '신고 사유를 선택해 주세요',
-          style: TextStyle(
-              fontSize: OomuTokens.fs16,
-              fontWeight: OomuTokens.w700,
-              fontFamily: OomuTokens.fontFamily),
-        ),
-        content: Material(
-          color: Colors.transparent,
+      builder: (ctx) => OomuSheet(
+        title: '신고 사유를 선택해 주세요',
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: OomuTokens.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: reasons
@@ -582,14 +576,15 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       title: Text(r,
                           style: const TextStyle(
                               fontSize: OomuTokens.fs14,
-                              fontFamily: OomuTokens.fontFamily)),
-                      trailing: const Icon(Icons.arrow_forward_ios,
-                          size: 14, color: OomuTokens.textSecondary),
+                              fontFamily: OomuTokens.fontFamily,
+                              color: OomuTokens.textPrimary)),
+                      trailing: const Icon(Icons.chevron_right_rounded,
+                          size: 20, color: OomuTokens.textMuted),
                       onTap: () {
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('운영진에게 접수되었습니다. 24시간 내 검토 후 조치됩니다.'),
+                            content: Text('운영진에게 접수됐어요. 24시간 내 검토 후 조치할게요.'),
                             backgroundColor: OomuTokens.verified,
                           ),
                         );
@@ -629,7 +624,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: const Center(
@@ -651,7 +646,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -665,14 +660,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               const Text(
                 '모임을 찾을 수 없어요',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '삭제되었거나 존재하지 않는 모임입니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -701,7 +696,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           title: const Text('모임 상세',
               style: TextStyle(
                   color: OomuTokens.textPrimary,
-                  fontSize: 16,
+                  fontSize: OomuTokens.fs16,
                   fontWeight: FontWeight.bold)),
         ),
         body: Center(
@@ -714,14 +709,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               const Text(
                 '차단한 사용자의 모임입니다.',
                 style: TextStyle(
-                    fontSize: 16,
+                    fontSize: OomuTokens.fs16,
                     fontWeight: FontWeight.bold,
                     color: OomuTokens.textPrimary),
               ),
               const SizedBox(height: 8),
               const Text(
                 '차단 관리 메뉴에서 언제든지 차단을 해제할 수 있습니다.',
-                style: TextStyle(fontSize: 14, color: OomuTokens.textSecondary),
+                style: TextStyle(fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary),
               ),
             ],
           ),
@@ -808,8 +803,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(_isFavorite
-                              ? '❤️ 찜한 모임에 추가되었습니다'
-                              : '찜한 모임에서 제거되었습니다'),
+                              ? '찜한 모임에 추가됐어요'
+                              : '찜한 모임에서 제거됐어요'),
                           duration: const Duration(seconds: 1),
                         ),
                       );
@@ -951,9 +946,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAFAFA),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFF0F0F0)),
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
+                        border: Border.all(color: OomuTokens.border),
                       ),
                       child: Column(
                         children: [
@@ -1083,7 +1078,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                               child: Text(
                                 '${_calcRemainingSeats(_effectiveMeetup?['members'])} · 정원 $maxCapacity명',
                                 style: const TextStyle(
-                                  fontSize: 11,
+                                  fontSize: OomuTokens.fs11,
                                   color: OomuTokens.textBody,
                                   fontWeight: FontWeight.w700,
                                   fontFamily: OomuTokens.fontFamily,
@@ -1094,13 +1089,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: OomuTokens.s12),
-                    Wrap(
-                      spacing: OomuTokens.s8,
-                      runSpacing: OomuTokens.s8,
+                    Column(
                       children: () {
-                        final List<Widget> avatars = [];
-                        final hostAv =
-                            (_effectiveMeetup?['hostAvatar'] ?? '').toString();
+                        final List<Widget> cards = [];
                         final hostName =
                             (_effectiveMeetup?['host'] ?? '호스트').toString();
                         final hostUid = (_effectiveMeetup?['hostUid'] ??
@@ -1108,19 +1099,31 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 _effectiveMeetup?['creatorId'] ??
                                 '')
                             .toString();
-                        avatars.add(_buildMemberAvatar(hostAv,
-                            isHost: true, name: hostName, userId: hostUid));
-
+                        // 호스트가 members 배열에도 들어 있어 중복 표시되는 것을 막기 위해
+                        // 실제 해석된 호스트 uid와 표시 이름을 함께 기준으로 쓴다(백엔드 불변).
+                        final String hostResolvedUid =
+                            (_resolvedHostUid ?? '').toString().trim();
+                        final String hostDisplayName = (_hostUserDoc?['nickname'] ??
+                                _hostUserDoc?['name'] ??
+                                hostName)
+                            .toString()
+                            .trim();
+                        // 호스트는 위 '호스트 카드'(섹션 D)에서 단일 표기하므로
+                        // 이 '참여 멤버' 리스트에는 호스트를 제외한 참여자만 카드로 보여
+                        // 이름·매너온도가 중복되지 않게 한다(DP 시안 §6 멤버 프로필 카드).
+                        bool isHostUid(String s) =>
+                            s == hostUid ||
+                            (hostResolvedUid.isNotEmpty && s == hostResolvedUid);
                         final rawMembers =
                             (_effectiveMeetup?['members'] is List)
                                 ? (_effectiveMeetup!['members'] as List)
                                     .map((e) => e.toString().trim())
-                                    .where((s) => s.isNotEmpty && s != hostUid)
+                                    .where((s) => s.isNotEmpty && !isHostUid(s))
                                     .toList()
                                 : ((_effectiveMeetup?['participantIds'] is List)
                                     ? (_effectiveMeetup!['participantIds'] as List)
                                         .map((e) => e.toString().trim())
-                                        .where((s) => s.isNotEmpty && s != hostUid)
+                                        .where((s) => s.isNotEmpty && !isHostUid(s))
                                         .toList()
                                     : <String>[]);
 
@@ -1150,8 +1153,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                           targetNonHostCount = expectedNonHost;
                         }
 
+                        final Set<String> seenMemberKeys = {};
                         for (int i = 0;
-                            i < targetNonHostCount && i < 5;
+                            i < targetNonHostCount && i < 8;
                             i++) {
                           final memberUid =
                               i < rawMembers.length ? rawMembers[i] : null;
@@ -1170,14 +1174,65 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                       : '참여 이웃 ${i + 1}'))
                               .toString()
                               .trim();
-                          avatars.add(_buildMemberAvatar(
-                            resolvedAvatar,
-                            isHost: false,
-                            name: resolvedName,
-                            userId: memberUid,
+                          // 호스트가 members 에 섞여 중복되거나, 같은 멤버가 두 번
+                          // 들어온 경우 카드로 다시 그리지 않는다(백엔드 불변, 표시만 정정).
+                          if (hostDisplayName.isNotEmpty &&
+                              resolvedName == hostDisplayName) {
+                            continue;
+                          }
+                          final String dedupeKey = (memberUid != null &&
+                                  memberUid.isNotEmpty)
+                              ? 'uid:$memberUid'
+                              : 'name:$resolvedName';
+                          if (!seenMemberKeys.add(dedupeKey)) continue;
+                          cards.add(Padding(
+                            padding: const EdgeInsets.only(top: OomuTokens.s8),
+                            child: _buildMemberProfileCard(
+                              isHost: false,
+                              name: resolvedName,
+                              avatarUrl: resolvedAvatar,
+                              userId: memberUid,
+                              manner: memberDoc != null
+                                  ? OomuUiHelpers.parseMannerTemp(memberDoc)
+                                  : null,
+                              age: memberDoc?['age']?.toString(),
+                              job: memberDoc?['job']?.toString(),
+                              dong: (memberDoc?['location'] ??
+                                      memberDoc?['address'])
+                                  ?.toString(),
+                              bio: memberDoc?['bio']?.toString(),
+                              verified: memberDoc != null
+                                  ? OomuUiHelpers.resolveVerified(
+                                      memberDoc, null)
+                                  : false,
+                            ),
                           ));
                         }
-                        return avatars;
+                        if (cards.isEmpty) {
+                          cards.add(
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: OomuTokens.s16,
+                                  vertical: OomuTokens.s16),
+                              decoration: BoxDecoration(
+                                color: OomuTokens.surfaceMuted,
+                                borderRadius:
+                                    BorderRadius.circular(OomuTokens.r16),
+                              ),
+                              child: const Text(
+                                '아직 호스트 외 참여자가 없어요. 첫 참여자가 되어보세요.',
+                                style: TextStyle(
+                                  fontSize: OomuTokens.fs13,
+                                  fontWeight: OomuTokens.w500,
+                                  color: OomuTokens.textSecondary,
+                                  fontFamily: OomuTokens.fontFamily,
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                        return cards;
                       }(),
                     ),
                     const SizedBox(height: OomuTokens.s8),
@@ -1190,7 +1245,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                           child: Text(
                             '호스트 승인 후 단톡방 입장 · 매너온도 36.5°C 이상 이웃',
                             style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: OomuTokens.fs12,
                               color: OomuTokens.textSecondary,
                               fontWeight: OomuTokens.w400,
                             ),
@@ -1205,9 +1260,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFAFBFD),
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFEDEFF2)),
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r14),
+                        border: Border.all(color: OomuTokens.border),
                       ),
                       child: Row(
                         children: [
@@ -1221,7 +1276,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 Text(
                                   '2030 클린 모임 안전 수칙 준수',
                                   style: TextStyle(
-                                    fontSize: 12.5,
+                                    fontSize: OomuTokens.fs13,
                                     fontWeight: FontWeight.w700,
                                     color: OomuTokens.textPrimary,
                                   ),
@@ -1230,7 +1285,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 Text(
                                   '부적절한 언행이나 연락처 요구 시 즉시 제재됩니다.',
                                   style: TextStyle(
-                                    fontSize: 11,
+                                    fontSize: OomuTokens.fs11,
                                     color: OomuTokens.textSecondary,
                                   ),
                                 ),
@@ -1247,13 +1302,13 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                   horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(OomuTokens.r8),
                                 border: Border.all(color: OomuTokens.border),
                               ),
                               child: const Text(
                                 '신고·차단',
                                 style: TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: OomuTokens.fs12,
                                   color: OomuTokens.textSecondary,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -1453,7 +1508,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   Text(
                     '${hostManner.toStringAsFixed(1)}°C',
                     style: const TextStyle(
-                      fontSize: 15,
+                      fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.w700,
                       color: OomuTokens.coralText,
                       fontFamily: OomuTokens.fontFamily,
@@ -1464,7 +1519,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   const Text(
                     '매너온도',
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: OomuTokens.fs11,
                       color: OomuTokens.textMuted,
                       fontWeight: FontWeight.w500,
                       fontFamily: OomuTokens.fontFamily,
@@ -1577,53 +1632,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       height: 200,
                       hideActions: true,
                     ),
-                    Positioned(
-                      right: 12,
-                      top: 12,
-                      child: GestureDetector(
-                        onTap: () {
-                          HapticFeedback.lightImpact();
-                          showDialog(
-                            context: context,
-                            builder: (_) => InteractiveMapPopup(
-                              initialCenter: LatLng(_targetLat!, _targetLng!),
-                              locationName: locName,
-                              mapLink: NaverMapService.getNaverMapRouteUrl(
-                                  locName, _targetLat!, _targetLng!),
-                            ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.8),
-                            borderRadius: BorderRadius.circular(OomuTokens.r24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.2),
-                                blurRadius: 6,
-                              )
-                            ],
-                          ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.fullscreen_rounded,
-                                  size: 15, color: Colors.white),
-                              SizedBox(width: 4),
-                              Text(
-                                '전체화면 지도',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.bold),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                    // 전체화면 지도 버튼 삭제(대표 지시 2026-11-28, 사용 안 함)
                   ],
                 ),
               ),
@@ -1666,7 +1675,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       child: Text(
                         BalancedText.display(locName),
                         style: const TextStyle(
-                          fontSize: OomuTokens.fs14,
+                          fontSize: OomuTokens.fs15,
                           fontWeight: OomuTokens.w700,
                           color: OomuTokens.textPrimary,
                           fontFamily: OomuTokens.fontFamily,
@@ -1676,49 +1685,29 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Row(
+                // 네이버 지도·길찾기: 원래 색 유지, 크기만 줄임(대표 지시 2026-11-28)
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
                   children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          foregroundColor: Colors.white,
-                          backgroundColor: OomuTokens.naverGreen,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        icon: const Icon(Icons.my_location_rounded, size: 16),
-                        label: const Text('네이버 지도',
-                            style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.bold)),
+                    _mapLinkButton(
+                        icon: Icons.my_location_rounded,
+                        label: '네이버 지도',
+                        background: OomuTokens.naverGreen,
                         onPressed: () => NaverMapService.launchNaverMap(
                           locName,
                           lat: _targetLat,
                           lng: _targetLng,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF191F28),
-                          foregroundColor: Colors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                        ),
-                        icon: const Icon(Icons.directions_outlined, size: 16),
-                        label: const Text('네이버 길찾기',
-                            style: TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.bold)),
+                    _mapLinkButton(
+                        icon: Icons.directions_outlined,
+                        label: '네이버 길찾기',
+                        background: OomuTokens.naverNavy,
                         onPressed: () => NaverMapService.launchNaverDirections(
                             locName,
                             lat: _targetLat,
                             lng: _targetLng),
-                      ),
                     ),
                   ],
                 ),
@@ -1730,11 +1719,59 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     );
   }
 
-  Widget _buildMemberAvatar(String url,
-      {required bool isHost, String? name, String? userId}) {
+  Widget _mapLinkButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onPressed,
+    required Color background,
+  }) {
+    // 색은 원래(네이버 초록·검정) 유지, 크기만 작게(대표 지시 2026-11-28)
+    return SizedBox(
+      height: 30,
+      child: ElevatedButton.icon(
+        style: ElevatedButton.styleFrom(
+          foregroundColor: Colors.white,
+          backgroundColor: background,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(OomuTokens.r10)),
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(0, 30),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        ),
+        icon: Icon(icon, size: 14),
+        label: Text(label,
+            style: const TextStyle(
+                fontSize: OomuTokens.fs12, fontWeight: FontWeight.w600)),
+        onPressed: onPressed,
+      ),
+    );
+  }
+
+  // 참여 멤버 프로필 카드 (DP 시안 §6 '참여 중인 멤버 프로필' 반영 · OOMU 토큰 깔끔)
+  // 실데이터(이름·매너온도·나이·직업·동네·한줄소개)만 노출하고, 없는 값은 생략한다.
+  Widget _buildMemberProfileCard({
+    required bool isHost,
+    required String name,
+    required String avatarUrl,
+    String? userId,
+    double? manner,
+    String? age,
+    String? job,
+    String? dong,
+    String? bio,
+    bool verified = false,
+  }) {
+    final List<String> subParts = [];
+    if (age != null && age.trim().isNotEmpty) subParts.add('${age.trim()}세');
+    if (job != null && job.trim().isNotEmpty) subParts.add(job.trim());
+    if (dong != null && dong.trim().isNotEmpty) subParts.add(dong.trim());
+    final String sub = subParts.join(' · ');
+    final bool hasBio = bio != null && bio.trim().isNotEmpty;
+
     return GestureDetector(
       onTap: () {
-        if (name != null && name.isNotEmpty) {
+        if (name.isNotEmpty) {
           final effectiveUid = userId ??
               (isHost
                   ? (_effectiveMeetup?['hostUid'] ??
@@ -1749,35 +1786,129 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               builder: (_) => UserProfileScreen(
                 userId: effectiveUid,
                 userName: name,
-                userAvatar: url,
+                userAvatar: avatarUrl,
               ),
             ),
           );
         }
       },
-      child: Stack(
-        children: [
-          OomuAvatar(
-            radius: 22,
-            imageUrl: url,
-            name: name,
-          ),
-          if (isHost)
-            Positioned(
-              bottom: 0,
-              right: 0,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
-                  color: OomuTokens.textPrimary,
-                  shape: BoxShape.circle,
-                ),
-                child: const Text('👑',
-                    style: TextStyle(fontSize: OomuTokens.fs11)),
+      child: Container(
+        padding: const EdgeInsets.all(OomuTokens.s12),
+        decoration: BoxDecoration(
+          color: OomuTokens.surface,
+          borderRadius: BorderRadius.circular(OomuTokens.r16),
+          border: Border.all(color: OomuTokens.border),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            OomuAvatar(radius: 24, imageUrl: avatarUrl, name: name),
+            const SizedBox(width: OomuTokens.s12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      Text(
+                        name,
+                        style: const TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: OomuTokens.w700,
+                          color: OomuTokens.textPrimary,
+                          fontFamily: OomuTokens.fontFamily,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: OomuTokens.s8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: isHost
+                              ? OomuTokens.primarySubtle
+                              : OomuTokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(OomuTokens.r6),
+                        ),
+                        child: Text(
+                          isHost ? '모임장' : '멤버',
+                          style: TextStyle(
+                            fontSize: OomuTokens.fs11,
+                            fontWeight: OomuTokens.w700,
+                            color: isHost
+                                ? OomuTokens.coralText
+                                : OomuTokens.textSecondary,
+                            fontFamily: OomuTokens.fontFamily,
+                          ),
+                        ),
+                      ),
+                      if (verified)
+                        const Icon(Icons.verified,
+                            size: 14, color: OomuTokens.verified),
+                      if (manner != null)
+                        Text(
+                          '${manner.toStringAsFixed(1)}°C',
+                          style: const TextStyle(
+                            fontSize: OomuTokens.fs12,
+                            fontWeight: OomuTokens.w700,
+                            color: OomuTokens.coralText,
+                            fontFamily: OomuTokens.fontFamily,
+                            letterSpacing: -0.3,
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (sub.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        sub,
+                        style: const TextStyle(
+                          fontSize: OomuTokens.fs12,
+                          fontWeight: OomuTokens.w500,
+                          color: OomuTokens.textSecondary,
+                          fontFamily: OomuTokens.fontFamily,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  if (hasBio)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: OomuTokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(OomuTokens.r8),
+                        ),
+                        child: Text(
+                          bio.trim(),
+                          style: const TextStyle(
+                            fontSize: OomuTokens.fs13,
+                            fontWeight: OomuTokens.w500,
+                            color: OomuTokens.textBody,
+                            height: 1.4,
+                            fontFamily: OomuTokens.fontFamily,
+                          ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
               ),
-            )
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
+
 }

@@ -458,17 +458,19 @@ void main() {
       expect(find.text('민지'), findsNothing);
     });
 
-    // Verify check_design_tokens.py --compare exits non-zero when baseline is exceeded
+    // Verify check_design_tokens.py --compare exits non-zero when baseline is exceeded.
+    // lib/screens 가 전부 토큰화(0/0/0)된 뒤에도 '초과 시 실패'를 검증하도록
+    // 기준선을 현재보다 낮게(-1) 두어 현재 수치가 반드시 초과하게 한다(체크리스트 #20).
     final tmpDir = Directory.systemTemp.createTempSync('token_test_');
     final strictBaseline = File('${tmpDir.path}/strict_baseline.json');
     strictBaseline.writeAsStringSync(jsonEncode({
       'total': {
-        'color_kinds': 0,
-        'color_count': 0,
-        'font_kinds': 0,
-        'font_count': 0,
-        'radius_kinds': 0,
-        'radius_count': 0,
+        'color_kinds': -1,
+        'color_count': -1,
+        'font_kinds': -1,
+        'font_count': -1,
+        'radius_kinds': -1,
+        'radius_count': -1,
       }
     }));
     final proc = Process.runSync(

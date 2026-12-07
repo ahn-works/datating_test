@@ -1,3 +1,5 @@
+import '../widgets/balanced_text.dart';
+import 'dart:async';
 import '../services/auth_service.dart';
 import 'package:flutter/material.dart';
 import '../utils/firestore_time.dart';
@@ -12,6 +14,7 @@ import 'profile_edit_screen.dart';
 import 'saved_meetups_screen.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
+import '../utils/server_config.dart';
 import 'settings_screen.dart';
 import 'my_page_sub_screens.dart';
 import 'user_profile_screen.dart';
@@ -74,10 +77,12 @@ class _MyPageScreenState extends State<MyPageScreen> {
         if (file == null) return;
 
         if (!R2StorageService.isImageFile(file.name)) {
+          // 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 45번)
+          if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('⚠️ 사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.')),
+                  content: Text('사진 파일만 올릴 수 있어요.')),
             );
           }
           return;
@@ -94,6 +99,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
             category: R2UploadCategory.profile,
           );
         } catch (e) {
+          // 사진 형식·크기 문제는 진짜 이유를 그대로 보여 준다(체크리스트 43번)
+          if (e is R2InvalidFileTypeException || e is R2FileSizeExceededException) rethrow;
           debugPrint('[R2 Storage] Upload fallback: $e');
           avatarUrl = file.path;
         }
@@ -106,17 +113,25 @@ class _MyPageScreenState extends State<MyPageScreen> {
           finalAvatar =
               await R2StorageService.toCompressedDataUrl(bytes, file.name);
         }
+        // 바꾸기 전 사진: DB 저장이 끝난 뒤, 다른 곳에 안 쓰이면 Cloudflare 에서 지운다
+        final previousAvatar = globalData.userAvatar.value;
         globalData.updateAvatar(finalAvatar);
 
         try {
+          // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
+          final photos = await R2StorageService.photoListWithNewAvatar(
+              globalData.activeUserId, finalAvatar, previousAvatar);
+          globalData.userPhotos.value = photos;
           await FirebaseFirestore.instance
               .collection('users')
               .doc(globalData.activeUserId)
               .set({
             'photoUrl': finalAvatar,
             'avatarUrl': finalAvatar,
+            'photoUrls': photos,
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
+          unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
         } catch (_) {}
 
         if (mounted) {
@@ -124,17 +139,19 @@ class _MyPageScreenState extends State<MyPageScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(source == ImageSource.camera
-                  ? '📸 카메라로 촬영한 프로필 사진이 Cloudflare R2에 등록되었습니다!'
-                  : '🖼️ 갤러리에서 선택한 프로필 사진이 Cloudflare R2에 등록되었습니다!'),
-              backgroundColor: const Color(0xFFF38020),
+                  ? '프로필 사진을 바꿨어요.'
+                  : '프로필 사진을 바꿨어요.'),
+              backgroundColor: OomuTokens.primary,
             ),
           );
         }
       } catch (e) {
         setSheetState(() => isUploading = false);
+        // 실패 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 7·37번)
+        if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('사진 등록 실패: $e')),
+            SnackBar(content: Text(R2StorageService.userMessage(e))),
           );
         }
       }
@@ -145,7 +162,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
           child: Padding(
@@ -166,7 +183,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       height: 4,
                       decoration: BoxDecoration(
                           color: OomuTokens.border,
-                          borderRadius: BorderRadius.circular(2)),
+                          borderRadius: BorderRadius.circular(OomuTokens.r2)),
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -174,32 +191,38 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     children: [
                       Text('프로필 사진 선택',
                           style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
+                              fontSize: OomuTokens.fs20,
+                              fontWeight: FontWeight.w700,
                               color: textPrimary)),
                       const Spacer(),
+                      // 저장소 이름 뱃지는 개발 빌드에서만(사용자 화면에 개발자용 문구 금지, 체크리스트 35번)
+                      if (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS',
+                          defaultValue: false))
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 8, vertical: 4),
                         decoration: BoxDecoration(
                             color:
-                                const Color(0xFFF38020).withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6)),
+                                OomuTokens.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r6)),
                         child: const Text('R2 oomu-spot',
                             style: TextStyle(
-                                color: Color(0xFFF38020),
-                                fontSize: 11,
+                                color: OomuTokens.primary,
+                                fontSize: OomuTokens.fs11,
                                 fontWeight: FontWeight.bold)),
                       ),
                     ],
                   ),
                   const SizedBox(height: 6),
-                  Text('사진 불러오기 또는 즉시 촬영으로 프로필 사진을 변경하세요.',
-                      style: TextStyle(fontSize: 13, color: textSecondary)),
+                  Text(BalancedText.display('사진을 불러오거나 바로 찍어서 프로필 사진을 바꿀 수 있어요.'),
+                      style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary)),
                   const SizedBox(height: 18),
 
                   // 1 & 2: Primary Action Cards (Camera & Gallery)
-                  Row(
+                  // 글자 크게에서 두 카드 높이가 달라지지 않게 같은 높이로(사진 4차 검수 2번)
+                  IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: InkWell(
@@ -207,13 +230,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               ? null
                               : () => pickAndSetAvatar(
                                   ImageSource.camera, setSheetState, ctx),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(OomuTokens.r16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 vertical: 18, horizontal: 12),
                             decoration: BoxDecoration(
                               color: OomuTokens.primarySubtle,
-                              borderRadius: BorderRadius.circular(16),
+                              borderRadius: BorderRadius.circular(OomuTokens.r16),
                               border: Border.all(
                                   color: coralAccent.withValues(alpha: 0.35)),
                             ),
@@ -232,13 +255,14 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 const SizedBox(height: 10),
                                 const Text('사진 찍기',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: OomuTokens.fs15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
-                                Text('카메라로 바로 촬영',
+                                Text(BalancedText.display('카메라로 촬영'),
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
-                                        fontSize: 12, color: textSecondary)),
+                                        fontSize: OomuTokens.fs12, color: textSecondary)),
                               ],
                             ),
                           ),
@@ -251,15 +275,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               ? null
                               : () => pickAndSetAvatar(
                                   ImageSource.gallery, setSheetState, ctx),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(OomuTokens.r16),
                           child: Container(
                             padding: const EdgeInsets.symmetric(
                                 vertical: 18, horizontal: 12),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFFF7EE),
-                              borderRadius: BorderRadius.circular(16),
+                              color: OomuTokens.primarySubtle,
+                              borderRadius: BorderRadius.circular(OomuTokens.r16),
                               border: Border.all(
-                                  color: const Color(0xFFF38020)
+                                  color: OomuTokens.primary
                                       .withValues(alpha: 0.35)),
                             ),
                             child: Column(
@@ -268,7 +292,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 Container(
                                   padding: const EdgeInsets.all(12),
                                   decoration: const BoxDecoration(
-                                    color: Color(0xFFF38020),
+                                    color: OomuTokens.primary,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(Icons.photo_library_rounded,
@@ -277,19 +301,21 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 const SizedBox(height: 10),
                                 const Text('사진 불러오기',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: OomuTokens.fs15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
-                                Text('갤러리/앨범 선택',
+                                Text(BalancedText.display('앨범에서 선택'),
+                                    textAlign: TextAlign.center,
                                     style: TextStyle(
-                                        fontSize: 12, color: textSecondary)),
+                                        fontSize: OomuTokens.fs12, color: textSecondary)),
                               ],
                             ),
                           ),
                         ),
                       ),
                     ],
+                  ),
                   ),
 
                   if (isUploading) ...[
@@ -298,8 +324,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       padding: const EdgeInsets.symmetric(
                           vertical: 12, horizontal: 16),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF38020).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
+                        color: OomuTokens.primary.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                       ),
                       child: const Row(
                         children: [
@@ -307,12 +333,12 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               width: 18,
                               height: 18,
                               child: CircularProgressIndicator(
-                                  strokeWidth: 2, color: Color(0xFFF38020))),
+                                  strokeWidth: 2, color: OomuTokens.primary)),
                           SizedBox(width: 12),
-                          Text('Cloudflare R2 (oomu-spot)에 사진 업로드 중...',
+                          Text('사진을 올리는 중이에요…',
                               style: TextStyle(
-                                  color: Color(0xFFF38020),
-                                  fontSize: 13,
+                                  color: OomuTokens.primary,
+                                  fontSize: OomuTokens.fs13,
                                   fontWeight: FontWeight.bold)),
                         ],
                       ),
@@ -322,7 +348,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   const SizedBox(height: 22),
                   Text('또는 2030 아바타 추천',
                       style: TextStyle(
-                          fontSize: 13,
+                          fontSize: OomuTokens.fs13,
                           color: textSecondary,
                           fontWeight: FontWeight.w600)),
                   const SizedBox(height: 10),
@@ -351,7 +377,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                   content: Text(
-                                      '✨ [${item['name']}] 프로필 사진으로 변경되었습니다!')),
+                                      '프로필 사진을 바꿨어요.')),
                             );
                           },
                           child: Container(
@@ -393,7 +419,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 const SizedBox(height: 6),
                                 Text(item['name']!,
                                     style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: OomuTokens.fs11,
                                         color:
                                             isSel ? coralAccent : textSecondary,
                                         fontWeight: isSel
@@ -406,10 +432,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       },
                     ),
                   ),
+                  // 사진 링크 직접 등록: 운영 앱에서는 숨김(개발 빌드 OOMU_DEV_ACCOUNTS 전용, 체크리스트 42번)
+                  if (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS',
+                      defaultValue: false)) ...[
                   const SizedBox(height: 16),
                   Text('Cloudflare R2 사진 링크 직접 등록',
                       style: TextStyle(
-                          fontSize: 14,
+                          fontSize: OomuTokens.fs14,
                           fontWeight: FontWeight.bold,
                           color: textPrimary)),
                   const SizedBox(height: 8),
@@ -421,13 +450,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           decoration: InputDecoration(
                             hintText: 'https://pub-xxxx.r2.dev/photo.jpg',
                             hintStyle: const TextStyle(
-                                color: OomuTokens.border, fontSize: 13),
+                                color: OomuTokens.border, fontSize: OomuTokens.fs13),
                             filled: true,
                             fillColor: surfaceColor,
                             contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 14, vertical: 12),
                             border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(OomuTokens.r12),
                                 borderSide: BorderSide.none),
                           ),
                         ),
@@ -437,12 +466,22 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: coralAccent,
                           shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12)),
+                              borderRadius: BorderRadius.circular(OomuTokens.r12)),
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 12),
                         ),
                         onPressed: () async {
                           final url = r2UrlController.text.trim();
+                          // 우리 사진 서버(oomu-upload)의 주소만 받는다(체크리스트 42번)
+                          if (url.isNotEmpty &&
+                              !url.startsWith(
+                                  '${ServerConfig.r2UploadBaseUrl}/f/')) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('우무에 올린 사진 주소만 등록할 수 있어요.')),
+                            );
+                            return;
+                          }
                           if (url.isNotEmpty) {
                             globalData.updateAvatar(url);
                             try {
@@ -458,7 +497,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                   content: Text(
-                                      '☁️ Cloudflare R2 프로필 사진이 적용되었습니다!')),
+                                      '프로필 사진을 바꿨어요.')),
                             );
                           }
                         },
@@ -469,6 +508,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       ),
                     ],
                   ),
+                  ],
                   const SizedBox(height: 12),
                 ],
               ),
@@ -484,7 +524,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheetState) => SafeArea(
           child: Padding(
@@ -502,7 +542,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         height: 4,
                         decoration: BoxDecoration(
                             color: OomuTokens.border,
-                            borderRadius: BorderRadius.circular(2)),
+                            borderRadius: BorderRadius.circular(OomuTokens.r2)),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -513,14 +553,14 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         const SizedBox(width: 8),
                         Text('알림 설정',
                             style: TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
+                                fontSize: OomuTokens.fs20,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Text('중요한 모임 알림과 실시간 채팅 알림을 관리하세요.',
-                        style: TextStyle(fontSize: 13, color: textSecondary)),
+                        style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary)),
                     const SizedBox(height: 20),
                     _buildSwitchTile(
                       '모임 참여 승인/반려 알림',
@@ -591,12 +631,12 @@ class _MyPageScreenState extends State<MyPageScreen> {
               children: [
                 Text(title,
                     style: TextStyle(
-                        fontSize: 15,
+                        fontSize: OomuTokens.fs15,
                         fontWeight: FontWeight.w700,
                         color: textPrimary)),
                 const SizedBox(height: 2),
                 Text(subtitle,
-                    style: TextStyle(fontSize: 12, color: textSecondary)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: textSecondary)),
               ],
             ),
           ),
@@ -814,7 +854,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
                         color: OomuTokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         border: Border.all(color: OomuTokens.border),
                       ),
                       child: Row(
@@ -824,7 +864,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           const SizedBox(width: 8),
                           Text('계정 모드: ',
                               style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: FontWeight.bold,
                                   color: textSecondary)),
                           Expanded(
@@ -835,21 +875,21 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'admin_user',
-                                    label: '👑 관리자 (운영팀)',
+                                    label: '관리자 (운영팀)',
                                     isSelected: activeUid == 'admin_user',
                                   ),
                                   const SizedBox(width: 8),
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'test_user_1',
-                                    label: '👤 김민우 (호스트)',
+                                    label: '김민우 (호스트)',
                                     isSelected: activeUid == 'test_user_1',
                                   ),
                                   const SizedBox(width: 8),
                                   _buildAccountBadge(
                                     context: context,
                                     uid: 'test_user_2',
-                                    label: '🌸 이지은 (참가자)',
+                                    label: '이지은 (참가자)',
                                     isSelected: activeUid == 'test_user_2',
                                   ),
                                 ],
@@ -868,7 +908,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         Tooltip(
                           message: '내 프로필 보기',
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(32),
+                            borderRadius: BorderRadius.circular(OomuTokens.rPill),
                             onLongPress: _showAvatarPickerBottomSheet,
                             onTap: () {
                               Navigator.push(
@@ -903,7 +943,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               );
                             },
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(32),
+                              borderRadius: BorderRadius.circular(OomuTokens.rPill),
                               child: SizedBox(
                                 width: 64,
                                 height: 64,
@@ -931,7 +971,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               Text(
                                 nickname,
                                 style: const TextStyle(
-                                  fontSize: 19,
+                                  fontSize: OomuTokens.fs18,
                                   fontWeight: FontWeight.w700,
                                   color: OomuTokens.textPrimary,
                                   letterSpacing: -0.3,
@@ -948,7 +988,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                     location,
                                     style: const TextStyle(
                                       color: OomuTokens.textSecondary,
-                                      fontSize: 13,
+                                      fontSize: OomuTokens.fs13,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -965,7 +1005,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                               ? Icons.verified_user_rounded
                                               : Icons.info_outline_rounded,
                                           color: isVerified
-                                              ? const Color(0xFF10B981)
+                                              ? OomuTokens.verified
                                               : OomuTokens.textSecondary,
                                           size: 13,
                                         ),
@@ -974,7 +1014,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                           isVerified ? '본인인증 완료' : '본인인증 미완료',
                                           style: const TextStyle(
                                             color: OomuTokens.textSecondary,
-                                            fontSize: 12,
+                                            fontSize: OomuTokens.fs12,
                                           ),
                                           maxLines: 1,
                                         ),
@@ -1009,7 +1049,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   foregroundColor: OomuTokens.textPrimary,
                                   elevation: 0,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(OomuTokens.r8),
                                   ),
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 14, vertical: 8),
@@ -1017,7 +1057,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 child: const Text(
                                   '프로필 수정',
                                   style: TextStyle(
-                                    fontSize: 13,
+                                    fontSize: OomuTokens.fs13,
                                     fontWeight: FontWeight.w600,
                                     color: OomuTokens.textPrimary,
                                   ),
@@ -1038,7 +1078,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           horizontal: 18, vertical: 16),
                       decoration: BoxDecoration(
                         color: OomuTokens.surface,
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         border: Border.all(color: OomuTokens.border),
                         boxShadow: [
                           BoxShadow(
@@ -1073,9 +1113,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                           width: 28,
                                           height: 28,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFFF0F1),
+                                            color: OomuTokens.primarySubtle,
                                             borderRadius:
-                                                BorderRadius.circular(8),
+                                                BorderRadius.circular(OomuTokens.r8),
                                           ),
                                           alignment: Alignment.center,
                                           child: const Icon(
@@ -1090,7 +1130,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                             '매너온도',
                                             style: TextStyle(
                                               color: OomuTokens.textPrimary,
-                                              fontSize: 14,
+                                              fontSize: OomuTokens.fs14,
                                               fontWeight: FontWeight.w600,
                                             ),
                                             overflow: TextOverflow.ellipsis,
@@ -1105,8 +1145,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         ? '${displayTemp.toStringAsFixed(1)}°C'
                                         : '정보 없음',
                                     style: const TextStyle(
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: OomuTokens.fs18,
+                                      fontWeight: FontWeight.w700,
                                       color: OomuTokens.coral,
                                       letterSpacing: -0.3,
                                       fontFamily: OomuTokens.fontFamily,
@@ -1117,10 +1157,10 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               ),
                               const SizedBox(height: 12),
                               ClipRRect(
-                                borderRadius: BorderRadius.circular(3),
+                                borderRadius: BorderRadius.circular(OomuTokens.r3),
                                 child: Container(
                                   height: 6,
-                                  color: const Color(0xFFF3F4F6),
+                                  color: OomuTokens.surfaceMuted,
                                   alignment: Alignment.centerLeft,
                                   child: FractionallySizedBox(
                                     widthFactor: progress,
@@ -1139,7 +1179,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                     : '매너온도가 아직 등록되지 않았어요',
                                 style: const TextStyle(
                                   color: OomuTokens.textSecondary,
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                 ),
                               ),
                             ],
@@ -1298,9 +1338,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
       unselectedItemColor: OomuTokens.textMuted,
       showUnselectedLabels: true,
       selectedLabelStyle:
-          const TextStyle(fontWeight: OomuTokens.w700, fontSize: 11),
+          const TextStyle(fontWeight: OomuTokens.w700, fontSize: OomuTokens.fs11),
       unselectedLabelStyle:
-          const TextStyle(fontWeight: OomuTokens.w400, fontSize: 11),
+          const TextStyle(fontWeight: OomuTokens.w400, fontSize: OomuTokens.fs11),
       elevation: 0,
       backgroundColor: OomuTokens.surface,
       onTap: (index) {
@@ -1359,7 +1399,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
         globalData.switchUser(uid);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('🔄 [$label] 계정으로 전환되었습니다.'),
+            content: Text('[$label] 계정으로 전환됐어요.'),
             duration: const Duration(seconds: 1),
             backgroundColor: isSelected ? coralAccent : OomuTokens.textPrimary,
           ),
@@ -1370,9 +1410,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: isSelected ? coralAccent : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(OomuTokens.r20),
           border: Border.all(
-              color: isSelected ? coralAccent : const Color(0xFFD1D1D6)),
+              color: isSelected ? coralAccent : OomuTokens.border),
           boxShadow: isSelected
               ? [
                   BoxShadow(
@@ -1386,7 +1426,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           label,
           style: TextStyle(
             color: isSelected ? Colors.white : OomuTokens.textBody,
-            fontSize: 12,
+            fontSize: OomuTokens.fs12,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
           ),
         ),
@@ -1413,7 +1453,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
               child: Text(
                 title,
                 style: const TextStyle(
-                  fontSize: 15,
+                  fontSize: OomuTokens.fs15,
                   fontWeight: FontWeight.w500,
                   color: OomuTokens.textPrimary,
                 ),
@@ -1423,7 +1463,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
               Text(
                 badge,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: OomuTokens.fs14,
                   color: OomuTokens.textSecondary,
                 ),
               ),
@@ -1480,7 +1520,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => StatefulBuilder(
         builder: (context, setModalState) {
@@ -1496,7 +1536,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: OomuTokens.border,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(OomuTokens.r2),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -1506,7 +1546,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     indicatorColor: OomuTokens.coral,
                     indicatorWeight: 3,
                     labelStyle: TextStyle(
-                      fontSize: 15,
+                      fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.bold,
                       fontFamily: OomuTokens.fontFamily,
                     ),
@@ -1581,7 +1621,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         '아직 작성한 동네 커뮤니티 글이 없습니다.',
                                         style: TextStyle(
                                             color: OomuTokens.textSecondary,
-                                            fontSize: 14),
+                                            fontSize: OomuTokens.fs14),
                                       ),
                                     ),
                                   )
@@ -1627,7 +1667,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                                             ?.toString() ??
                                                         '동네소식',
                                                     style: const TextStyle(
-                                                      fontSize: 11,
+                                                      fontSize: OomuTokens.fs11,
                                                       fontWeight:
                                                           FontWeight.w600,
                                                       color: OomuTokens
@@ -1643,7 +1683,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                                       : (post['time']?.toString() ??
                                                           '최근'),
                                                   style: const TextStyle(
-                                                    fontSize: 12,
+                                                    fontSize: OomuTokens.fs12,
                                                     color: OomuTokens
                                                         .textSecondary,
                                                   ),
@@ -1654,7 +1694,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                             Text(
                                               post['title']?.toString() ?? '',
                                               style: const TextStyle(
-                                                fontSize: 15,
+                                                fontSize: OomuTokens.fs15,
                                                 fontWeight: FontWeight.bold,
                                                 color: OomuTokens.textPrimary,
                                               ),
@@ -1665,7 +1705,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                             Text(
                                               post['content']?.toString() ?? '',
                                               style: const TextStyle(
-                                                fontSize: 13,
+                                                fontSize: OomuTokens.fs13,
                                                 color: OomuTokens.textSecondary,
                                               ),
                                               maxLines: 2,
@@ -1686,7 +1726,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         '아직 작성한 댓글이 없습니다.',
                                         style: TextStyle(
                                             color: OomuTokens.textSecondary,
-                                            fontSize: 14),
+                                            fontSize: OomuTokens.fs14),
                                       ),
                                     ),
                                   )
@@ -1718,7 +1758,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                             Text(
                                               '원글: ${comment['postTitle']}',
                                               style: const TextStyle(
-                                                fontSize: 12,
+                                                fontSize: OomuTokens.fs12,
                                                 fontWeight: FontWeight.bold,
                                                 color: OomuTokens.coral,
                                               ),
@@ -1730,7 +1770,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                               comment['content']?.toString() ??
                                                   '',
                                               style: const TextStyle(
-                                                fontSize: 14,
+                                                fontSize: OomuTokens.fs14,
                                                 fontWeight: FontWeight.w600,
                                                 color: OomuTokens.textPrimary,
                                               ),
@@ -1743,7 +1783,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                                   : (comment['time']?.toString() ??
                                                       '방금 전'),
                                               style: const TextStyle(
-                                                fontSize: 11,
+                                                fontSize: OomuTokens.fs11,
                                                 color: OomuTokens.textSecondary,
                                               ),
                                             ),
@@ -1775,7 +1815,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
       backgroundColor: Colors.white,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => SafeArea(
         child: Container(
@@ -1794,7 +1834,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     height: 4,
                     decoration: BoxDecoration(
                       color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
+                      borderRadius: BorderRadius.circular(OomuTokens.r2),
                     ),
                   ),
                 ),
@@ -1821,11 +1861,11 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           children: [
                             Text('받은 후기 ($count개)',
                                 style: const TextStyle(
-                                    fontSize: 18, fontWeight: FontWeight.bold)),
+                                    fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
                             if (count > 0)
                               const Text('100% 만족',
                                   style: TextStyle(
-                                      fontSize: 14,
+                                      fontSize: OomuTokens.fs14,
                                       fontWeight: FontWeight.bold,
                                       color: OomuTokens.coral)),
                           ],
@@ -1844,7 +1884,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   Text(
                                     '아직 받은 후기가 없어요',
                                     style: TextStyle(
-                                      fontSize: 16,
+                                      fontSize: OomuTokens.fs16,
                                       fontWeight: FontWeight.w600,
                                       color: Colors.grey.shade700,
                                     ),
@@ -1853,7 +1893,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   Text(
                                     '동네 모임에 참여하고 첫 후기를 받아보세요!',
                                     style: TextStyle(
-                                      fontSize: 13,
+                                      fontSize: OomuTokens.fs13,
                                       color: Colors.grey.shade500,
                                     ),
                                   ),
@@ -1888,13 +1928,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 title: Text(
                                   content,
                                   style: const TextStyle(
-                                      fontSize: 14,
+                                      fontSize: OomuTokens.fs14,
                                       fontWeight: FontWeight.w600),
                                 ),
                                 subtitle: Text(
                                   '$meetupTitle · $time',
                                   style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: OomuTokens.fs12,
                                       color: OomuTokens.textSecondary),
                                 ),
                               );

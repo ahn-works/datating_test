@@ -1,4 +1,6 @@
+import 'dart:async';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import '../widgets/phone_verification_field.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +10,7 @@ import 'package:firebase_core/firebase_core.dart';
 
 import '../services/auth_service.dart';
 import '../services/r2_storage_service.dart';
+import '../utils/server_config.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../constants/profile_options.dart';
@@ -39,6 +42,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   // Step 1: 사진 슬롯 (최대 4장, 1번 슬롯 = 대표 정면 사진)
   final List<String> _photoUrls = [];
+  // 이 화면에서 R2에 올렸지만 아직 프로필로 저장 안 된 사진. 건너뛰기·교체·빼기 때 지운다(사진 4차 검수 5번).
+  final Set<String> _uploadedThisScreen = <String>{};
 
   // Step 2: 기본 인적사항 & 본인 인증
   final TextEditingController _nicknameController = TextEditingController();
@@ -251,7 +256,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               const SizedBox(height: 16),
               Text(
                 targetIndex == 0
-                    ? '⭐ 대표 정면 사진 등록'
+                    ? '대표 정면 사진 등록'
                     : '${targetIndex + 1}번째 사진 등록',
                 style: const TextStyle(
                     fontSize: OomuTokens.fs17,
@@ -319,6 +324,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           category: R2UploadCategory.profile,
         );
       } catch (e) {
+        // 사진 형식·크기 문제는 진짜 이유를 그대로 보여 준다(체크리스트 43번)
+        if (e is R2InvalidFileTypeException || e is R2FileSizeExceededException) rethrow;
         debugPrint('[R2 Storage] Fallback to picked file path: $e');
         uploadedUrl = picked.path;
       }
@@ -332,6 +339,15 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             await R2StorageService.toCompressedDataUrl(bytes, picked.name);
       }
 
+      if (finalUrl.startsWith('${ServerConfig.r2UploadBaseUrl}/f/')) {
+        _uploadedThisScreen.add(finalUrl);
+      }
+      if (targetIndex < _photoUrls.length) {
+        final replaced = _photoUrls[targetIndex];
+        if (replaced != finalUrl && _uploadedThisScreen.remove(replaced)) {
+          unawaited(r2Storage.deleteOwnPhoto(replaced));
+        }
+      }
       setState(() {
         if (targetIndex < _photoUrls.length) {
           _photoUrls[targetIndex] = finalUrl;
@@ -345,8 +361,8 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(targetIndex == 0
-                ? '⭐ 대표 사진이 성공적으로 등록되었습니다!'
-                : '${targetIndex + 1}번째 사진이 등록되었습니다!'),
+                ? '대표 사진을 등록했어요.'
+                : '${targetIndex + 1}번째 사진을 등록했어요.'),
             backgroundColor: primaryColor,
             duration: const Duration(seconds: 2),
           ),
@@ -356,13 +372,17 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       setState(() => _isUploadingPhoto = false);
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('사진 선택 오류: $e')));
+            .showSnackBar(SnackBar(content: Text(R2StorageService.userMessage(e))));
       }
     }
   }
 
   void _removePhoto(int index) {
     if (index < _photoUrls.length) {
+      final removed = _photoUrls[index];
+      if (_uploadedThisScreen.remove(removed)) {
+        unawaited(r2Storage.deleteOwnPhoto(removed));
+      }
       setState(() {
         _photoUrls.removeAt(index);
       });
@@ -442,7 +462,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 const Text('활동 동네 선택 (다음 지도 연동)',
                     style: TextStyle(
                         fontSize: OomuTokens.fs18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textTitle)),
                 const SizedBox(height: 8),
                 const Text('자주 모이거나 활동하는 동네를 선택해 주세요',
@@ -596,40 +616,26 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     }
   }
 
-  void _showExitConfirmation() {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text('프로필 등록을 건너뛰시겠어요?',
-            style: TextStyle(
-                fontWeight: FontWeight.bold, fontSize: OomuTokens.fs16)),
-        content: const Text(
-          '프로필을 나중에 등록해도 동네 모임과 피드를 둘러보실 수 있습니다.\n언제든 마이페이지에서 프로필을 완성하실 수 있어요.',
-          style: TextStyle(
-              fontSize: OomuTokens.fs14, color: textBody, height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('계속 작성하기', style: TextStyle(color: textCaption)),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              globalData.setSkipProfileSetup(true);
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),
-                (route) => false,
-              );
-            },
-            child: const Text('홈으로 이동',
-                style: TextStyle(
-                    color: primaryColor, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+  // 프로필 등록 건너뛰기 확인: 기본 대화상자 대신 OOMU 바텀시트(체크리스트 74번)
+  Future<void> _showExitConfirmation() async {
+    final skip = await OomuSheet.confirm(
+      context,
+      title: '프로필 등록을 다음에 할까요?',
+      message: '지금 올린 사진은 저장되지 않아요.\n마이페이지에서 언제든 이어서 할 수 있어요.',
+      confirmLabel: '다음에 하기',
+      cancelLabel: '계속 작성',
+      confirmColor: OomuTokens.primary,
+    );
+    if (!skip || !mounted) return;
+    // 건너뛰면 이 화면에서 올린 사진은 프로필로 저장되지 않으므로 R2에서 지운다
+    for (final url in _uploadedThisScreen) {
+      unawaited(r2Storage.deleteOwnPhoto(url));
+    }
+    _uploadedThisScreen.clear();
+    globalData.setSkipProfileSetup(true);
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),
+      (route) => false,
     );
   }
 
@@ -662,7 +668,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('🎉 프로필 등록이 완료되었습니다! 환영합니다.'),
+            content: Text('프로필을 등록했어요. 환영해요!'),
             backgroundColor: OomuTokens.coral,
             duration: Duration(seconds: 2),
           ),
@@ -812,7 +818,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '프로필 사진을 등록해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -889,7 +895,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                     child: CircularProgressIndicator(
                         strokeWidth: 2, color: primaryColor)),
                 SizedBox(width: 8),
-                Text('사진을 Cloudflare R2 스토리지에 업로드 중...',
+                Text('사진을 올리는 중이에요…',
                     style: TextStyle(
                         fontSize: OomuTokens.fs12,
                         color: primaryColor,
@@ -994,11 +1000,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                           ]
                         : null,
                   ),
-                  child: const Text('⭐ 대표 사진',
+                  child: const Text('대표 사진',
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: OomuTokens.fs11,
-                          fontWeight: FontWeight.w800)),
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
 
@@ -1033,7 +1039,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '기본 정보를 입력해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1062,7 +1068,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           children: [
             Expanded(
               child: _buildGenderCard(
-                label: '👩 여성',
+                label: '여성',
                 gender: '여성',
                 isSelected: _selectedGender == '여성',
               ),
@@ -1070,7 +1076,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             const SizedBox(width: 10),
             Expanded(
               child: _buildGenderCard(
-                label: '👨 남성',
+                label: '남성',
                 gender: '남성',
                 isSelected: _selectedGender == '남성',
               ),
@@ -1107,7 +1113,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '활동 동네를 설정해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1198,7 +1204,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   Text(_selectedDong,
                       style: const TextStyle(
                           fontSize: OomuTokens.fs15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: textTitle)),
                   const SizedBox(height: 2),
                   const Text('내 위치 기반 동네 인증 완료',
@@ -1271,7 +1277,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '취향과 관심사를 선택해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1395,7 +1401,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           style: const TextStyle(
               fontSize: OomuTokens.fs14, color: textTitle, height: 1.5),
           decoration: InputDecoration(
-            hintText: '어떤 동네 친구를 만나고 싶으신가요? 편하게 적어주세요 😊',
+            hintText: '어떤 동네 친구를 만나고 싶으신가요? 편하게 적어주세요',
             hintStyle:
                 const TextStyle(color: textCaption, fontSize: OomuTokens.fs14),
             filled: true,
@@ -1590,7 +1596,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       color: Colors.white, strokeWidth: 2.5))
               : Text(
                   _currentStep == 4
-                      ? (widget.isEditing ? '수정 완료 ✨' : 'OOMU 시작하기 ✨')
+                      ? (widget.isEditing ? '수정 완료' : 'OOMU 시작하기')
                       : '다음으로',
                   style: const TextStyle(
                       fontSize: OomuTokens.fs16, fontWeight: FontWeight.bold),

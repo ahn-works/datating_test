@@ -6,13 +6,13 @@ import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import '../widgets/place_search_map_modal.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
 import '../utils/global_data.dart';
 import 'login_screen.dart';
-import 'oomu_home_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
 class OOMUHostScreen extends StatefulWidget {
@@ -102,6 +102,11 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   @override
   void dispose() {
+    if (!_meetupSaved &&
+        _coverImageUrl.isNotEmpty &&
+        _coverImageUrl != (widget.initialCoverImageUrl ?? '')) {
+      r2Storage.deleteOwnPhoto(_coverImageUrl);
+    }
     _placeDebounce?.cancel();
     _formScrollController.dispose();
     _titleFocusNode.dispose();
@@ -219,6 +224,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   }
 
   String _coverImageUrl = '';
+  // 모임을 저장했는지: 저장 안 하고 나가면 올려 둔 커버 사진을 R2 에서 지운다(체크리스트 48번)
+  bool _meetupSaved = false;
 
   int _parseMaxMembers() {
     final nums = RegExp(r'(\d+)')
@@ -307,7 +314,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
-                        content: Text('사진 파일(JPG, PNG, WEBP 등)만 업로드할 수 있습니다.')),
+                        content: Text('사진 파일만 올릴 수 있어요.')),
                   );
                 }
                 return;
@@ -324,42 +331,44 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                   category: R2UploadCategory.meetupCover,
                 );
               } catch (e) {
-                debugPrint('[R2 Storage] Cover upload fallback: $e');
-                uploadedUrl = file.path;
+                // 규칙(대표 지시): 사진은 Cloudflare(R2)에만 올리고 Firestore에는
+                // 경로(URL)만 저장한다. 업로드 실패 시 로컬 경로·base64로 대체
+                // 저장하지 않고 그대로 실패 처리해 아래 catch가 안내하게 둔다.
+                rethrow;
               }
 
-              final String finalCover;
-              if (uploadedUrl.isNotEmpty && !uploadedUrl.startsWith('blob:')) {
-                finalCover = await R2StorageService.compressDataUrlIfOversized(
-                  uploadedUrl,
-                  maxDimension: 720,
-                  maxChars: 140000,
-                );
-              } else {
-                finalCover = await R2StorageService.toCompressedDataUrl(
-                  bytes,
-                  file.name,
-                  maxDimension: 720,
-                  maxChars: 140000,
-                );
+              // Cloudflare 업로드 성공 URL(http)만 커버로 사용한다.
+              // (Firestore에 사진 원본/base64 Data URL 저장 금지)
+              if (uploadedUrl.isEmpty || !uploadedUrl.startsWith('http')) {
+                throw R2UploadFailedException();
               }
+              final String finalCover = uploadedUrl;
               if (mounted) {
+                // 커버를 다른 사진으로 바꾸면 앞서 올린 사진은 지운다(체크리스트 48번)
+                final previousCover = _coverImageUrl;
                 setState(() => _coverImageUrl = finalCover);
+                if (previousCover.isNotEmpty &&
+                    previousCover != finalCover &&
+                    previousCover != (widget.initialCoverImageUrl ?? '')) {
+                  r2Storage.deleteOwnPhoto(previousCover);
+                }
                 Navigator.pop(ctx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
                     content: Text(source == ImageSource.camera
-                        ? '카메라로 촬영한 모임 커버 사진이 등록되었습니다.'
-                        : '갤러리에서 선택한 모임 커버 사진이 등록되었습니다.'),
+                        ? '카메라로 촬영한 모임 커버 사진이 등록됐어요.'
+                        : '갤러리에서 선택한 모임 커버 사진이 등록됐어요.'),
                     backgroundColor: OomuTokens.primary,
                   ),
                 );
               }
             } catch (e) {
               setSheetState(() => isUploading = false);
+              // 실패 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 7·37번)
+              if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('업로드 실패: $e')),
+                  SnackBar(content: Text(R2StorageService.userMessage(e))),
                 );
               }
             }
@@ -380,7 +389,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                         Text('커버 사진 등록',
                             style: TextStyle(
                                 fontSize: OomuTokens.fs18,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                         const Spacer(),
                         IconButton(
@@ -416,7 +425,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                                   const SizedBox(height: 6),
                                   Text('사진 찍기',
                                       style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: OomuTokens.fs13,
                                           color: textPrimary)),
                                   Text('카메라 촬영',
@@ -453,7 +462,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                                   const SizedBox(height: 6),
                                   Text('사진 불러오기',
                                       style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: OomuTokens.fs13,
                                           color: textPrimary)),
                                   Text('갤러리 / 앨범',
@@ -653,43 +662,41 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       await batch.commit();
+      _meetupSaved = true;
 
       if (mounted) {
-        showDialog(
+        // 개설 성공 안내 — 기본 Dialog·이모지 대신 OOMU 바텀시트(구어체).
+        OomuSheet.show<void>(
           context: context,
-          barrierDismissible: false,
-          builder: (ctx) => Dialog(
-            shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(OomuTokens.r24)),
+          builder: (ctx) => OomuSheet(
+            title: '모임을 열었어요',
             child: Padding(
-              padding: const EdgeInsets.all(32.0),
+              padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
+                  OomuTokens.pagePadding, OomuTokens.s20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.celebration, color: OomuTokens.primary, size: 64),
-                  const SizedBox(height: 24),
-                  Text('모임이 개설되었습니다!',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs20,
-                          fontWeight: FontWeight.bold,
-                          color: textPrimary)),
-                  const SizedBox(height: 12),
-                  Text('새로운 사람들과의 만남을 기대해보세요.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          color: textSecondary, fontSize: OomuTokens.fs14)),
-                  const SizedBox(height: 32),
+                  Text(
+                    '이제 모임 채팅방에서 이웃들과 이야기 나눠보세요.',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs14,
+                      height: 1.5,
+                      color: textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: OomuTokens.s20),
                   SizedBox(
-                    width: double.infinity,
-                    height: 50,
+                    height: 52,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
                           backgroundColor: accentColor,
+                          elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius:
                                   BorderRadius.circular(OomuTokens.r12))),
                       onPressed: () {
-                        Navigator.pop(ctx); // close dialog
+                        Navigator.pop(ctx); // close sheet
                         Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
@@ -748,7 +755,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           title: Text('새로운 모임 열기',
               style: TextStyle(
                   color: textPrimary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18)),
           leading: IconButton(
             icon: Icon(Icons.close, color: textPrimary),
@@ -825,12 +832,12 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         title: Text('새로운 모임 열기',
             style: TextStyle(
                 color: textPrimary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: OomuTokens.fs18)),
         leading: IconButton(
           icon: Icon(Icons.close, color: textPrimary),
-          onPressed: () => Navigator.pushReplacement(context,
-              MaterialPageRoute(builder: (_) => const OOMUHomeScreen())),
+          // X는 홈을 새로 쌓지 않고 이전 화면으로 돌아간다(체크리스트 #51).
+          onPressed: () => Navigator.maybePop(context),
         ),
       ),
       body: SingleChildScrollView(
@@ -893,7 +900,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('어떤 취향의 모임인가요?',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 14),
 
@@ -1020,7 +1027,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('모임의 기본 정보',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 16),
             _buildTextField(
@@ -1057,7 +1064,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('참여 조건 설정',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 16),
             _buildSettingRow('참여 인원', _memberCount, () {
@@ -1283,7 +1290,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             NaverMapService.formatDistanceFromNeighborhood(lat, lng);
       });
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text("'${result.name}' 네이버 지도 위치가 지정되었습니다."),
+        content: Text("'${result.name}' 네이버 지도 위치가 지정됐어요."),
         backgroundColor: OomuTokens.primary,
         duration: const Duration(seconds: 2),
       ));

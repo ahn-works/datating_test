@@ -284,7 +284,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                               borderRadius: BorderRadius.circular(OomuTokens.r8),
                             ),
                             child: Text(
-                              '✓ $name',
+                              '$name',
                               style: const TextStyle(
                                 fontSize: OomuTokens.fs11,
                                 color: OomuTokens.textPrimary,
@@ -304,7 +304,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                     onPressed: () {
                       if (isFull) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('모집 인원이 마감되었습니다!')),
+                          const SnackBar(content: Text('모집 인원이 마감됐어요!')),
                         );
                         return;
                       }
@@ -321,7 +321,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                         SnackBar(
                           content: Text(
                             !isAttending
-                                ? '👍 모임 참석이 확정되었습니다!'
+                                ? '모임 참석이 확정됐어요!'
                                 : '일정 참석을 취소했습니다.',
                           ),
                         ),
@@ -342,7 +342,7 @@ class _InteractiveScheduleCardState extends State<InteractiveScheduleCard> {
                     child: Text(
                       isAttending
                           ? '참석 취소하기'
-                          : (isFull ? '모집 마감' : '👍 저도 참석할게요!'),
+                          : (isFull ? '모집 마감' : '저도 참석할게요!'),
                       style: const TextStyle(
                         fontWeight: OomuTokens.w700,
                         fontSize: OomuTokens.fs12,
@@ -893,7 +893,7 @@ class InteractiveReviewCard extends StatelessWidget {
                     const SizedBox(width: OomuTokens.s8),
                     const Expanded(
                       child: Text(
-                        '✨ 모임 후기가 도착했어요!',
+                        '모임 후기가 도착했어요!',
                         style: TextStyle(
                           fontWeight: OomuTokens.w700,
                           fontSize: OomuTokens.fs14,
@@ -1321,7 +1321,7 @@ class _InteractiveProfileExchangeCardState
                         color: OomuTokens.textPrimary,
                       ),
                       label: const Text(
-                        '교환 완료 · 프로필 보기 🤝',
+                        '교환 완료 · 프로필 보기',
                         style: TextStyle(
                           color: OomuTokens.textPrimary,
                           fontWeight: OomuTokens.w600,
@@ -1353,7 +1353,7 @@ class _InteractiveProfileExchangeCardState
                         }
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('🎉 프로필 교환을 수락했습니다! 상세 프로필이 공개됩니다.'),
+                            content: Text('프로필 교환을 수락했습니다! 상세 프로필이 공개됩니다.'),
                           ),
                         );
                       },
@@ -1365,7 +1365,7 @@ class _InteractiveProfileExchangeCardState
                         ),
                       ),
                       child: const Text(
-                        '수락하기 🤝',
+                        '수락하기',
                         style: TextStyle(
                           color: OomuTokens.surface,
                           fontWeight: OomuTokens.w700,
@@ -1495,7 +1495,7 @@ class _InteractiveSecretAfterMatchCardState
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '💌 ${_selectedMembers.join(", ")}님에게 비공개 호감이 전달되었습니다! (0% 노출 보장)',
+          '${_selectedMembers.join(", ")}님에게 비공개 호감이 전달됐어요! (0% 노출 보장)',
         ),
       ),
     );
@@ -1643,7 +1643,7 @@ class _InteractiveSecretAfterMatchCardState
                     ),
                   ),
                   child: Text(
-                    _isSubmitted ? '비공개 전달 완료 💌' : '선택 완료 (비밀 유지)',
+                    _isSubmitted ? '비공개 전달 완료' : '선택 완료 (비밀 유지)',
                     style: TextStyle(
                       color: _isSubmitted ? OomuTokens.textMuted : OomuTokens.surface,
                       fontWeight: OomuTokens.w700,

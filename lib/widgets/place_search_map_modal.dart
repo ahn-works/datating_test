@@ -205,16 +205,16 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   @override
   Widget build(BuildContext context) {
     final double modalHeight = MediaQuery.of(context).size.height * 0.88;
-    const Color coralAccent = Color(0xFFFF5E36);
-    const Color textPrimary = Color(0xFF1E1E24);
-    const Color textSecondary = Color(0xFF767676);
-    const Color surfaceColor = Color(0xFFF4F4F7);
+    const Color coralAccent = OomuTokens.coral;
+    const Color textPrimary = OomuTokens.textPrimary;
+    const Color textSecondary = OomuTokens.textSecondary;
+    const Color surfaceColor = OomuTokens.surfaceMuted;
 
     return Container(
       height: modalHeight,
       decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28)),
       ),
       child: Column(
         children: [
@@ -231,20 +231,20 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF0EB),
-                        borderRadius: BorderRadius.circular(8),
+                        color: OomuTokens.primarySubtle,
+                        borderRadius: BorderRadius.circular(OomuTokens.r8),
                       ),
-                      child: const Text('📍 장소 선택',
+                      child: const Text('장소 선택',
                           style: TextStyle(
                               color: coralAccent,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13)),
+                              fontWeight: FontWeight.w700,
+                              fontSize: OomuTokens.fs13)),
                     ),
                     const SizedBox(width: 8),
                     const Text('모임 장소 검색 및 설정',
                         style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                            fontSize: OomuTokens.fs17,
+                            fontWeight: FontWeight.w700,
                             color: textPrimary)),
                   ],
                 ),
@@ -283,19 +283,19 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             child: Container(
               decoration: BoxDecoration(
                 color: surfaceColor,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE5E5EB)),
+                borderRadius: BorderRadius.circular(OomuTokens.r16),
+                border: Border.all(color: OomuTokens.border),
               ),
               child: TextField(
                 controller: _searchController,
                 style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: OomuTokens.fs15,
                     fontWeight: FontWeight.w600,
                     color: textPrimary),
                 decoration: InputDecoration(
                   hintText: '카페, 맛집, 역 이름 검색 (예: 스타벅스, 엽떡, 여수 학동)',
                   hintStyle:
-                      const TextStyle(fontSize: 13, color: Color(0xFF9E9EA7)),
+                      const TextStyle(fontSize: OomuTokens.fs13, color: OomuTokens.textTertiary),
                   prefixIcon:
                       const Icon(Icons.search_rounded, color: coralAccent),
                   suffixIcon: _searchController.text.isNotEmpty
@@ -331,12 +331,12 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                   child: ChoiceChip(
                     label: Text(cat),
                     selected: isSelected,
-                    selectedColor: const Color(0xFFFFF0EB),
+                    selectedColor: OomuTokens.primarySubtle,
                     labelStyle: TextStyle(
                       color: isSelected ? coralAccent : textSecondary,
                       fontWeight:
                           isSelected ? FontWeight.bold : FontWeight.w600,
-                      fontSize: 12,
+                      fontSize: OomuTokens.fs12,
                     ),
                     onSelected: (val) {
                       if (val) {
@@ -355,7 +355,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           SizedBox(
             height: 200,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
               child: _selectedResult == null
                   ? const Center(child: Text('네이버에서 장소를 검색해 선택해 주세요.'))
                   : NaverMapView(
@@ -374,7 +374,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
               itemCount: _searchResults.isEmpty ? 1 : _searchResults.length,
               separatorBuilder: (_, __) =>
-                  const Divider(height: 1, color: Color(0xFFF0F0F3)),
+                  const Divider(height: 1, color: OomuTokens.surfaceMuted),
               itemBuilder: (context, index) {
                 if (_searchResults.isEmpty) {
                   final typed = _searchController.text.trim();
@@ -435,8 +435,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                     item.name,
                     style: TextStyle(
                       fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w700,
-                      fontSize: 14,
+                          isSelected ? FontWeight.w700 : FontWeight.w700,
+                      fontSize: OomuTokens.fs14,
                       color: isSelected ? coralAccent : textPrimary,
                     ),
                   ),
@@ -490,8 +490,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                               ? _selectedPlaceName
                               : '선택된 장소 없음',
                           style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontSize: OomuTokens.fs15,
+                              fontWeight: FontWeight.w700,
                               color: textPrimary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -505,7 +505,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       child: Text(
                         _selectedAddress,
                         style:
-                            const TextStyle(fontSize: 12, color: textSecondary),
+                            const TextStyle(fontSize: OomuTokens.fs12, color: textSecondary),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -519,13 +519,13 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                         backgroundColor: coralAccent,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16)),
                         elevation: 0,
                       ),
                       icon: const Icon(Icons.check_rounded, size: 20),
                       label: const Text('이 위치로 장소 설정하기',
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800)),
+                              fontSize: OomuTokens.fs16, fontWeight: FontWeight.w700)),
                       onPressed: _selectedResult == null
                           ? null
                           : () => Navigator.pop(context, _selectedResult),
