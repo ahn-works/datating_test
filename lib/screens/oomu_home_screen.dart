@@ -365,7 +365,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         width: 44,
                         height: 4,
                         decoration: BoxDecoration(
-                            color: const Color(0xFFE5E5EA),
+                            color: OomuTokens.border,
                             borderRadius: BorderRadius.circular(OomuTokens.r2)),
                       ),
                     ),
@@ -382,7 +382,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                              color: const Color(0xFFFFF0EB),
+                              color: OomuTokens.primarySubtle,
                               borderRadius: BorderRadius.circular(OomuTokens.r8)),
                           child: Text('전국 지원',
                               style: TextStyle(
@@ -455,7 +455,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                             vertical: 14, horizontal: 16),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFFFFF4EE), Color(0xFFFFECE5)],
+                            colors: [OomuTokens.primarySubtle, OomuTokens.primarySubtle],
                           ),
                           borderRadius: BorderRadius.circular(OomuTokens.r16),
                           border: Border.all(
@@ -502,7 +502,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         hintStyle:
                             TextStyle(fontSize: OomuTokens.fs13, color: textSecondary),
                         prefixIcon: const Icon(Icons.search,
-                            size: 20, color: Color(0xFF8E8E93)),
+                            size: 20, color: OomuTokens.textMuted),
                         filled: true,
                         fillColor: surfaceColor,
                         contentPadding: const EdgeInsets.symmetric(
@@ -532,7 +532,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     horizontal: 14, vertical: 8),
                                 decoration: BoxDecoration(
                                   color: isSel
-                                      ? const Color(0xFF1E1E24)
+                                      ? OomuTokens.textPrimary
                                       : surfaceColor,
                                   borderRadius: BorderRadius.circular(OomuTokens.r12),
                                 ),
@@ -583,7 +583,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     Icons.location_on,
                                     color: isSelected
                                         ? coralAccent
-                                        : const Color(0xFFC7C7CC),
+                                        : OomuTokens.border,
                                     size: 20,
                                   ),
                                   title: Text(
@@ -1090,7 +1090,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE5E5EA),
+                    color: OomuTokens.border,
                     borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
@@ -1164,7 +1164,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           return ChoiceChip(
                             label: Text(v.title),
                             selected: isSelected,
-                            selectedColor: const Color(0xFFFFECE5),
+                            selectedColor: OomuTokens.primarySubtle,
                             labelStyle: TextStyle(
                               color: isSelected ? coralAccent : textPrimary,
                               fontWeight: FontWeight.w600,
@@ -1192,7 +1192,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           decoration: BoxDecoration(
                             color: surfaceColor,
                             borderRadius: BorderRadius.circular(OomuTokens.r16),
-                            border: Border.all(color: const Color(0xFFEBEBEF)),
+                            border: Border.all(color: OomuTokens.border),
                           ),
                           child: Theme(
                             data: Theme.of(context)

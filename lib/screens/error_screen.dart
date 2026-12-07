@@ -23,7 +23,7 @@ class ErrorScreen extends StatelessWidget {
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Color(0xFF0F172A)),
+          icon: const Icon(Icons.arrow_back_rounded, color: OomuTokens.textPrimary),
           onPressed: () => Navigator.maybePop(context),
         ),
       ),
@@ -36,13 +36,13 @@ class ErrorScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(22),
                 decoration: const BoxDecoration(
-                  color: Color(0xFFFFF1F2),
+                  color: OomuTokens.primarySubtle,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.wifi_off_rounded,
                   size: 46,
-                  color: Color(0xFFE11D48),
+                  color: OomuTokens.error,
                 ),
               ),
               const SizedBox(height: 24),
@@ -52,7 +52,7 @@ class ErrorScreen extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: OomuTokens.fs20,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF0F172A),
+                  color: OomuTokens.textPrimary,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -61,7 +61,7 @@ class ErrorScreen extends StatelessWidget {
                 message ?? '인터넷 연결 상태를 확인한 후 다시 시도해주세요.\n잠시 후 자동으로 복구될 수도 있습니다.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Color(0xFF64748B),
+                  color: OomuTokens.textMuted,
                   fontSize: OomuTokens.fs14,
                   height: 1.5,
                 ),
@@ -76,8 +76,8 @@ class ErrorScreen extends StatelessWidget {
                       Navigator.maybePop(context);
                     },
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF64748B),
-                      side: const BorderSide(color: Color(0xFFCBD5E1)),
+                      foregroundColor: OomuTokens.textMuted,
+                      side: const BorderSide(color: OomuTokens.border),
                       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r14)),
                     ),
@@ -96,7 +96,7 @@ class ErrorScreen extends StatelessWidget {
                     icon: const Icon(Icons.refresh_rounded, size: 18),
                     label: const Text('다시 시도', style: TextStyle(fontWeight: FontWeight.w800)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF6B4A),
+                      backgroundColor: OomuTokens.coral,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r14)),

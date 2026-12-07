@@ -8,10 +8,10 @@ class FilterScreen extends StatefulWidget {
 }
 
 class _FilterScreenState extends State<FilterScreen> {
-  final Color textPrimary = const Color(0xFF111111);
-  final Color textSecondary = const Color(0xFF767676);
-  final Color surfaceColor = const Color(0xFFF5F5F7);
-  final Color accentColor = const Color(0xFF007AFF);
+  final Color textPrimary = OomuTokens.textPrimary;
+  final Color textSecondary = OomuTokens.textSecondary;
+  final Color surfaceColor = OomuTokens.surfaceMuted;
+  final Color accentColor = OomuTokens.info;
 
   RangeValues _age = const RangeValues(20, 35);
   String _gender = '제한 없음';

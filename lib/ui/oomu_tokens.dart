@@ -36,6 +36,14 @@ class OomuTokens {
   static const Color mannerYellowText = Color(0xFFB45309);
   static const Color warningRed = Color(0xFFE53935);
 
+  // ── 의미색(상태) 토큰: 성공·경고·정보. 강조는 코랄, 상태 표시에만 제한적으로 사용 ──
+  static const Color success = verified; // 성공·인증 초록
+  static const Color successBg = Color(0xFFEAF6F0); // 성공 안내 배경
+  static const Color warning = Color(0xFFE8820C); // 경고·주의 주황(앰버)
+  static const Color warningBg = Color(0xFFFDF1E3); // 경고 안내 배경
+  static const Color info = Color(0xFF2F6BE0); // 정보 파랑
+  static const Color infoBg = Color(0xFFEAF0FC); // 정보 안내 배경
+
   // ── 소셜 브랜드 컬러 ──
   static const Color kakaoYellow = Color(0xFFFEE500);
   static const Color kakaoText = Color(0xFF191919);

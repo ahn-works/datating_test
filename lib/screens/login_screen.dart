@@ -410,7 +410,7 @@ class _LoginScreenState extends State<LoginScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDDDDD),
+                  color: OomuTokens.border,
                   borderRadius: BorderRadius.circular(OomuTokens.r2),
                 ),
               ),
@@ -425,7 +425,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: const TextStyle(
                       fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF222222),
+                      color: OomuTokens.textPrimary,
                     ),
                   ),
                   IconButton(
@@ -446,7 +446,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: const TextStyle(
                       fontSize: OomuTokens.fs14,
                       height: 1.6,
-                      color: Color(0xFF444444),
+                      color: OomuTokens.textBody,
                     ),
                   ),
                 ],

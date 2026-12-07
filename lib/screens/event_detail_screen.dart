@@ -194,17 +194,17 @@ class EventDetailScreen extends StatelessWidget {
                                   size: 20),
                               label: const Text('지도에서 길찾기'),
                             )),
-                        const Divider(height: 20, color: Color(0xFFEAECF0)),
+                        const Divider(height: 20, color: OomuTokens.border),
                         Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: const BoxDecoration(
-                                color: Color(0xFFEEF2FF),
+                                color: OomuTokens.infoBg,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(Icons.calendar_month_rounded,
-                                  color: Color(0xFF6B7684), size: 20),
+                                  color: OomuTokens.textMuted, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -227,17 +227,17 @@ class EventDetailScreen extends StatelessWidget {
                             ),
                           ],
                         ),
-                        const Divider(height: 20, color: Color(0xFFEAECF0)),
+                        const Divider(height: 20, color: OomuTokens.border),
                         Row(
                           children: [
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: const BoxDecoration(
-                                color: Color(0xFFF0FDFA),
+                                color: OomuTokens.successBg,
                                 shape: BoxShape.circle,
                               ),
                               child: const Icon(Icons.category_rounded,
-                                  color: Color(0xFF6B7684), size: 20),
+                                  color: OomuTokens.textMuted, size: 20),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -306,9 +306,9 @@ class EventDetailScreen extends StatelessWidget {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
+                      color: OomuTokens.surfaceMuted,
                       borderRadius: BorderRadius.circular(OomuTokens.r16),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
+                      border: Border.all(color: OomuTokens.border),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -338,7 +338,7 @@ class EventDetailScreen extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: OomuTokens.fs13,
                             height: 1.6,
-                            color: Color(0xFF475569),
+                            color: OomuTokens.textSecondary,
                           ),
                         ),
                       ],
@@ -381,7 +381,7 @@ class EventDetailScreen extends StatelessWidget {
                   label: const Text('길찾기'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: textPrimary,
-                    side: const BorderSide(color: Color(0xFFCBD5E1)),
+                    side: const BorderSide(color: OomuTokens.border),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(OomuTokens.r12)),
                     padding: const EdgeInsets.symmetric(horizontal: 14),

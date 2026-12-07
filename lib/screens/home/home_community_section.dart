@@ -215,7 +215,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(OomuTokens.r12),
-                border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+                border: Border.all(color: OomuTokens.border, width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -308,7 +308,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       child: Text(
                         '$dong의 일상과 소식을 나눠보세요',
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
+                          color: OomuTokens.textMuted,
                           fontSize: OomuTokens.fs14,
                           fontWeight: FontWeight.w500,
                           fontFamily: 'Pretendard',
@@ -718,10 +718,10 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 5, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0F1),
+                                  color: OomuTokens.primarySubtle,
                                   borderRadius: BorderRadius.circular(OomuTokens.r4),
                                   border: Border.all(
-                                    color: const Color(0xFFFFD4D8),
+                                    color: OomuTokens.primaryBorder,
                                     width: 0.8,
                                   ),
                                 ),
@@ -754,7 +754,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                       : meta,
                                   style: const TextStyle(
                                     fontSize: OomuTokens.fs12,
-                                    color: Color(0xFF8E8E93),
+                                    color: OomuTokens.textMuted,
                                     fontWeight: FontWeight.w400,
                                     fontFamily: 'Pretendard',
                                   ),

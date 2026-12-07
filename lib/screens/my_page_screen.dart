@@ -1005,7 +1005,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                               ? Icons.verified_user_rounded
                                               : Icons.info_outline_rounded,
                                           color: isVerified
-                                              ? const Color(0xFF10B981)
+                                              ? OomuTokens.verified
                                               : OomuTokens.textSecondary,
                                           size: 13,
                                         ),
@@ -1113,7 +1113,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                           width: 28,
                                           height: 28,
                                           decoration: BoxDecoration(
-                                            color: const Color(0xFFFFF0F1),
+                                            color: OomuTokens.primarySubtle,
                                             borderRadius:
                                                 BorderRadius.circular(OomuTokens.r8),
                                           ),
@@ -1160,7 +1160,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 borderRadius: BorderRadius.circular(OomuTokens.r3),
                                 child: Container(
                                   height: 6,
-                                  color: const Color(0xFFF3F4F6),
+                                  color: OomuTokens.surfaceMuted,
                                   alignment: Alignment.centerLeft,
                                   child: FractionallySizedBox(
                                     widthFactor: progress,
@@ -1412,7 +1412,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
           color: isSelected ? coralAccent : Colors.white,
           borderRadius: BorderRadius.circular(OomuTokens.r20),
           border: Border.all(
-              color: isSelected ? coralAccent : const Color(0xFFD1D1D6)),
+              color: isSelected ? coralAccent : OomuTokens.border),
           boxShadow: isSelected
               ? [
                   BoxShadow(

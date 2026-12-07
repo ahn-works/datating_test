@@ -537,7 +537,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                     appNetImage(cleanAvatar, fit: BoxFit.cover)
                   else
                     Container(
-                      color: const Color(0xFF3F3F46),
+                      color: OomuTokens.textBody,
                       alignment: Alignment.center,
                       child: const Icon(
                         Icons.person_outline_rounded,

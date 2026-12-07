@@ -526,9 +526,9 @@ class ReportHistoryScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: OomuTokens.successBg,
                   borderRadius: BorderRadius.circular(OomuTokens.r14),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: OomuTokens.successBg),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -604,8 +604,8 @@ class ReportHistoryScreen extends StatelessWidget {
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: isResolved
-                                    ? const Color(0xFFE8F5E9)
-                                    : const Color(0xFFFFF3E0),
+                                    ? OomuTokens.successBg
+                                    : OomuTokens.warningBg,
                                 borderRadius:
                                     BorderRadius.circular(OomuTokens.r6),
                               ),
@@ -615,8 +615,8 @@ class ReportHistoryScreen extends StatelessWidget {
                                   fontSize: OomuTokens.fs11,
                                   fontWeight: FontWeight.bold,
                                   color: isResolved
-                                      ? const Color(0xFF2E7D32)
-                                      : const Color(0xFFE65100),
+                                      ? OomuTokens.verified
+                                      : OomuTokens.warning,
                                 ),
                               ),
                             ),

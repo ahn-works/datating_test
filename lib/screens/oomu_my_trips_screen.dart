@@ -18,11 +18,11 @@ class OOMUMyTripsScreen extends StatefulWidget {
 
 class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
     with SingleTickerProviderStateMixin {
-  final Color textPrimary = const Color(0xFF111111);
-  final Color textSecondary = const Color(0xFF767676);
-  final Color surfaceColor = const Color(0xFFF5F5F7);
-  final Color accentColor = const Color(0xFFF19E39);
-  final Color destructiveColor = const Color(0xFFFF3B30);
+  final Color textPrimary = OomuTokens.textPrimary;
+  final Color textSecondary = OomuTokens.textSecondary;
+  final Color surfaceColor = OomuTokens.surfaceMuted;
+  final Color accentColor = OomuTokens.warning;
+  final Color destructiveColor = OomuTokens.error;
 
   late TabController _tabController;
 
@@ -226,7 +226,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(OomuTokens.r24),
-                    border: Border.all(color: const Color(0xFFEBEBEF)),
+                    border: Border.all(color: OomuTokens.border),
                     boxShadow: [
                       BoxShadow(
                           color: Colors.black.withValues(alpha: 0.02),
@@ -306,7 +306,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                   decoration: BoxDecoration(
                                       color: isHosting
                                           ? surfaceColor
-                                          : const Color(0xFFE5F0FF),
+                                          : OomuTokens.infoBg,
                                       borderRadius: BorderRadius.circular(OomuTokens.r8)),
                                   child: Text(
                                       (meetup['status'] ?? '참여 확정').toString(),
@@ -371,7 +371,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       currentIndex: 0,
       type: BottomNavigationBarType.fixed,
       selectedItemColor: coralAccent,
-      unselectedItemColor: const Color(0xFF767676),
+      unselectedItemColor: OomuTokens.textSecondary,
       showUnselectedLabels: true,
       selectedLabelStyle:
           const TextStyle(fontWeight: FontWeight.w800, fontSize: OomuTokens.fs11),

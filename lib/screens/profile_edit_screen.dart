@@ -408,7 +408,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
+                        color: OomuTokens.border,
                         borderRadius: BorderRadius.circular(OomuTokens.r2)),
                   ),
                 ),
@@ -487,7 +487,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     style: TextStyle(
                         fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF767676))),
+                        color: OomuTokens.textSecondary)),
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 60,
@@ -526,7 +526,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             border: Border.all(
                               color: isSelected
                                   ? OomuTokens.coral
-                                  : const Color(0xFFE5E5EA),
+                                  : OomuTokens.border,
                               width: isSelected ? 3 : 1.5,
                             ),
                             image: DecorationImage(
@@ -854,10 +854,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             width: 104,
                             height: 104,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F4F6),
+                              color: OomuTokens.surfaceMuted,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: const Color(0xFFE5E5EA), width: 2),
+                                  color: OomuTokens.border, width: 2),
                               image: _avatarUrl.trim().isNotEmpty
                                   ? DecorationImage(
                                       image: appImg(_avatarUrl),
@@ -885,7 +885,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     ? const Center(
                                         child: Icon(
                                             Icons.person_outline_rounded,
-                                            color: Color(0xFF9CA3AF),
+                                            color: OomuTokens.textMuted,
                                             size: 46),
                                       )
                                     : null),

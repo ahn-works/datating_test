@@ -103,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     width: 52,
                                     height: 52,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF3F4F6),
+                                      color: OomuTokens.surfaceMuted,
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                           color: OomuTokens.primary
@@ -119,7 +119,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                     child: displayAvatar.isEmpty
                                         ? const Icon(
                                             Icons.person_outline_rounded,
-                                            color: Color(0xFF9CA3AF),
+                                            color: OomuTokens.textMuted,
                                             size: 26,
                                           )
                                         : null,

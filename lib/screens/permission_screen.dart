@@ -24,7 +24,7 @@ class PermissionScreen extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 20), 
               child: Row(
                 children: [
-                  Container(padding: const EdgeInsets.all(12), decoration: const BoxDecoration(color: Color(0xFFFFF5F5), shape: BoxShape.circle), child: Icon(p[0] as IconData, color: const Color(0xFFFF3B30))), 
+                  Container(padding: const EdgeInsets.all(12), decoration: const BoxDecoration(color: OomuTokens.primarySubtle, shape: BoxShape.circle), child: Icon(p[0] as IconData, color: OomuTokens.error)), 
                   const SizedBox(width: 16), 
                   Expanded(
                     child: Column(
@@ -34,7 +34,7 @@ class PermissionScreen extends StatelessWidget {
                           children: [
                             Text(p[1] as String, style: const TextStyle(fontWeight: FontWeight.bold)), 
                             const SizedBox(width: 8), 
-                            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFF3B30), borderRadius: BorderRadius.circular(OomuTokens.r4)), child: Text(p[3] as String, style: const TextStyle(color: Colors.white, fontSize: OomuTokens.fs11)))
+                            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: OomuTokens.error, borderRadius: BorderRadius.circular(OomuTokens.r4)), child: Text(p[3] as String, style: const TextStyle(color: Colors.white, fontSize: OomuTokens.fs11)))
                           ]
                         ), 
                         const SizedBox(height: 4),
