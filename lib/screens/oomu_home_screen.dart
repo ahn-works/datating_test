@@ -209,6 +209,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   int _selectedCategoryIndex = 0;
   String _selectedSubCategory = '전체';
   StreamSubscription<QuerySnapshot>? _meetupSubscription;
+  // 실시간 로딩이 응답도 오류도 없이 멈추면 스켈레톤이 무한이므로 타임아웃으로 끊는다(체크리스트 #91).
+  Timer? _meetupsTimeout;
   List<Map<String, dynamic>> _loadedMeetups = [];
   bool _isMeetupsLoading = true;
   Object? _meetupsError;
@@ -657,6 +659,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   @override
   void dispose() {
     _meetupSubscription?.cancel();
+    _meetupsTimeout?.cancel();
     globalData.userLocation.removeListener(_onGlobalLocationChanged);
     globalData.currentUserId.removeListener(_onActiveUserChanged);
     super.dispose();
@@ -664,6 +667,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _subscribeMeetups() {
     _meetupSubscription?.cancel();
+    _meetupsTimeout?.cancel();
     if (Firebase.apps.isEmpty) {
       if (mounted) {
         setState(() {
@@ -684,6 +688,18 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         _meetupsError = null;
       });
     }
+    // 12초 안에 데이터·오류가 하나도 안 오면 에러 상태('다시 시도하기')로 전환(체크리스트 #91).
+    if (_loadedMeetups.isEmpty) {
+      _meetupsTimeout = Timer(const Duration(seconds: 12), () {
+        if (!mounted) return;
+        if (_isMeetupsLoading && _loadedMeetups.isEmpty) {
+          setState(() {
+            _isMeetupsLoading = false;
+            _meetupsError = TimeoutException('모임 목록을 불러오지 못했어요.');
+          });
+        }
+      });
+    }
     try {
       _meetupSubscription = FirebaseFirestore.instance
           .collection('meetups')
@@ -695,6 +711,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           .listen(
         (snapshot) {
           if (!mounted) return;
+          _meetupsTimeout?.cancel();
           final List<Map<String, dynamic>> items = [];
           for (final doc in snapshot.docs) {
             final data = Map<String, dynamic>.from(doc.data())..['id'] = doc.id;
@@ -721,6 +738,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         },
         onError: (err) {
           if (!mounted) return;
+          _meetupsTimeout?.cancel();
           setState(() {
             _isMeetupsLoading = false;
             _meetupsError = err;
@@ -728,6 +746,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         },
       );
     } catch (e) {
+      _meetupsTimeout?.cancel();
       if (mounted) {
         setState(() {
           _isMeetupsLoading = false;
