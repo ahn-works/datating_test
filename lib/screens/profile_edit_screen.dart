@@ -366,7 +366,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             content: Text(source == ImageSource.camera
                 ? '프로필 사진을 바꿨어요.'
                 : '프로필 사진을 바꿨어요.'),
-            backgroundColor: const Color(0xFFF25767),
+            backgroundColor: OomuTokens.coral,
           ),
         );
       }
@@ -394,7 +394,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24))),
       builder: (ctx) {
         return SafeArea(
           child: Padding(
@@ -408,14 +408,14 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
-                        borderRadius: BorderRadius.circular(2)),
+                        color: OomuTokens.border,
+                        borderRadius: BorderRadius.circular(OomuTokens.r2)),
                   ),
                 ),
                 const SizedBox(height: 16),
                 const Text('프로필 사진 변경',
                     style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        TextStyle(fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 16),
                 Row(
                   children: [
@@ -425,25 +425,25 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           Navigator.pop(ctx);
                           _pickAndUploadPhoto(ImageSource.camera);
                         },
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
                             color: OomuTokens.primarySubtle,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
-                                color: const Color(0xFFF25767)
+                                color: OomuTokens.coral
                                     .withValues(alpha: 0.3)),
                           ),
                           child: const Column(
                             children: [
                               Icon(Icons.photo_camera_rounded,
-                                  color: Color(0xFFF25767), size: 28),
+                                  color: OomuTokens.coral, size: 28),
                               SizedBox(height: 8),
                               Text('사진 찍기',
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
+                                      fontSize: OomuTokens.fs14)),
                             ],
                           ),
                         ),
@@ -456,25 +456,25 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                           Navigator.pop(ctx);
                           _pickAndUploadPhoto(ImageSource.gallery);
                         },
-                        borderRadius: BorderRadius.circular(16),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
                           decoration: BoxDecoration(
                             color: OomuTokens.primarySubtle,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
-                                color: const Color(0xFFF25767)
+                                color: OomuTokens.coral
                                     .withValues(alpha: 0.3)),
                           ),
                           child: const Column(
                             children: [
                               Icon(Icons.photo_library_rounded,
-                                  color: Color(0xFFF25767), size: 28),
+                                  color: OomuTokens.coral, size: 28),
                               SizedBox(height: 8),
                               Text('앨범에서 선택',
                                   style: TextStyle(
                                       fontWeight: FontWeight.bold,
-                                      fontSize: 14)),
+                                      fontSize: OomuTokens.fs14)),
                             ],
                           ),
                         ),
@@ -485,9 +485,9 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                 const SizedBox(height: 20),
                 const Text('기본 캐릭터 아바타',
                     style: TextStyle(
-                        fontSize: 13,
+                        fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.bold,
-                        color: Color(0xFF767676))),
+                        color: OomuTokens.textSecondary)),
                 const SizedBox(height: 10),
                 SizedBox(
                   height: 60,
@@ -525,8 +525,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFFF25767)
-                                  : const Color(0xFFE5E5EA),
+                                  ? OomuTokens.coral
+                                  : OomuTokens.border,
                               width: isSelected ? 3 : 1.5,
                             ),
                             image: DecorationImage(
@@ -629,7 +629,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      '👩 여성',
+                      '여성',
                       style: TextStyle(
                         color: _gender == '여성'
                             ? Colors.white
@@ -663,7 +663,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   ),
                   child: Center(
                     child: Text(
-                      '👨 남성',
+                      '남성',
                       style: TextStyle(
                         color: _gender == '남성'
                             ? Colors.white
@@ -816,7 +816,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         iconTheme: IconThemeData(color: textPrimary),
         title: Text('내 프로필 수정',
             style: TextStyle(
-                color: textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+                color: textPrimary, fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
         actions: [
           TextButton.icon(
             onPressed: () => _openPreview(context),
@@ -827,7 +827,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
               style: TextStyle(
                 color: OomuTokens.coral,
                 fontWeight: FontWeight.bold,
-                fontSize: 14,
+                fontSize: OomuTokens.fs14,
               ),
             ),
           ),
@@ -854,10 +854,10 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             width: 104,
                             height: 104,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF3F4F6),
+                              color: OomuTokens.surfaceMuted,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: const Color(0xFFE5E5EA), width: 2),
+                                  color: OomuTokens.border, width: 1),
                               image: _avatarUrl.trim().isNotEmpty
                                   ? DecorationImage(
                                       image: appImg(_avatarUrl),
@@ -885,7 +885,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     ? const Center(
                                         child: Icon(
                                             Icons.person_outline_rounded,
-                                            color: Color(0xFF9CA3AF),
+                                            color: OomuTokens.textMuted,
                                             size: 46),
                                       )
                                     : null),
@@ -914,15 +914,15 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(colors: [
-                                    Color(0xFFF25767),
-                                    Color(0xFFF25767)
+                                    OomuTokens.coral,
+                                    OomuTokens.coral
                                   ]),
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r10),
                                 ),
-                                child: const Text('👑 Admin',
+                                child: const Text('Admin',
                                     style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 10,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.bold)),
                               ),
                             ),
@@ -934,7 +934,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   Center(
                     child: Text('사진을 탭하여 변경',
                         style: TextStyle(
-                            fontSize: 12,
+                            fontSize: OomuTokens.fs12,
                             color: textSecondary,
                             fontWeight: FontWeight.w600)),
                   ),
@@ -995,7 +995,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       '나의 이야기 (한줄 소개)', '동네 이웃들에게 전하고 싶은 따뜻한 인사를 남겨주세요.'),
                   _buildTextField('한줄 소개', _bioController,
                       maxLines: 3,
-                      hint: '예: 동네 친구들과 소소하고 따뜻하게 이야기 나누는 것을 좋아합니다 😊'),
+                      hint: '예: 동네 친구들과 소소하고 따뜻하게 이야기 나누는 것을 좋아합니다'),
                   const Divider(height: 36),
 
                   // 4. 관심사 / 취향 (Interests & Hobbies)

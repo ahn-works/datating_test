@@ -7,6 +7,7 @@ import 'dart:html' as html;
 // ignore: avoid_web_libraries_in_flutter
 import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
 
 Widget buildNaverMapWidget({
@@ -162,7 +163,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
     }
 
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(OomuTokens.r16),
       child: SizedBox(
         width: widget.width,
         height: widget.height,

@@ -210,7 +210,8 @@ class OomuSheet extends StatelessWidget {
               ),
               const Divider(color: OomuTokens.border, height: 1, thickness: 1),
             ],
-            child,
+            // ListTile·InkWell 등이 잉크/배경을 그릴 Material 조상을 보장(배경은 투명)
+            Material(type: MaterialType.transparency, child: child),
           ],
         ),
       ),

@@ -167,10 +167,12 @@ class ChatModals {
                   ],
                 ),
                 const SizedBox(height: OomuTokens.s20),
-                const Center(
+                Center(
+                  // 글자 크게에서 '실시간/으로'처럼 어절 중간이 끊기지 않게(체크리스트 #73)
                   child: Text(
-                    '선택한 도구 카드가 대화방 멤버들에게 실시간으로 공유돼요.',
-                    style: TextStyle(
+                    BalancedText.display('선택한 도구 카드가 대화방 멤버들에게 실시간으로 공유돼요.'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                         color: OomuTokens.textMuted, fontSize: OomuTokens.fs12),
                   ),
                 ),
@@ -412,7 +414,7 @@ class ChatModals {
                         const SizedBox(height: 4),
                         const Text(
                           '날짜와 장소를 선택해 단톡방 이웃들에게 투표를 제안해보세요.',
-                          style: TextStyle(fontSize: 12, color: OomuTokens.textSecondary),
+                          style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textSecondary),
                         ),
                         const SizedBox(height: 18),
 
@@ -420,7 +422,7 @@ class ChatModals {
                         const Text(
                           '모임 날짜',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -446,12 +448,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r20),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -463,12 +465,12 @@ class ChatModals {
                               label: const Text('달력에서 선택'),
                               backgroundColor: OomuTokens.surfaceMuted,
                               labelStyle: const TextStyle(
-                                fontSize: 12,
+                                fontSize: OomuTokens.fs12,
                                 fontWeight: FontWeight.w600,
                                 color: OomuTokens.coral,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(OomuTokens.r20),
                                 side: const BorderSide(color: OomuTokens.coral),
                               ),
                               onPressed: () async {
@@ -502,7 +504,7 @@ class ChatModals {
                         const Text(
                           '모임 시간',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -527,12 +529,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(20),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r20),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -544,12 +546,12 @@ class ChatModals {
                               label: const Text('직접 입력'),
                               backgroundColor: OomuTokens.surfaceMuted,
                               labelStyle: const TextStyle(
-                                fontSize: 12,
+                                fontSize: OomuTokens.fs12,
                                 fontWeight: FontWeight.w600,
                                 color: OomuTokens.coral,
                               ),
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(OomuTokens.r20),
                                 side: const BorderSide(color: OomuTokens.coral),
                               ),
                               onPressed: () async {
@@ -581,7 +583,7 @@ class ChatModals {
                         const Text(
                           '모임 장소',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -594,7 +596,7 @@ class ChatModals {
                               color: OomuTokens.textPrimary),
                           decoration: InputDecoration(
                             hintText: '장소 이름 입력 또는 오른쪽 검색 버튼 탭',
-                            hintStyle: const TextStyle(fontSize: 13, color: OomuTokens.textMuted),
+                            hintStyle: const TextStyle(fontSize: OomuTokens.fs13, color: OomuTokens.textMuted),
                             prefixIcon: const Icon(Icons.place_rounded, color: OomuTokens.coral, size: 20),
                             suffixIcon: Padding(
                               padding: const EdgeInsets.only(right: 6),
@@ -603,14 +605,14 @@ class ChatModals {
                                   backgroundColor: OomuTokens.coral.withValues(alpha: 0.1),
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(8),
+                                    borderRadius: BorderRadius.circular(OomuTokens.r8),
                                   ),
                                 ),
                                 icon: const Icon(Icons.search, size: 16, color: OomuTokens.coral),
                                 label: const Text(
                                   '장소 검색',
                                   style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.w700,
                                     color: OomuTokens.coral,
                                   ),
@@ -653,7 +655,7 @@ class ChatModals {
                         const Text(
                           '희망 참여 인원',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -674,12 +676,12 @@ class ChatModals {
                                 selectedColor: OomuTokens.coral,
                                 backgroundColor: OomuTokens.surfaceMuted,
                                 labelStyle: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                                   color: isSelected ? Colors.white : OomuTokens.textPrimary,
                                 ),
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
+                                  borderRadius: BorderRadius.circular(OomuTokens.r16),
                                   side: BorderSide(
                                     color: isSelected ? OomuTokens.coral : OomuTokens.border,
                                   ),
@@ -706,7 +708,7 @@ class ChatModals {
                             Navigator.pop(ctx);
                             onCreated({
                               'type': 'schedule',
-                              'title': '새로운 일정이 제안되었습니다!',
+                              'title': '새로운 일정이 제안됐어요!',
                               'date':
                                   '${selectedDate!.month}월 ${selectedDate!.day}일',
                               'timeStr': selectedTime!.format(ctx),
@@ -841,7 +843,7 @@ class ChatModals {
                     Navigator.pop(ctx);
                     onCreated({
                       'type': 'poll',
-                      'title': '📊 ${titleCtrl.text}',
+                      'title': '${titleCtrl.text}',
                       'opt1': opt1Ctrl.text,
                       'opt2': opt2Ctrl.text,
                     });
@@ -1070,12 +1072,12 @@ class ChatModals {
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
                             color: OomuTokens.surfaceMuted,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r12),
                           ),
                           child: Text(
                             userLoc.split(' ').take(2).join(' '),
                             style: const TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               fontWeight: FontWeight.w600,
                               color: OomuTokens.coral,
                             ),
@@ -1100,7 +1102,7 @@ class ChatModals {
                       decoration: InputDecoration(
                         hintText: '장소 이름, 동네, 분위기 검색 (예: 성산, 선소, 카페)',
                         hintStyle: const TextStyle(
-                            fontSize: 13,
+                            fontSize: OomuTokens.fs13,
                             color: OomuTokens.textMuted),
                         prefixIcon: const Icon(Icons.search,
                             color: OomuTokens.textSecondary, size: 20),
@@ -1241,7 +1243,7 @@ class ChatModals {
                                           Text(
                                             '${place['category']} • ${place['address']}',
                                             style: const TextStyle(
-                                                fontSize: 12,
+                                                fontSize: OomuTokens.fs12,
                                                 color: OomuTokens.textSecondary),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis),
@@ -1250,7 +1252,7 @@ class ChatModals {
                                             Text(
                                               place['desc']!,
                                               style: const TextStyle(
-                                                  fontSize: 11,
+                                                  fontSize: OomuTokens.fs11,
                                                   color: OomuTokens.textMuted),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis),
@@ -1273,7 +1275,7 @@ class ChatModals {
                                           Navigator.pop(ctx);
                                           onCreated({
                                             'type': 'hotspot',
-                                            'title': '☕ 우리 동네 핫플 추천!',
+                                            'title': '우리 동네 핫플 추천!',
                                             'name': place['name'],
                                             'category': place['category'],
                                             'address': place['address'],
@@ -1411,7 +1413,7 @@ class ChatModals {
                         Navigator.pop(ctx);
                         onCreated({
                           'type': 'review',
-                          'title': '⭐️ 모임 참석 후기 도착!',
+                          'title': '모임 참석 후기 도착!',
                           'stars': selectedStars,
                           'review': textCtrl.text.trim(),
                         });
@@ -1466,11 +1468,11 @@ class ChatModals {
               const SizedBox(height: OomuTokens.s12),
               Row(
                 children: [
-                  const Icon(Icons.auto_awesome_rounded,
+                  const Icon(Icons.gif_box_rounded,
                       size: 20, color: OomuTokens.coral),
                   const SizedBox(width: OomuTokens.s8),
                   const Text(
-                    '🔥 실시간 인기 움짤 스티커',
+                    '실시간 인기 움짤 스티커',
                     style: TextStyle(
                       fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.w700,
@@ -1498,7 +1500,7 @@ class ChatModals {
               ),
               const SizedBox(height: OomuTokens.s4),
               const Text(
-                '탭하면 채팅방에 바로 전송돼요 · Cloudflare R2 무제한 CDN',
+                '탭하면 채팅방에 바로 전송돼요',
                 style: TextStyle(
                     fontSize: OomuTokens.fs12, color: OomuTokens.textSecondary),
               ),
@@ -1771,39 +1773,12 @@ class ChatModals {
                         color: OomuTokens.textMuted)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  final leave = await showDialog<bool>(
-                    context: context,
-                    builder: (dialog) => AlertDialog(
-                      backgroundColor: OomuTokens.surface,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(OomuTokens.r16)),
-                      title: const Text('대화방에서 나갈까요?',
-                          style: TextStyle(
-                              fontSize: OomuTokens.fs16,
-                              fontWeight: FontWeight.w700,
-                              color: OomuTokens.textPrimary)),
-                      content: const Text('다시 참여하려면 모임장의 대화방 연결이 필요해요.',
-                          style: TextStyle(
-                              fontSize: OomuTokens.fs14,
-                              color: OomuTokens.textSecondary)),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialog, false),
-                          child: const Text('취소',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs14,
-                                  color: OomuTokens.textSecondary)),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialog, true),
-                          child: const Text('나가기',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs14,
-                                  fontWeight: FontWeight.w700,
-                                  color: OomuTokens.coral)),
-                        ),
-                      ],
-                    ),
+                  final leave = await OomuSheet.confirm(
+                    context,
+                    title: '대화방에서 나갈까요?',
+                    message: '다시 참여하려면 모임장의 대화방 연결이 필요해요.',
+                    confirmLabel: '나가기',
+                    confirmColor: OomuTokens.coral,
                   );
                   if (leave == true) {
                     await onLeave();
@@ -1892,7 +1867,7 @@ class ChatModals {
                       final confirm = await OomuSheet.confirm(
                           context,
                           title: '메시지를 삭제할까요?',
-                          message: '삭제한 메시지는 대화방 참여자 모두에게 더 이상 보이지 않아요.',
+                          message: '삭제하면 내 대화방에서만 사라져요. 상대방에게는 계속 보여요.',
                         );
                       if (confirm == true) {
                         await onDelete();

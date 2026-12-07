@@ -163,7 +163,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('📍 \'${first.name}\' 네이버 지도로 이동했습니다.'),
+              content: Text('\'${first.name}\' 네이버 지도로 이동했습니다.'),
               backgroundColor: coralAccent,
               duration: const Duration(seconds: 2),
             ),
@@ -210,7 +210,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('🎯 $targetName (동네 위치 정밀 동기화 완료)'),
+            content: Text('$targetName (동네 위치 정밀 동기화 완료)'),
             backgroundColor: OomuTokens.verified,
             duration: const Duration(seconds: 2),
           ),
@@ -385,7 +385,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
           '동네 지도 탐색 (네이버 지도)',
           style: TextStyle(
             color: textPrimary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             fontSize: OomuTokens.fs17,
           ),
         ),
@@ -562,7 +562,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                           ? Colors.white
                                           : textPrimary,
                                       fontWeight: isSelected
-                                          ? FontWeight.w800
+                                          ? FontWeight.w700
                                           : FontWeight.w600,
                                       fontSize: OomuTokens.fs12,
                                     ),
@@ -691,7 +691,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                     child: Text('+',
                                         style: TextStyle(
                                             fontSize: OomuTokens.fs15,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w700,
                                             color: textPrimary)),
                                   ),
                                 ),
@@ -712,7 +712,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                     child: Text('−',
                                         style: TextStyle(
                                             fontSize: OomuTokens.fs15,
-                                            fontWeight: FontWeight.w900,
+                                            fontWeight: FontWeight.w700,
                                             color: textPrimary)),
                                   ),
                                 ),
@@ -764,11 +764,11 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                     BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: const Text(
-                                '📍 선택된 모임',
+                                '선택된 모임',
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: OomuTokens.fs11,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
                             ),
@@ -812,7 +812,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                       style: const TextStyle(
                                         color: OomuTokens.textPrimary,
                                         fontSize: OomuTokens.fs12,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     SizedBox(width: 2),
@@ -857,7 +857,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                     '현재 반경 모임 (${filtered.length}개)',
                                     style: const TextStyle(
                                       fontSize: OomuTokens.fs16,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: OomuTokens.textPrimary,
                                     ),
                                   ),
@@ -1027,11 +1027,11 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                   BorderRadius.circular(OomuTokens.r6),
                             ),
                             child: const Text(
-                              '⚡번개',
+                              '번개',
                               style: const TextStyle(
                                   color: OomuTokens.surface,
                                   fontSize: OomuTokens.fs11,
-                                  fontWeight: FontWeight.w900),
+                                  fontWeight: FontWeight.w700),
                             ),
                           ),
                         ),
@@ -1080,7 +1080,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                   '지도 선택됨',
                                   style: const TextStyle(
                                       fontSize: OomuTokens.fs11,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: OomuTokens.primary),
                                 ),
                               ),
@@ -1096,7 +1096,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: OomuTokens.fs15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                             height: 1.32,
                             letterSpacing: -0.3,
@@ -1136,10 +1136,10 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                         color: OomuTokens.mannerYellowBorder),
                                   ),
                                   child: Text(
-                                    '${m['manner'] ?? 41.2}°C 🔥',
+                                    '${m['manner'] ?? 41.2}°C',
                                     style: const TextStyle(
                                         fontSize: OomuTokens.fs11,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         color: OomuTokens.mannerYellowText),
                                   ),
                                 ),
@@ -1200,7 +1200,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                               m['distance'].toString(),
                               style: const TextStyle(
                                   fontSize: OomuTokens.fs11,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: OomuTokens.primary),
                             ),
                           ),
@@ -1235,8 +1235,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                               alignment: Alignment.center,
                               child: Text(
                                 isSelectedOnMap
-                                    ? '📍 지도에 표시 중'
-                                    : '📍 지도에서 위치 보기',
+                                    ? '지도에 표시 중'
+                                    : '지도에서 위치 보기',
                                 style: TextStyle(
                                   fontSize: OomuTokens.fs12,
                                   fontWeight: FontWeight.w700,
@@ -1310,7 +1310,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                         '탐색 반경 및 필터 설정',
                         style: const TextStyle(
                             fontSize: OomuTokens.fs18,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary),
                       ),
                       Row(

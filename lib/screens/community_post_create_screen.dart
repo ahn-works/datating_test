@@ -213,11 +213,11 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
       'authorId': uid,
       'title': title,
       'content': content,
-      'category': _selectedCategory == '🎭 공연·핫플'
+      'category': _selectedCategory == '공연·핫플'
           ? '공연/전시'
-          : _selectedCategory == '🍰 맛집·카페'
+          : _selectedCategory == '맛집·카페'
               ? '맛집/카페'
-              : _selectedCategory == '❓ 동네질문'
+              : _selectedCategory == '동네질문'
                   ? '질문/추천'
                   : '동네 토크',
       'tag': _selectedTag,
@@ -284,9 +284,10 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             ),
           ),
         ),
-        title: const Text(
-          '동네 커뮤니티 글쓰기',
-          style: TextStyle(
+        title: Text(
+          // 수정 모드면 '글 수정'(체크리스트 #65)
+          widget.initialPost != null ? '글 수정' : '동네 커뮤니티 글쓰기',
+          style: const TextStyle(
             color: OomuTokens.textPrimary,
             fontSize: OomuTokens.fs16,
             fontWeight: OomuTokens.w700,
@@ -309,7 +310,9 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             ),
           ),
           child: OomuButton(
-            label: _submitting ? '저장 중' : '등록',
+            label: _submitting
+                ? '저장 중'
+                : (widget.initialPost != null ? '저장' : '등록'),
             isLoading: _submitting,
             onPressed: canSubmit
                 ? () {
@@ -686,7 +689,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: OomuTokens.fs13,
               fontWeight: isSelected ? OomuTokens.w700 : OomuTokens.w600,
               color: isSelected ? Colors.white : OomuTokens.textPrimary,
               letterSpacing: -0.3,

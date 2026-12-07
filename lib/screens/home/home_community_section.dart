@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../ui/oomu_avatar.dart';
+import '../../widgets/live_profile.dart';
 import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_skeleton.dart';
@@ -214,8 +215,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
               ),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
+                borderRadius: BorderRadius.circular(OomuTokens.r12),
+                border: Border.all(color: OomuTokens.border, width: 1),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.02),
@@ -227,50 +228,20 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
               child: InkWell(
                 onTap: () async {
                   if (globalData.activeUserId == 'guest') {
-                    showDialog(
-                      context: context,
-                      builder: (dCtx) => AlertDialog(
-                        shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(OomuTokens.r16)),
-                        title: const Text('로그인이 필요한 서비스입니다',
-                            style: TextStyle(
-                                fontSize: OomuTokens.fs16,
-                                fontWeight: FontWeight.bold)),
-                        content: const Text(
-                          '동네 이웃들과 자유롭게 이야기를 나누고 글을 작성하려면 먼저 로그인해 주세요.',
-                          style: TextStyle(fontSize: OomuTokens.fs13),
-                        ),
-                        actions: [
-                          TextButton(
-                            onPressed: () => Navigator.pop(dCtx),
-                            child: const Text('둘러보기',
-                                style:
-                                    TextStyle(color: OomuTokens.textSecondary)),
-                          ),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: OomuTokens.coral,
-                              shape: RoundedRectangleBorder(
-                                  borderRadius:
-                                      BorderRadius.circular(OomuTokens.r8)),
-                            ),
-                            onPressed: () {
-                              Navigator.pop(dCtx);
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                    builder: (_) => const LoginScreen()),
-                              );
-                            },
-                            child: const Text('로그인하기',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold)),
-                          ),
-                        ],
-                      ),
+                    final go = await OomuSheet.confirm(
+                      context,
+                      title: '로그인이 필요한 서비스예요',
+                      message: '동네 이웃들과 자유롭게 이야기를 나누고 글을 작성하려면 먼저 로그인해 주세요.',
+                      confirmLabel: '로그인하기',
+                      cancelLabel: '둘러보기',
+                      confirmColor: OomuTokens.coral,
                     );
+                    if (go && context.mounted) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      );
+                    }
                     return;
                   }
 
@@ -289,7 +260,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(
-                          content: Text('이야기가 동네 커뮤니티에 등록되었습니다!'),
+                          content: Text('글을 올렸어요.'),
                         ),
                       );
                     }
@@ -308,8 +279,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       child: Text(
                         '$dong의 일상과 소식을 나눠보세요',
                         style: const TextStyle(
-                          color: Color(0xFF8E8E93),
-                          fontSize: 14,
+                          color: OomuTokens.textMuted,
+                          fontSize: OomuTokens.fs14,
                           fontWeight: FontWeight.w500,
                           fontFamily: 'Pretendard',
                         ),
@@ -325,7 +296,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       ),
                       decoration: BoxDecoration(
                         color: OomuTokens.coral,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(OomuTokens.r20),
                       ),
                       child: const Row(
                         mainAxisSize: MainAxisSize.min,
@@ -337,7 +308,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                             '글쓰기',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 12,
+                              fontSize: OomuTokens.fs12,
                               fontWeight: FontWeight.w700,
                               fontFamily: 'Pretendard',
                             ),
@@ -423,8 +394,15 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
 
   /// 커뮤니티 글 한 줄 (카드 박스 없이 1px 구분선 + 오른쪽 작은 썸네일)
   Widget _buildCommunityCard(Map<String, dynamic> post) {
-    final authorName = (post['author'] ?? '동네주민').toString();
-    final authorAvatar = post['authorAvatar']?.toString();
+    final authorUid = (post['authorId'] ??
+            post['authorUid'] ??
+            post['userId'] ??
+            post['uid'] ??
+            '')
+        .toString();
+    // 내 글이면 최신 프로필(닉네임·사진)로 표시(프로필 바꾸면 과거 글에도 반영).
+    final authorName = LiveProfile.name(authorUid, post['author'] ?? '동네주민');
+    final authorAvatar = LiveProfile.avatar(authorUid, post['authorAvatar']);
     final authorManner = OomuUiHelpers.parseMannerTemp(post);
     final isLiked = post['isLiked'] == true;
     final likes = (post['likes'] ?? 0) as int;
@@ -594,7 +572,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                   });
                                   messenger.showSnackBar(
                                     const SnackBar(
-                                        content: Text('게시글이 삭제되었습니다.')),
+                                        content: Text('글을 삭제했어요.')),
                                   );
                                 }
                               },
@@ -704,7 +682,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                               child: Text(
                                 authorName,
                                 style: const TextStyle(
-                                  fontSize: 13,
+                                  fontSize: OomuTokens.fs13,
                                   fontWeight: FontWeight.w600,
                                   color: OomuTokens.textPrimary,
                                 ),
@@ -718,10 +696,10 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 5, vertical: 1.5),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFF0F1),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: OomuTokens.primarySubtle,
+                                  borderRadius: BorderRadius.circular(OomuTokens.r4),
                                   border: Border.all(
-                                    color: const Color(0xFFFFD4D8),
+                                    color: OomuTokens.primaryBorder,
                                     width: 0.8,
                                   ),
                                 ),
@@ -734,7 +712,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                     Text(
                                       '${authorManner.toStringAsFixed(1)}°C',
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.w700,
                                         color: OomuTokens.coral,
                                         fontFamily: 'Pretendard',
@@ -753,8 +731,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                       ? resolvePostTimeLabel(post).trim()
                                       : meta,
                                   style: const TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF8E8E93),
+                                    fontSize: OomuTokens.fs12,
+                                    color: OomuTokens.textMuted,
                                     fontWeight: FontWeight.w400,
                                     fontFamily: 'Pretendard',
                                   ),

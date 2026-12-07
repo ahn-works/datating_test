@@ -1,6 +1,7 @@
 import '../services/naver_map_service.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import 'chat_screen.dart';
@@ -8,35 +9,43 @@ import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
 class SoSoSpotScreen extends StatefulWidget {
-  const SoSoSpotScreen({super.key});
+  /// 홈 '오늘 번개' 캐러셀 '더보기'에서 실제 모임(_loadedMeetups 번개 subset)을 받아
+  /// 그대로 보여 준다. null이면(직접 진입 등) 샘플을 쓴다. (대표 지시: 실데이터 연결)
+  final List<Map<String, dynamic>>? initialSpots;
+  const SoSoSpotScreen({super.key, this.initialSpots});
 
   @override
   State<SoSoSpotScreen> createState() => _SoSoSpotScreenState();
 }
 
 class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
-  final Color textPrimary = const Color(0xFF221B1D);
-  final Color textSecondary = const Color(0xFF635559);
-  final Color surfaceColor = const Color(0xFFFAF6F7);
-  final Color coralAccent = const Color(0xFFF25767);
-  final Color orangeAccent = const Color(0xFFFF8A3D);
+  final Color textPrimary = OomuTokens.textPrimary;
+  final Color textSecondary = OomuTokens.textSecondary;
+  final Color surfaceColor = OomuTokens.bgCanvas;
+  final Color coralAccent = OomuTokens.coral;
+  final Color orangeAccent = OomuTokens.warning;
 
   int _selectedFilterIndex = 0;
   final List<String> _filters = [
     '전체 스팟',
-    '⚡ 10분 이내',
-    '☕ 카페 & 디저트',
-    '🍻 동네 술 한잔',
-    '🏃 야외 액티비티'
+    '10분 이내',
+    '카페 & 디저트',
+    '동네 술 한잔',
+    '야외 액티비티'
   ];
 
   late Timer _ticker;
   int _secondsRemaining = 840; // 14 mins
 
-  final List<Map<String, dynamic>> _spots = [
+  // 실제 표시 목록: 전달받은 실데이터 우선, 없으면 샘플(아래)로 폴백.
+  late final List<Map<String, dynamic>> _spots =
+      List<Map<String, dynamic>>.from(widget.initialSpots ?? _sampleSpots);
+
+  // TODO(스토어 제출 직전): 아래 샘플 스팟 목록 삭제(실데이터 연결로 평소엔 미사용).
+  final List<Map<String, dynamic>> _sampleSpots = [
     {
       'id': 'spot_01',
-      'title': '홍대입구역 9번 출구 인생네컷 & 와플 🧇',
+      'title': '홍대입구역 9번 출구 인생네컷 & 와플',
       'location': '마포구 홍대입구역 9번 출구 앞',
       'distance': '180m',
       'timeLeft': '8분 남음',
@@ -51,7 +60,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_02',
-      'title': '연남동 연트럴파크 돗자리 캔맥주 급구 🍺',
+      'title': '연남동 연트럴파크 돗자리 캔맥주 급구',
       'location': '마포구 경의선숲길 잔디광장',
       'distance': '350m',
       'timeLeft': '12분 남음',
@@ -66,7 +75,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_03',
-      'title': '성수동 서울숲 잔디마당 플랫화이트 번개 ☕',
+      'title': '성수동 서울숲 잔디마당 플랫화이트 번개',
       'location': '성동구 서울숲 메인 출구',
       'distance': '520m',
       'timeLeft': '15분 남음',
@@ -81,7 +90,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     },
     {
       'id': 'spot_04',
-      'title': '망원 한강공원 야경 산책 & 라면 먹방 🏃',
+      'title': '망원 한강공원 야경 산책 & 라면 먹방',
       'location': '마포구 망원 한강공원 편의점 앞',
       'distance': '750m',
       'timeLeft': '22분 남음',
@@ -136,7 +145,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
       context: context,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
       builder: (ctx) => SafeArea(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
@@ -149,8 +158,8 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                      color: const Color(0xFFE5E5EA),
-                      borderRadius: BorderRadius.circular(2)),
+                      color: OomuTokens.border,
+                      borderRadius: BorderRadius.circular(OomuTokens.r2)),
                 ),
               ),
               const SizedBox(height: 20),
@@ -161,29 +170,29 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                          colors: [Color(0xFFFF5E36), Color(0xFFFF8A3D)]),
-                      borderRadius: BorderRadius.circular(8),
+                          colors: [OomuTokens.coral, OomuTokens.warning]),
+                      borderRadius: BorderRadius.circular(OomuTokens.r8),
                     ),
-                    child: const Text('⚡ 소소스팟 즉시 합류',
+                    child: const Text('소소스팟 즉시 합류',
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 12)),
+                            fontSize: OomuTokens.fs12)),
                   ),
                   const Spacer(),
                   Text('거리 ${spot['distance']}',
                       style: TextStyle(
                           color: orangeAccent,
                           fontWeight: FontWeight.w700,
-                          fontSize: 13)),
+                          fontSize: OomuTokens.fs13)),
                 ],
               ),
               const SizedBox(height: 12),
               Text(
                 spot['title'],
                 style: TextStyle(
-                    fontSize: 19,
-                    fontWeight: FontWeight.w800,
+                    fontSize: OomuTokens.fs18,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary),
               ),
               const SizedBox(height: 8),
@@ -194,7 +203,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                   Expanded(
                       child: Text(spot['location'],
                           style:
-                              TextStyle(fontSize: 13, color: textSecondary))),
+                              TextStyle(fontSize: OomuTokens.fs13, color: textSecondary))),
                 ],
               ),
               const SizedBox(height: 16),
@@ -202,7 +211,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                     color: surfaceColor,
-                    borderRadius: BorderRadius.circular(16)),
+                    borderRadius: BorderRadius.circular(OomuTokens.r16)),
                 child: Row(
                   children: [
                     CircleAvatar(
@@ -216,13 +225,13 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                         Text('${spot['host']} (호스트)',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
-                                fontSize: 14,
+                                fontSize: OomuTokens.fs14,
                                 color: textPrimary)),
                         const SizedBox(height: 2),
                         Text(
                             '매너온도 ${spot['manner']}°C • 현재 ${spot['members']} 참여',
                             style:
-                                TextStyle(fontSize: 12, color: textSecondary)),
+                                TextStyle(fontSize: OomuTokens.fs12, color: textSecondary)),
                       ],
                     ),
                   ],
@@ -237,7 +246,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     backgroundColor: coralAccent,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16)),
                   ),
                   onPressed: () {
                     Navigator.pop(ctx);
@@ -247,7 +256,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(
-                            '🎉 [${spot['title']}] 스팟에 즉시 합류했습니다! 채팅방으로 이동합니다.'),
+                            '[${spot['title']}] 스팟에 즉시 합류했습니다! 채팅방으로 이동합니다.'),
                         backgroundColor: coralAccent,
                       ),
                     );
@@ -257,7 +266,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                   child: const Text(
                     '지금 바로 참여하기 (채팅방 입장)',
                     style: TextStyle(
-                        fontSize: 16,
+                        fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
                         color: Colors.white),
                   ),
@@ -269,17 +278,17 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                 height: 48,
                 child: OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFFE5E5EA)),
+                    side: const BorderSide(color: OomuTokens.border),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16)),
+                        borderRadius: BorderRadius.circular(OomuTokens.r16)),
                   ),
                   icon: const Icon(Icons.info_outline,
-                      size: 18, color: Color(0xFF555555)),
+                      size: 18, color: OomuTokens.textSecondary),
                   label: Text('모임 상세 페이지 보기',
                       style: TextStyle(
                           color: textPrimary,
                           fontWeight: FontWeight.w700,
-                          fontSize: 14)),
+                          fontSize: OomuTokens.fs14)),
                   onPressed: () {
                     Navigator.pop(ctx);
                     _openSpotDetail(spot);
@@ -304,7 +313,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28))),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setModalState) => SafeArea(
           child: Padding(
@@ -323,19 +332,19 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     width: 44,
                     height: 4,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFE5E5EA),
-                        borderRadius: BorderRadius.circular(2)),
+                        color: OomuTokens.border,
+                        borderRadius: BorderRadius.circular(OomuTokens.r2)),
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('⚡ 소소스팟 번개 개설하기',
+                Text('소소스팟 번개 개설하기',
                     style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
+                        fontSize: OomuTokens.fs20,
+                        fontWeight: FontWeight.w700,
                         color: textPrimary)),
                 const SizedBox(height: 6),
                 Text('지금 주변 10~30분 이내에 만날 즉석 모임을 만들어보세요.',
-                    style: TextStyle(fontSize: 13, color: textSecondary)),
+                    style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary)),
                 const SizedBox(height: 20),
                 TextField(
                   controller: titleCtrl,
@@ -345,7 +354,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     filled: true,
                     fillColor: surfaceColor,
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(OomuTokens.r14),
                         borderSide: BorderSide.none),
                   ),
                 ),
@@ -357,14 +366,14 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     filled: true,
                     fillColor: surfaceColor,
                     border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
+                        borderRadius: BorderRadius.circular(OomuTokens.r14),
                         borderSide: BorderSide.none),
                   ),
                 ),
                 const SizedBox(height: 16),
                 Text('모임 집결 시간',
                     style: TextStyle(
-                        fontSize: 14,
+                        fontSize: OomuTokens.fs14,
                         fontWeight: FontWeight.bold,
                         color: textPrimary)),
                 const SizedBox(height: 8),
@@ -379,7 +388,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           decoration: BoxDecoration(
                             color: isSel ? coralAccent : surfaceColor,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r12),
                           ),
                           alignment: Alignment.center,
                           child: Text(
@@ -388,7 +397,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                               color: isSel ? Colors.white : textPrimary,
                               fontWeight:
                                   isSel ? FontWeight.bold : FontWeight.w500,
-                              fontSize: 13,
+                              fontSize: OomuTokens.fs13,
                             ),
                           ),
                         ),
@@ -404,11 +413,11 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: coralAccent,
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16)),
+                          borderRadius: BorderRadius.circular(OomuTokens.r16)),
                     ),
                     onPressed: () {
                       final title = titleCtrl.text.trim().isEmpty
-                          ? '홍대 즉석 번개 스팟 ⚡'
+                          ? '홍대 즉석 번개 스팟'
                           : titleCtrl.text.trim();
                       setState(() {
                         _spots.insert(0, {
@@ -430,13 +439,13 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                       Navigator.pop(ctx);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                            content: Text('⚡ [$title] 소소스팟이 개설되었습니다!'),
+                            content: Text('[$title] 소소스팟이 개설됐어요!'),
                             backgroundColor: coralAccent),
                       );
                     },
                     child: const Text('스팟 즉시 개설하기',
                         style: TextStyle(
-                            fontSize: 16,
+                            fontSize: OomuTokens.fs16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white)),
                   ),
@@ -468,21 +477,21 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                    colors: [Color(0xFFFF5E36), Color(0xFFFF8A3D)]),
-                borderRadius: BorderRadius.circular(8),
+                    colors: [OomuTokens.coral, OomuTokens.warning]),
+                borderRadius: BorderRadius.circular(OomuTokens.r8),
               ),
-              child: const Text('⚡ LIVE',
+              child: const Text('LIVE',
                   style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 11)),
+                      fontWeight: FontWeight.w700,
+                      fontSize: OomuTokens.fs11)),
             ),
             const SizedBox(width: 8),
             Text('소소스팟 (SoSo Spot)',
                 style: TextStyle(
                     color: textPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 18)),
+                    fontWeight: FontWeight.w700,
+                    fontSize: OomuTokens.fs18)),
           ],
         ),
         actions: [
@@ -491,7 +500,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
             tooltip: '주변 스팟 새로고침',
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('📍 내 주변 1km 실시간 스팟을 새로고침했습니다')),
+                const SnackBar(content: Text('내 주변 1km 실시간 스팟을 새로고침했습니다')),
               );
             },
           ),
@@ -506,11 +515,11 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: const LinearGradient(
-                colors: [Color(0xFF1F1F24), Color(0xFF2E2E38)],
+                colors: [OomuTokens.textPrimary, OomuTokens.textPrimary],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(OomuTokens.r20),
               boxShadow: [
                 BoxShadow(
                     color: Colors.black.withValues(alpha: 0.12),
@@ -530,19 +539,19 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                             width: 8,
                             height: 8,
                             decoration: const BoxDecoration(
-                                color: Color(0xFF34C759),
+                                color: OomuTokens.verified,
                                 shape: BoxShape.circle),
                           ),
                           const SizedBox(width: 6),
                           const Text('실시간 번개 활성화',
                               style: TextStyle(
-                                  color: Color(0xFF34C759),
-                                  fontSize: 12,
+                                  color: OomuTokens.verified,
+                                  fontSize: OomuTokens.fs12,
                                   fontWeight: FontWeight.bold)),
                           const SizedBox(width: 8),
                           Text('다음 자동 갱신 ${_formatTimer(_secondsRemaining)}',
                               style: const TextStyle(
-                                  color: Colors.white54, fontSize: 11)),
+                                  color: Colors.white54, fontSize: OomuTokens.fs11)),
                         ],
                       ),
                       const SizedBox(height: 8),
@@ -550,8 +559,8 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                         '지금 내 주변 10분 컷 핫플\n실시간으로 즉시 합류해보세요!',
                         style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            fontSize: OomuTokens.fs15,
+                            fontWeight: FontWeight.w700,
                             height: 1.3),
                       ),
                     ],
@@ -564,8 +573,8 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
-                          colors: [Color(0xFFFF5E36), Color(0xFFFF8A3D)]),
-                      borderRadius: BorderRadius.circular(12),
+                          colors: [OomuTokens.coral, OomuTokens.warning]),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                     ),
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
@@ -576,7 +585,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                             style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.bold,
-                                fontSize: 13)),
+                                fontSize: OomuTokens.fs13)),
                       ],
                     ),
                   ),
@@ -601,19 +610,19 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: isSel ? const Color(0xFF1F1F24) : surfaceColor,
-                      borderRadius: BorderRadius.circular(16),
+                      color: isSel ? OomuTokens.textPrimary : surfaceColor,
+                      borderRadius: BorderRadius.circular(OomuTokens.r16),
                       border: Border.all(
                           color: isSel
-                              ? const Color(0xFF1F1F24)
-                              : const Color(0xFFE5E5EA)),
+                              ? OomuTokens.textPrimary
+                              : OomuTokens.border),
                     ),
                     child: Text(
                       _filters[index],
                       style: TextStyle(
-                        color: isSel ? Colors.white : const Color(0xFF1F1F24),
+                        color: isSel ? Colors.white : OomuTokens.textPrimary,
                         fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
-                        fontSize: 13,
+                        fontSize: OomuTokens.fs13,
                       ),
                     ),
                   ),
@@ -653,7 +662,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                       Text('해당 카테고리의 진행 중인 스팟이 없습니다.',
                           style: TextStyle(
                               color: textSecondary,
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.w600)),
                     ],
                   ),
@@ -672,8 +681,8 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                       margin: const EdgeInsets.only(bottom: 16),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFEBEBEF)),
+                        borderRadius: BorderRadius.circular(OomuTokens.r20),
+                        border: Border.all(color: OomuTokens.border),
                         boxShadow: [
                           BoxShadow(
                               color: Colors.black.withValues(alpha: 0.03),
@@ -692,13 +701,13 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
-                                      color: const Color(0xFFFFF0EB),
-                                      borderRadius: BorderRadius.circular(6)),
+                                      color: OomuTokens.primarySubtle,
+                                      borderRadius: BorderRadius.circular(OomuTokens.r6)),
                                   child: Text(spot['timeLeft'],
                                       style: TextStyle(
                                           color: coralAccent,
                                           fontWeight: FontWeight.bold,
-                                          fontSize: 11)),
+                                          fontSize: OomuTokens.fs11)),
                                 ),
                                 const SizedBox(width: 8),
                                 Container(
@@ -706,27 +715,27 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                       color: surfaceColor,
-                                      borderRadius: BorderRadius.circular(6)),
+                                      borderRadius: BorderRadius.circular(OomuTokens.r6)),
                                   child: Text(spot['category'],
                                       style: TextStyle(
                                           color: textSecondary,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 11)),
+                                          fontSize: OomuTokens.fs11)),
                                 ),
                                 const Spacer(),
                                 Text(spot['distance'],
                                     style: TextStyle(
                                         color: orangeAccent,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 12)),
+                                        fontSize: OomuTokens.fs12)),
                               ],
                             ),
                             const SizedBox(height: 10),
                             Text(
                               spot['title'],
                               style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  fontSize: OomuTokens.fs16,
+                                  fontWeight: FontWeight.w700,
                                   color: textPrimary),
                             ),
                             const SizedBox(height: 4),
@@ -738,7 +747,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                 Expanded(
                                     child: Text(spot['location'],
                                         style: TextStyle(
-                                            fontSize: 12,
+                                            fontSize: OomuTokens.fs12,
                                             color: textSecondary))),
                               ],
                             ),
@@ -752,11 +761,11 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                         decoration: BoxDecoration(
                                             color: surfaceColor,
                                             borderRadius:
-                                                BorderRadius.circular(6)),
+                                                BorderRadius.circular(OomuTokens.r6)),
                                         child: Text('#$t',
                                             style: const TextStyle(
-                                                fontSize: 11,
-                                                color: Color(0xFF555555),
+                                                fontSize: OomuTokens.fs11,
+                                                color: OomuTokens.textSecondary,
                                                 fontWeight: FontWeight.w600)),
                                       ))
                                   .toList(),
@@ -773,13 +782,13 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                 const SizedBox(width: 8),
                                 Text(spot['host'],
                                     style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: OomuTokens.fs13,
                                         fontWeight: FontWeight.bold,
                                         color: textPrimary)),
                                 const SizedBox(width: 6),
                                 Text('${spot['manner']}°C',
                                     style: TextStyle(
-                                        fontSize: 12,
+                                        fontSize: OomuTokens.fs12,
                                         color: orangeAccent,
                                         fontWeight: FontWeight.w700)),
                                 const Spacer(),
@@ -789,22 +798,22 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                       horizontal: 8, vertical: 4),
                                   decoration: BoxDecoration(
                                       color: surfaceColor,
-                                      borderRadius: BorderRadius.circular(6)),
+                                      borderRadius: BorderRadius.circular(OomuTokens.r6)),
                                   child: Text('${spot['members']} 참여',
                                       style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: OomuTokens.fs12,
                                           fontWeight: FontWeight.bold,
                                           color: textPrimary)),
                                 ),
                                 ElevatedButton(
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: spot['isJoined'] == true
-                                        ? const Color(0xFF34C759)
+                                        ? OomuTokens.verified
                                         : coralAccent,
                                     elevation: 0,
                                     shape: RoundedRectangleBorder(
                                         borderRadius:
-                                            BorderRadius.circular(10)),
+                                            BorderRadius.circular(OomuTokens.r10)),
                                     padding: const EdgeInsets.symmetric(
                                         horizontal: 14, vertical: 8),
                                   ),
@@ -824,7 +833,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                         ? '참여중 (채팅)'
                                         : '즉시 합류',
                                     style: const TextStyle(
-                                        fontSize: 12,
+                                        fontSize: OomuTokens.fs12,
                                         fontWeight: FontWeight.bold,
                                         color: Colors.white),
                                   ),
@@ -864,11 +873,11 @@ class SoSoSpotDetailScreen extends StatefulWidget {
 }
 
 class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
-  final Color textPrimary = const Color(0xFF221B1D);
-  final Color textSecondary = const Color(0xFF635559);
-  final Color surfaceColor = const Color(0xFFFAF6F7);
-  final Color coralAccent = const Color(0xFFF25767);
-  final Color orangeAccent = const Color(0xFFFF8A3D);
+  final Color textPrimary = OomuTokens.textPrimary;
+  final Color textSecondary = OomuTokens.textSecondary;
+  final Color surfaceColor = OomuTokens.bgCanvas;
+  final Color coralAccent = OomuTokens.coral;
+  final Color orangeAccent = OomuTokens.warning;
 
   bool _isJoined = false;
 
@@ -901,7 +910,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('🎉 [${widget.spot['title']}] 스팟에 즉시 합류했습니다!'),
+        content: Text('[${widget.spot['title']}] 스팟에 즉시 합류했습니다!'),
         backgroundColor: coralAccent,
       ),
     );
@@ -987,13 +996,13 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: coralAccent,
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: Text(
-                                '⚡ $timeLeft',
+                                '$timeLeft',
                                 style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11,
+                                    fontSize: OomuTokens.fs11,
                                     fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -1003,13 +1012,13 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                   horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: Colors.white.withValues(alpha: 0.2),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(OomuTokens.r6),
                               ),
                               child: Text(
-                                '📍 $distance',
+                                '$distance',
                                 style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 11,
+                                    fontSize: OomuTokens.fs11,
                                     fontWeight: FontWeight.bold),
                               ),
                             ),
@@ -1020,8 +1029,8 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                           title,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w900,
+                            fontSize: OomuTokens.fs20,
+                            fontWeight: FontWeight.w700,
                             height: 1.25,
                           ),
                         ),
@@ -1043,8 +1052,8 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFEFE4E6)),
+                      borderRadius: BorderRadius.circular(OomuTokens.r16),
+                      border: Border.all(color: OomuTokens.primarySubtle),
                     ),
                     child: Row(
                       children: [
@@ -1064,14 +1073,14 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                             children: [
                               Text('실시간 집결 장소',
                                   style: TextStyle(
-                                      fontSize: 11,
+                                      fontSize: OomuTokens.fs11,
                                       color: textSecondary,
                                       fontWeight: FontWeight.w600)),
                               const SizedBox(height: 2),
                               Text(location,
                                   style: TextStyle(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w800,
+                                      fontSize: OomuTokens.fs14,
+                                      fontWeight: FontWeight.w700,
                                       color: textPrimary)),
                             ],
                           ),
@@ -1084,11 +1093,11 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(8)),
+                                borderRadius: BorderRadius.circular(OomuTokens.r8)),
                           ),
                           child: Text('길찾기',
                               style: TextStyle(
-                                  fontSize: 11,
+                                  fontSize: OomuTokens.fs11,
                                   color: coralAccent,
                                   fontWeight: FontWeight.bold)),
                         ),
@@ -1103,8 +1112,8 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFEFE4E6)),
+                      borderRadius: BorderRadius.circular(OomuTokens.r16),
+                      border: Border.all(color: OomuTokens.primarySubtle),
                     ),
                     child: Column(
                       children: [
@@ -1124,8 +1133,8 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                       Text(
                                         '$host (호스트)',
                                         style: TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
+                                            fontSize: OomuTokens.fs14,
+                                            fontWeight: FontWeight.w700,
                                             color: textPrimary),
                                       ),
                                       const SizedBox(width: 6),
@@ -1133,14 +1142,14 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                         padding: const EdgeInsets.symmetric(
                                             horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFFFF0F2),
+                                          color: OomuTokens.primarySubtle,
                                           borderRadius:
-                                              BorderRadius.circular(4),
+                                              BorderRadius.circular(OomuTokens.r4),
                                         ),
                                         child: Text(
                                           '$manner°C',
                                           style: TextStyle(
-                                              fontSize: 10.5,
+                                              fontSize: OomuTokens.fs11,
                                               fontWeight: FontWeight.bold,
                                               color: coralAccent),
                                         ),
@@ -1150,21 +1159,21 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                   const SizedBox(height: 2),
                                   Text('현재 $members 참여 중 · 동네 이웃 인증 완료',
                                       style: TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: OomuTokens.fs12,
                                           color: textSecondary)),
                                 ],
                               ),
                             ),
                           ],
                         ),
-                        const Divider(height: 20, color: Color(0xFFF3EAEB)),
+                        const Divider(height: 20, color: OomuTokens.primarySubtle),
                         Row(
                           children: [
                             const Text('참여 중인 이웃:',
                                 style: TextStyle(
-                                    fontSize: 12,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF666666))),
+                                    color: OomuTokens.textSecondary)),
                             const SizedBox(width: 8),
                             CircleAvatar(
                                 radius: 12,
@@ -1179,7 +1188,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                               width: 24,
                               height: 24,
                               decoration: const BoxDecoration(
-                                  color: Color(0xFFF3EAEB),
+                                  color: OomuTokens.primarySubtle,
                                   shape: BoxShape.circle),
                               child: const Icon(Icons.add,
                                   size: 14, color: Colors.grey),
@@ -1202,16 +1211,16 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                   horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(8),
+                                borderRadius: BorderRadius.circular(OomuTokens.r8),
                                 border:
-                                    Border.all(color: const Color(0xFFEFE4E6)),
+                                    Border.all(color: OomuTokens.primarySubtle),
                               ),
                               child: Text(
                                 '#$t',
                                 style: const TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.bold,
-                                    color: Color(0xFF555555)),
+                                    color: OomuTokens.textSecondary),
                               ),
                             ))
                         .toList(),
@@ -1223,9 +1232,9 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7F8),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFF8C6CD)),
+                      color: OomuTokens.primarySubtle,
+                      borderRadius: BorderRadius.circular(OomuTokens.r14),
+                      border: Border.all(color: OomuTokens.primaryBorder),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1238,7 +1247,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                             Text('소소스팟 이용 수칙',
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold,
-                                    fontSize: 13,
+                                    fontSize: OomuTokens.fs13,
                                     color: coralAccent)),
                           ],
                         ),
@@ -1248,7 +1257,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                           '• 약속 장소에 도착 후 [체크인]을 눌러 출석을 인증해주세요.\n'
                           '• N빵 더치페이 기능 및 안심귀가 서비스가 채팅방에서 지원됩니다.',
                           style: TextStyle(
-                              fontSize: 12, height: 1.5, color: textSecondary),
+                              fontSize: OomuTokens.fs12, height: 1.5, color: textSecondary),
                         ),
                       ],
                     ),
@@ -1284,15 +1293,15 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
               label: Text(
                 _isJoined ? '참여 중 (채팅방 입장)' : '지금 바로 참여하기 (채팅방 입장)',
                 style: const TextStyle(
-                    fontSize: 15,
+                    fontSize: OomuTokens.fs15,
                     fontWeight: FontWeight.bold,
                     color: Colors.white),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    _isJoined ? const Color(0xFF34C759) : coralAccent,
+                    _isJoined ? OomuTokens.verified : coralAccent,
                 shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14)),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14)),
                 elevation: 0,
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
 import '../utils/profile_policy.dart';
@@ -240,7 +241,7 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
       } else {
         setState(() {
           _busy = false;
-          _error = '인증번호가 일치하지 않거나 만료되었습니다.';
+          _error = '인증번호가 일치하지 않거나 만료됐어요.';
         });
         return;
       }
@@ -324,7 +325,7 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
                         height: 1.5))),
           const SizedBox(height: 8),
           const Text('현재 로그인한 계정에 번호를 연결해요. 이미 다른 계정에 연결된 번호는 중복 연결할 수 없어요.',
-              style: TextStyle(fontSize: 13, height: 1.5)),
+              style: TextStyle(fontSize: OomuTokens.fs13, height: 1.5)),
         ],
       );
 }

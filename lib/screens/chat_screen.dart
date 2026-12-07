@@ -573,9 +573,9 @@ class _ChatScreenState extends State<ChatScreen> {
       unselectedItemColor: OomuTokens.textMuted,
       showUnselectedLabels: true,
       selectedLabelStyle:
-          const TextStyle(fontWeight: OomuTokens.w700, fontSize: 11),
+          const TextStyle(fontWeight: OomuTokens.w700, fontSize: OomuTokens.fs11),
       unselectedLabelStyle:
-          const TextStyle(fontWeight: OomuTokens.w400, fontSize: 11),
+          const TextStyle(fontWeight: OomuTokens.w400, fontSize: OomuTokens.fs11),
       elevation: 0,
       backgroundColor: OomuTokens.surface,
       onTap: (index) {
