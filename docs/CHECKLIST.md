@@ -23,28 +23,18 @@
 
 ---
 
-## A. 배포 차단 — 이게 전부 끝나기 전엔 main 머지 금지
+## A. 배포 전 주의 — 딱 하나
 
-머지하는 순간 문자인증·소셜로그인·장소검색이 죽는다.
+**지금 바로 머지해도 된다.** main 은 죽은 서버 주소(`cloudfunctions.net`, Spark 라 안 돎)를 가리키고,
+브랜치는 살아 있는 주소를 가리킨다. 머지하면 지도 검색·문자인증·소셜로그인이 **지금보다 나아진다.**
 
-- [ ] **A1. 앱의 서버 주소를 프로덕션으로 교체**
-  `lib/utils/server_config.dart` 의 `defaultFunctionsUrl` 이 **브랜치 전용 Preview URL**(`...git-ccr-9c2e...vercel.app`)이다.
-  브랜치를 머지·삭제하면 이 별칭이 사라진다.
-  → `https://datating-test.vercel.app` 로 교체. (2026-12-07 `/health` → **200** 확인)
-  ※ `deploy.yml` 은 `NAVER_MAP_CLIENT_ID` 만 주입하고 `OOMU_SERVER_PROXY_URL` 은 주입하지 않는다. **CI로 우회 불가, 소스를 고쳐야 한다.**
+- [ ] **A1. 머지한 뒤 브랜치 `ccr-9c2eeed1-zvm9vo` 를 지우지 말 것**
+  `lib/utils/server_config.dart:5` 의 서버 주소가 그 브랜치 이름에 묶인 Vercel Preview 별칭이다.
+  브랜치를 지우면 그 주소가 사라져서 서버 기능이 전부 멈춘다.
+  → 나중에 스토어 제출할 때 프로덕션 도메인(`https://datating-test.vercel.app`, `/health` 200 확인됨)으로 바꾸면 그때 브랜치를 지워도 된다.
 
-- [ ] **A2. Vercel Production 환경변수 확인** (대표님)
-  환경변수는 Preview / Production 스코프가 **따로**다. Preview 에만 있으면 머지 후 500.
-  Settings → Environment Variables 에서 **Production 스코프**에 아래가 있는지 확인:
-  `SOLAPI_*` · `NAVER_*` · `KAKAO_*` · `R2_*` · `FIREBASE_SERVICE_ACCOUNT` · `ADMIN_EMAILS`
-
-- [ ] **A3. Vercel Production Branch 가 `main` 인지 확인** (대표님)
-  Settings → Git
-
-- [ ] **A4. 머지 후 프로덕션 `/health` 1회 확인**
-  `https://datating-test.vercel.app/health` → 200 이어야 한다.
-
----
+**Vercel 환경변수·프로덕션 도메인은 지금 할 일이 아니다.** 스토어 제출 단계에서 본다.
+그때까지 이 항목으로 시간을 쓰지 말 것.
 
 ## B. 배포 대기 — 코드는 끝났고 머지 한 번이면 전부 라이브
 
