@@ -469,7 +469,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Color(0xFFF25767)))
+                                      strokeWidth: 2, color: OomuTokens.coral))
                             else
                               Icon(Icons.my_location,
                                   color: coralAccent, size: 18),

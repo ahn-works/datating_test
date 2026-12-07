@@ -19,7 +19,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
   final Color textPrimary = const Color(0xFF221B1D);
   final Color textSecondary = const Color(0xFF635559);
   final Color surfaceColor = const Color(0xFFFAF6F7);
-  final Color coralAccent = const Color(0xFFF25767);
+  final Color coralAccent = OomuTokens.coral;
   final Color orangeAccent = const Color(0xFFFF8A3D);
 
   int _selectedFilterIndex = 0;
@@ -868,7 +868,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
   final Color textPrimary = const Color(0xFF221B1D);
   final Color textSecondary = const Color(0xFF635559);
   final Color surfaceColor = const Color(0xFFFAF6F7);
-  final Color coralAccent = const Color(0xFFF25767);
+  final Color coralAccent = OomuTokens.coral;
   final Color orangeAccent = const Color(0xFFFF8A3D);
 
   bool _isJoined = false;

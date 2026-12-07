@@ -19,7 +19,7 @@ class EventDetailScreen extends StatelessWidget {
     const Color textPrimary = OomuUiHelpers.textPrimary;
     const Color textSecondary = OomuUiHelpers.textSecondary;
     const Color surfaceColor = OomuUiHelpers.backgroundNeutral;
-    const Color coralAccent = Color(0xFFF25767);
+    const Color coralAccent = OomuTokens.coral;
 
     final title = event['title']?.toString() ?? '문화 & 트렌드 이벤트';
     final location =

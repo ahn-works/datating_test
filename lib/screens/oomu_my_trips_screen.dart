@@ -112,7 +112,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       builder: (context, snapshot) {
         if (!isGuest && snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
-              child: CircularProgressIndicator(color: Color(0xFFF25767)));
+              child: CircularProgressIndicator(color: OomuTokens.coral));
         }
 
         final docs = isGuest
@@ -191,7 +191,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                   const OOMUHomeScreen(initialTab: 0)));
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF25767),
+                      backgroundColor: OomuTokens.coral,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 12),
@@ -366,7 +366,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
   }
 
   Widget _buildBottomNav(BuildContext context) {
-    const coralAccent = Color(0xFFF25767);
+    const coralAccent = OomuTokens.coral;
     return BottomNavigationBar(
       currentIndex: 0,
       type: BottomNavigationBarType.fixed,

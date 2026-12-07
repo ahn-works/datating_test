@@ -366,7 +366,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
             content: Text(source == ImageSource.camera
                 ? '프로필 사진을 바꿨어요.'
                 : '프로필 사진을 바꿨어요.'),
-            backgroundColor: const Color(0xFFF25767),
+            backgroundColor: OomuTokens.coral,
           ),
         );
       }
@@ -432,13 +432,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             color: OomuTokens.primarySubtle,
                             borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
-                                color: const Color(0xFFF25767)
+                                color: OomuTokens.coral
                                     .withValues(alpha: 0.3)),
                           ),
                           child: const Column(
                             children: [
                               Icon(Icons.photo_camera_rounded,
-                                  color: Color(0xFFF25767), size: 28),
+                                  color: OomuTokens.coral, size: 28),
                               SizedBox(height: 8),
                               Text('사진 찍기',
                                   style: TextStyle(
@@ -463,13 +463,13 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             color: OomuTokens.primarySubtle,
                             borderRadius: BorderRadius.circular(OomuTokens.r16),
                             border: Border.all(
-                                color: const Color(0xFFF25767)
+                                color: OomuTokens.coral
                                     .withValues(alpha: 0.3)),
                           ),
                           child: const Column(
                             children: [
                               Icon(Icons.photo_library_rounded,
-                                  color: Color(0xFFF25767), size: 28),
+                                  color: OomuTokens.coral, size: 28),
                               SizedBox(height: 8),
                               Text('앨범에서 선택',
                                   style: TextStyle(
@@ -525,7 +525,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isSelected
-                                  ? const Color(0xFFF25767)
+                                  ? OomuTokens.coral
                                   : const Color(0xFFE5E5EA),
                               width: isSelected ? 3 : 1.5,
                             ),
@@ -914,8 +914,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                   gradient: const LinearGradient(colors: [
-                                    Color(0xFFF25767),
-                                    Color(0xFFF25767)
+                                    OomuTokens.coral,
+                                    OomuTokens.coral
                                   ]),
                                   borderRadius: BorderRadius.circular(OomuTokens.r10),
                                 ),
