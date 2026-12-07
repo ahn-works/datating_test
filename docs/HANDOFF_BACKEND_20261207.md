@@ -27,7 +27,13 @@
 - 위치: `lib/screens/oomu_host_screen.dart:333-353`
 - 고칠 법(백엔드 안 건드림): catch 블록에서 `toCompressedDataUrl` 저장 경로 삭제 → 업로드 실패 안내(OomuSheet/토스트) 후 저장 중단. R2 서비스(`r2_storage_service.dart:464`)는 이미 막고 있으니 화면 우회만 제거.
 
-### 🟢 2. 홈 "오늘 번개" 상단 하드코딩 제거
+### ✅ 완료: 홈 "오늘 번개" + 스팟 화면 실데이터 연결 (2026-12-07)
+- 상시지시 2번(가짜 삭제 아님, 실데이터 연결). 홈 캐러셀/스팟 목록을 실제 Firestore 모임으로.
+- `oomu_home_screen.dart`: `_realLightningSpots()` 추가 — `_loadedMeetups`를 메인 피드와 같은 `_matchesFilters`(지난모임 제외·오늘번개·차단)로 걸러 캐러셀에 공급. 탭 시 진짜 모임 상세(`OOMUDetailScreen(_meetupForDetail)`). 실제 번개 없으면 섹션 자동 숨김.
+- `oomu_spot_screen.dart`: `SoSoSpotScreen(initialSpots)` 추가, '더보기'가 실 spots 전달(`home_lightning_section.dart:88`). 하드코딩은 `_sampleSpots`로 보존(null 폴백, 캐러셀 경로는 항상 실데이터).
+- 하드코딩 목록(`_liveSpots`·`_yeosuLiveSpots`·`_sampleSpots`)은 **스토어 제출 직전 삭제**(코드에 TODO 표기). analyze 0, test 146.
+
+#### (구) 2. 홈 "오늘 번개" 상단 하드코딩 제거
 - 증상: 동네명만 바꾼 가짜 spot 3종
 - 위치: `lib/screens/oomu_home_screen.dart:194` → `RegionalBotMeetupService.getLiveLightningSpotsForLocation`(`lib/services/regional_bot_meetup_service.dart:61-137`)
 - 고칠 법: 실제 meetups 쿼리(오늘·번개 카테고리)로 교체, 없으면 섹션 숨김/Empty State. 서비스 함수 수정은 백엔드 영역이라 대표 승인 후.

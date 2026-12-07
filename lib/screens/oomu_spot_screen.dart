@@ -9,7 +9,10 @@ import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
 class SoSoSpotScreen extends StatefulWidget {
-  const SoSoSpotScreen({super.key});
+  /// 홈 '오늘 번개' 캐러셀 '더보기'에서 실제 모임(_loadedMeetups 번개 subset)을 받아
+  /// 그대로 보여 준다. null이면(직접 진입 등) 샘플을 쓴다. (대표 지시: 실데이터 연결)
+  final List<Map<String, dynamic>>? initialSpots;
+  const SoSoSpotScreen({super.key, this.initialSpots});
 
   @override
   State<SoSoSpotScreen> createState() => _SoSoSpotScreenState();
@@ -34,7 +37,12 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
   late Timer _ticker;
   int _secondsRemaining = 840; // 14 mins
 
-  final List<Map<String, dynamic>> _spots = [
+  // 실제 표시 목록: 전달받은 실데이터 우선, 없으면 샘플(아래)로 폴백.
+  late final List<Map<String, dynamic>> _spots =
+      List<Map<String, dynamic>>.from(widget.initialSpots ?? _sampleSpots);
+
+  // TODO(스토어 제출 직전): 아래 샘플 스팟 목록 삭제(실데이터 연결로 평소엔 미사용).
+  final List<Map<String, dynamic>> _sampleSpots = [
     {
       'id': 'spot_01',
       'title': '홍대입구역 9번 출구 인생네컷 & 와플',

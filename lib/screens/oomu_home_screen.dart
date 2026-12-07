@@ -178,6 +178,27 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     },
   ];
 
+  // '오늘 번개' 캐러셀을 실제 Firestore 모임(_loadedMeetups) 중 오늘/번개 건으로
+  // 채운다. 메인 피드와 같은 필터(_matchesFilters: 지난 모임 제외·카테고리·차단)를 써서
+  // 캐러셀과 피드가 같은 실데이터를 보여 준다. 실제 번개 모임이 없으면 빈 리스트 →
+  // 캐러셀 섹션은 자동으로 숨는다(HomeLightningSection visibleSpots.isEmpty). 탭하면
+  // 진짜 모임 상세가 열린다. (가짜 하드코딩 목록은 쓰지 않음)
+  List<Map<String, dynamic>> _realLightningSpots() {
+    return _loadedMeetups.where(_matchesFilters).map((m) {
+      final spot = Map<String, dynamic>.from(m);
+      spot['image'] =
+          (m['image'] ?? m['imageUrl'] ?? m['coverImageUrl'] ?? '').toString();
+      spot['hostAvatar'] =
+          (m['hostAvatar'] ?? m['hostAvatarUrl'] ?? '').toString();
+      spot['timeLeft'] = '오늘 번개';
+      return spot;
+    }).toList();
+  }
+
+  // TODO(스토어 제출 직전): 아래 하드코딩 번개 목록(_liveSpots·_yeosuLiveSpots)과
+  // RegionalBotMeetupService.getLiveLightningSpotsForLocation 를 삭제. 지금은 실데이터
+  // 연결로 전환돼 사용되지 않음(대표 지시: 가짜는 스토어 때만 제거).
+  // ignore: unused_element
   List<Map<String, dynamic>> _getLiveSpotsForLocation(String location) {
     final clean = location.trim();
     if (clean.contains('여수') || clean.contains('화장동') || clean.contains('학동')) {
@@ -1536,14 +1557,25 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         if (_selectedCategoryIndex == 1)
           SliverToBoxAdapter(
             child: HomeLightningSection(
-              spots: _getLiveSpotsForLocation(_currentLocation),
+              spots: _realLightningSpots(),
               onSpotTap: (spot) {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => SoSoSpotDetailScreen(spot: spot),
-                  ),
-                );
+                // 실제 모임이면 진짜 상세로, 아니면 기존 스팟 상세로.
+                if ((spot['id'] ?? '').toString().isNotEmpty) {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          OOMUDetailScreen(meetup: _meetupForDetail(spot)),
+                    ),
+                  );
+                } else {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => SoSoSpotDetailScreen(spot: spot),
+                    ),
+                  );
+                }
               },
             ),
           ),
