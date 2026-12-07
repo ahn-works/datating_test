@@ -45,7 +45,7 @@ class OomuInfoRow extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: OomuTokens.fontFamily,
                 fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 13,
+                fontSize: OomuTokens.fs13,
                 fontWeight: FontWeight.w500,
                 color: OomuTokens.textSecondary,
               ),
@@ -58,7 +58,7 @@ class OomuInfoRow extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: OomuTokens.fontFamily,
                 fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 14,
+                fontSize: OomuTokens.fs14,
                 fontWeight: FontWeight.w600,
                 color: OomuTokens.textPrimary,
               ),

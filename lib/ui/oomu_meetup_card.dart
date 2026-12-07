@@ -211,14 +211,14 @@ class OomuMeetupCard extends StatelessWidget {
           Text(weekday,
               style: const TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 11,
+                  fontSize: OomuTokens.fs11,
                   fontWeight: FontWeight.w600,
                   color: OomuTokens.textSecondary,
                   height: 1.2)),
           Text('$day',
               style: const TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 20,
+                  fontSize: OomuTokens.fs20,
                   fontWeight: FontWeight.w700,
                   color: OomuTokens.textPrimary,
                   height: 1.15)),
@@ -269,7 +269,7 @@ class OomuMeetupCard extends StatelessWidget {
           child: Text('+$rest',
               style: const TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 9,
+                  fontSize: OomuTokens.fs11,
                   fontWeight: FontWeight.w600,
                   color: OomuTokens.textSecondary)),
         ),
@@ -341,7 +341,7 @@ class OomuMeetupCard extends StatelessWidget {
           Text(label,
               style: const TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 12,
+                  fontSize: OomuTokens.fs12,
                   fontWeight: FontWeight.w700,
                   color: OomuTokens.textBody)),
         ],
