@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../ui/oomu_avatar.dart';
+import '../../widgets/live_profile.dart';
 import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_skeleton.dart';
@@ -393,8 +394,15 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
 
   /// 커뮤니티 글 한 줄 (카드 박스 없이 1px 구분선 + 오른쪽 작은 썸네일)
   Widget _buildCommunityCard(Map<String, dynamic> post) {
-    final authorName = (post['author'] ?? '동네주민').toString();
-    final authorAvatar = post['authorAvatar']?.toString();
+    final authorUid = (post['authorId'] ??
+            post['authorUid'] ??
+            post['userId'] ??
+            post['uid'] ??
+            '')
+        .toString();
+    // 내 글이면 최신 프로필(닉네임·사진)로 표시(프로필 바꾸면 과거 글에도 반영).
+    final authorName = LiveProfile.name(authorUid, post['author'] ?? '동네주민');
+    final authorAvatar = LiveProfile.avatar(authorUid, post['authorAvatar']);
     final authorManner = OomuUiHelpers.parseMannerTemp(post);
     final isLiked = post['isLiked'] == true;
     final likes = (post['likes'] ?? 0) as int;

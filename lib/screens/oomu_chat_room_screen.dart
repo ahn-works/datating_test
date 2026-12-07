@@ -9,6 +9,7 @@ import '../services/chat_repository.dart';
 import '../services/naver_map_service.dart';
 import '../services/r2_storage_service.dart';
 import '../ui/oomu_avatar.dart';
+import '../widgets/live_profile.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
@@ -1128,9 +1129,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildTextMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final timeStr = (msg['time'] ?? '').toString();
 
     final bubbleRadius = isMe
@@ -1243,9 +1251,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildImageMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final rawUrl = (msg['imageUrl'] ?? '').toString();
     final imageUrl = r2Storage.getPublicViewUrl(rawUrl);
 
@@ -1294,9 +1309,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildStickerMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final rawUrl = (msg['imageUrl'] ?? '').toString();
     final imageUrl = r2Storage.getPublicViewUrl(rawUrl);
 
@@ -1341,9 +1363,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildLocationMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final mapUrl = msg['mapUrl'] ?? '';
 
     return Padding(
@@ -1504,9 +1533,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildAiSpotSummaryCard(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final spotName = msg['spotName'] ?? '소소스팟';
     final summary = msg['summary'] ?? '';
     final parkingTip = msg['parkingTip'] ?? '';

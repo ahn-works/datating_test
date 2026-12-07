@@ -7,6 +7,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../ui/oomu_avatar.dart';
+import '../widgets/live_profile.dart';
 import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tag.dart';
 import '../ui/oomu_sheet.dart';
@@ -474,10 +475,16 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
 
   Widget _buildBodyContent(List<Map<String, dynamic>> displayComments) {
     final post = _effectivePost;
-    final author = (post['author'] ?? '동네주민').toString();
-    final isAuthorMe = author == globalData.userNickname.value ||
-        (post['authorId'] != null &&
-            post['authorId'] == globalData.activeUserId);
+    final authorUid = (post['authorId'] ??
+            post['authorUid'] ??
+            post['userId'] ??
+            post['uid'] ??
+            '')
+        .toString();
+    final isAuthorMe = LiveProfile.isMine(authorUid) ||
+        (post['author'] ?? '').toString() == globalData.userNickname.value;
+    // 내 글이면 최신 닉네임으로 표시(프로필 바꾸면 과거 글에도 반영).
+    final author = LiveProfile.name(authorUid, post['author'] ?? '동네주민');
     final effectiveAuthorAvatar =
         (isAuthorMe && globalData.userAvatar.value.isNotEmpty)
             ? globalData.userAvatar.value
@@ -808,10 +815,18 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                   (comm['likes'] is num) ? (comm['likes'] as num).toInt() : 0;
               final commId = comm['id']?.toString();
 
-              final commAuthor = (comm['author'] ?? '이웃').toString();
-              final isCommMe = commAuthor == globalData.userNickname.value ||
-                  (comm['authorId'] != null &&
-                      comm['authorId'] == globalData.activeUserId);
+              final commUid = (comm['authorId'] ??
+                      comm['authorUid'] ??
+                      comm['userId'] ??
+                      comm['uid'] ??
+                      '')
+                  .toString();
+              final isCommMe = LiveProfile.isMine(commUid) ||
+                  (comm['author'] ?? '').toString() ==
+                      globalData.userNickname.value;
+              // 내 댓글이면 최신 닉네임으로 표시(프로필 바꾸면 과거 댓글에도 반영).
+              final commAuthor =
+                  LiveProfile.name(commUid, comm['author'] ?? '이웃');
               final effectiveCommAvatar =
                   (isCommMe && globalData.userAvatar.value.isNotEmpty)
                       ? globalData.userAvatar.value
