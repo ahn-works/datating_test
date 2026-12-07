@@ -689,7 +689,7 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.5,
+              fontSize: OomuTokens.fs13,
               fontWeight: isSelected ? OomuTokens.w700 : OomuTokens.w600,
               color: isSelected ? Colors.white : OomuTokens.textPrimary,
               letterSpacing: -0.3,

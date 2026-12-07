@@ -1130,7 +1130,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                               style: TextStyle(
                                 color: coralAccent,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                                fontSize: OomuTokens.fs13,
                               ),
                             ),
                           ),

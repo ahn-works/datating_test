@@ -422,7 +422,7 @@ class ChatModals {
                         const Text(
                           '모임 날짜',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -504,7 +504,7 @@ class ChatModals {
                         const Text(
                           '모임 시간',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -583,7 +583,7 @@ class ChatModals {
                         const Text(
                           '모임 장소',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
@@ -655,7 +655,7 @@ class ChatModals {
                         const Text(
                           '희망 참여 인원',
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: OomuTokens.fs14,
                             fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),

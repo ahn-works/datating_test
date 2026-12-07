@@ -295,7 +295,7 @@ class EventDetailScreen extends StatelessWidget {
                               ? '여수 이순신광장의 명물 수제 딸기모찌 본점입니다. 얇고 쫀득한 찹쌀떡 속 신선한 생딸기와 백앙금이 어우러져 전국 디저트 러버들이 오픈런하는 필수 코스입니다. 돌산 갓버터도나스와 함께 달콤한 투어를 즐겨보세요.'
                               : '아직 자세한 소개가 없어요. 방문 전 운영 시간과 예약 여부를 확인해 주세요.'),
                       style: const TextStyle(
-                          fontSize: 13.5, height: 1.6, color: textSecondary),
+                          fontSize: OomuTokens.fs14, height: 1.6, color: textSecondary),
                     ),
                   ),
 
@@ -321,7 +321,7 @@ class EventDetailScreen extends StatelessWidget {
                             Text(
                               '동네 발견 꿀팁',
                               style: TextStyle(
-                                fontSize: 13.5,
+                                fontSize: OomuTokens.fs14,
                                 fontWeight: FontWeight.w800,
                                 color: textPrimary,
                               ),
@@ -336,7 +336,7 @@ class EventDetailScreen extends StatelessWidget {
                                   ? '• 주말 오후에는 대기가 발생할 수 있으니 오전 시간대 방문을 추천해요.\n• 동네 친구와 2~3인 소규모로 방문하기 좋은 아늑한 공간이에요.'
                                   : '• 방문 전 정확한 위치와 일정을 확인해 주세요.\n• 동네 이웃과 함께 가면 더 즐겁게 경험할 수 있어요.'),
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: OomuTokens.fs13,
                             height: 1.6,
                             color: Color(0xFF475569),
                           ),

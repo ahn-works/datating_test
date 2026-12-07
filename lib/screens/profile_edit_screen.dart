@@ -922,7 +922,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                                 child: const Text('Admin',
                                     style: TextStyle(
                                         color: Colors.white,
-                                        fontSize: 10,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.bold)),
                               ),
                             ),

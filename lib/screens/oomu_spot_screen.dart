@@ -183,7 +183,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
               Text(
                 spot['title'],
                 style: TextStyle(
-                    fontSize: 19,
+                    fontSize: OomuTokens.fs18,
                     fontWeight: FontWeight.w800,
                     color: textPrimary),
               ),
@@ -1141,7 +1141,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                         child: Text(
                                           '$manner°C',
                                           style: TextStyle(
-                                              fontSize: 10.5,
+                                              fontSize: OomuTokens.fs11,
                                               fontWeight: FontWeight.bold,
                                               color: coralAccent),
                                         ),
@@ -1151,7 +1151,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                   const SizedBox(height: 2),
                                   Text('현재 $members 참여 중 · 동네 이웃 인증 완료',
                                       style: TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: OomuTokens.fs12,
                                           color: textSecondary)),
                                 ],
                               ),
@@ -1210,7 +1210,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                               child: Text(
                                 '#$t',
                                 style: const TextStyle(
-                                    fontSize: 11.5,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.bold,
                                     color: Color(0xFF555555)),
                               ),

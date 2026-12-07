@@ -336,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen>
             const Text(
               '가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.',
               style: TextStyle(
-                  fontSize: 13.5, color: OomuTokens.textSecondary, height: 1.4),
+                  fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 16),
             TextField(
@@ -444,7 +444,7 @@ class _LoginScreenState extends State<LoginScreen>
                   Text(
                     content,
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: OomuTokens.fs14,
                       height: 1.6,
                       color: Color(0xFF444444),
                     ),

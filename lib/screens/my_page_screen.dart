@@ -908,7 +908,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         Tooltip(
                           message: '내 프로필 보기',
                           child: InkWell(
-                            borderRadius: BorderRadius.circular(32),
+                            borderRadius: BorderRadius.circular(OomuTokens.rPill),
                             onLongPress: _showAvatarPickerBottomSheet,
                             onTap: () {
                               Navigator.push(
@@ -943,7 +943,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               );
                             },
                             child: ClipRRect(
-                              borderRadius: BorderRadius.circular(32),
+                              borderRadius: BorderRadius.circular(OomuTokens.rPill),
                               child: SizedBox(
                                 width: 64,
                                 height: 64,
@@ -971,7 +971,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               Text(
                                 nickname,
                                 style: const TextStyle(
-                                  fontSize: 19,
+                                  fontSize: OomuTokens.fs18,
                                   fontWeight: FontWeight.w700,
                                   color: OomuTokens.textPrimary,
                                   letterSpacing: -0.3,

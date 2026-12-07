@@ -34,7 +34,7 @@ class PermissionScreen extends StatelessWidget {
                           children: [
                             Text(p[1] as String, style: const TextStyle(fontWeight: FontWeight.bold)), 
                             const SizedBox(width: 8), 
-                            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFF3B30), borderRadius: BorderRadius.circular(OomuTokens.r4)), child: Text(p[3] as String, style: const TextStyle(color: Colors.white, fontSize: 10)))
+                            Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2), decoration: BoxDecoration(color: const Color(0xFFFF3B30), borderRadius: BorderRadius.circular(OomuTokens.r4)), child: Text(p[3] as String, style: const TextStyle(color: Colors.white, fontSize: OomuTokens.fs11)))
                           ]
                         ), 
                         const SizedBox(height: 4),
