@@ -533,7 +533,7 @@ class ReportHistoryScreen extends StatelessWidget {
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.verified_user, color: Colors.teal, size: 22),
+                    Icon(Icons.verified_user, color: OomuTokens.verified, size: 22),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -544,7 +544,7 @@ class ReportHistoryScreen extends StatelessWidget {
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: OomuTokens.fs14,
-                                color: Colors.teal),
+                                color: OomuTokens.verified),
                           ),
                           SizedBox(height: 4),
                           Text(
@@ -1038,7 +1038,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('문의 접수 중 오류가 발생했습니다: $e'),
-                              backgroundColor: Colors.redAccent,
+                              backgroundColor: OomuTokens.error,
                             ),
                           );
                         }

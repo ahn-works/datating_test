@@ -17,7 +17,7 @@ class UgcActionSheets {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: OomuTokens.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -29,7 +29,7 @@ class UgcActionSheets {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: Colors.grey[300],
+                  color: OomuTokens.border,
                   borderRadius: BorderRadius.circular(OomuTokens.r2),
                 ),
               ),
@@ -42,14 +42,14 @@ class UgcActionSheets {
                     style: TextStyle(
                       fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.bold,
-                      color: Colors.black87,
+                      color: OomuTokens.textPrimary,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               ListTile(
-                leading: const Icon(Icons.edit_outlined, color: Colors.black87),
+                leading: const Icon(Icons.edit_outlined, color: OomuTokens.textPrimary),
                 title: const Text(
                   '수정하기',
                   style: TextStyle(fontWeight: FontWeight.w600),
@@ -60,12 +60,12 @@ class UgcActionSheets {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
+                leading: const Icon(Icons.delete_outline, color: OomuTokens.error),
                 title: const Text(
                   '삭제하기',
                   style: TextStyle(
                     fontWeight: FontWeight.w600,
-                    color: Colors.red,
+                    color: OomuTokens.error,
                   ),
                 ),
                 onTap: () async {
@@ -94,7 +94,7 @@ class UgcActionSheets {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: OomuTokens.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -106,7 +106,7 @@ class UgcActionSheets {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: OomuTokens.border,
                     borderRadius: BorderRadius.circular(OomuTokens.r2)),
               ),
               const SizedBox(height: 18),
@@ -118,7 +118,7 @@ class UgcActionSheets {
                     style: const TextStyle(
                         fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87),
+                        color: OomuTokens.textPrimary),
                   ),
                 ],
               ),
@@ -127,18 +127,18 @@ class UgcActionSheets {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: OomuTokens.error.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.flag_outlined,
-                      color: Colors.red, size: 20),
+                      color: OomuTokens.error, size: 20),
                 ),
                 title: Text('이 $contentType 신고하기',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('부적절한 내용, 스팸, 혐오 표현 등',
-                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textMuted)),
                 trailing: const Icon(Icons.chevron_right,
-                    color: Colors.grey, size: 20),
+                    color: OomuTokens.textMuted, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
                   showReportDialog(
@@ -154,7 +154,7 @@ class UgcActionSheets {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.1),
+                    color: OomuTokens.warning.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.block,
@@ -163,9 +163,9 @@ class UgcActionSheets {
                 title: Text('작성자($author) 차단하기',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('이 사용자의 모든 글과 메시지를 즉시 숨깁니다',
-                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textMuted)),
                 trailing: const Icon(Icons.chevron_right,
-                    color: Colors.grey, size: 20),
+                    color: OomuTokens.textMuted, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
                   showBlockConfirmDialog(
@@ -195,7 +195,7 @@ class UgcActionSheets {
       backgroundColor: Colors.transparent,
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
-          color: Colors.white,
+          color: OomuTokens.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
@@ -207,7 +207,7 @@ class UgcActionSheets {
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                    color: Colors.grey[300],
+                    color: OomuTokens.border,
                     borderRadius: BorderRadius.circular(OomuTokens.r2)),
               ),
               const SizedBox(height: 18),
@@ -219,7 +219,7 @@ class UgcActionSheets {
                     style: const TextStyle(
                         fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
-                        color: Colors.black87),
+                        color: OomuTokens.textPrimary),
                   ),
                 ],
               ),
@@ -228,18 +228,18 @@ class UgcActionSheets {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.red.withValues(alpha: 0.1),
+                    color: OomuTokens.error.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.report_problem_outlined,
-                      color: Colors.red, size: 20),
+                      color: OomuTokens.error, size: 20),
                 ),
                 title: const Text('이 사용자 신고하기',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('비매너 행위, 불쾌한 언어, 사기 사칭 등',
-                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textMuted)),
                 trailing: const Icon(Icons.chevron_right,
-                    color: Colors.grey, size: 20),
+                    color: OomuTokens.textMuted, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
                   showReportDialog(
@@ -254,7 +254,7 @@ class UgcActionSheets {
                 leading: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withValues(alpha: 0.1),
+                    color: OomuTokens.warning.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.block,
@@ -263,9 +263,9 @@ class UgcActionSheets {
                 title: const Text('이 사용자 차단하기',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('모임 및 대화에서 서로 영구 제외됩니다',
-                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: OomuTokens.textMuted)),
                 trailing: const Icon(Icons.chevron_right,
-                    color: Colors.grey, size: 20),
+                    color: OomuTokens.textMuted, size: 20),
                 onTap: () {
                   Navigator.pop(ctx);
                   showBlockConfirmDialog(

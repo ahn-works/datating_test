@@ -29,9 +29,9 @@ class OomuInfoRow extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
+              color: OomuTokens.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFF3F4F6), width: 1),
+              border: Border.all(color: OomuTokens.border, width: 1),
             ),
             alignment: Alignment.center,
             // 정보 아이콘은 중립색(코랄은 CTA·선택 탭·하트·안 읽음 점에만)

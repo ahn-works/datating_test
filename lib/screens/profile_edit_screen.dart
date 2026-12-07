@@ -857,7 +857,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                               color: OomuTokens.surfaceMuted,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                  color: OomuTokens.border, width: 2),
+                                  color: OomuTokens.border, width: 1),
                               image: _avatarUrl.trim().isNotEmpty
                                   ? DecorationImage(
                                       image: appImg(_avatarUrl),

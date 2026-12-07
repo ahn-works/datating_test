@@ -191,7 +191,7 @@ class BouncyCoralButton extends StatelessWidget {
                     text,
                     style: TextStyle(
                       color: fg,
-                      fontSize: 15.5,
+                      fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
                     ),

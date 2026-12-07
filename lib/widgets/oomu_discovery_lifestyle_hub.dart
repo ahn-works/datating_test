@@ -676,7 +676,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
                         color: textSecondary,
                       ),
@@ -702,7 +702,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   ? data.moodHeadline
                   : '오늘 $_dongLabel에서 즐기기 좋은 실시간 로컬 맛집 & 다이닝 큐레이션',
               style: const TextStyle(
-                fontSize: 15.5,
+                fontSize: OomuTokens.fs15,
                 fontWeight: FontWeight.w700,
                 color: textPrimary,
                 height: 1.35,
@@ -712,7 +712,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             Text(
               '$_dongLabel 주변 실제 인기 맛집과 집에서 간편하게 즐기는 홈다이닝 레시피를 확인해보세요.',
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: OomuTokens.fs12,
                 color: textSecondary,
                 height: 1.4,
               ),
@@ -836,7 +836,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11.5,
+                      fontSize: OomuTokens.fs11,
                       fontWeight:
                           isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected ? brandCoral : textPrimary,
@@ -876,7 +876,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 Text(
                   currentCat['sub'] as String,
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: OomuTokens.fs12,
                     color: textSecondary,
                     fontWeight: FontWeight.w500,
                   ),
@@ -905,7 +905,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     child: Text(
                       '블록',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight:
                             _isGridView ? FontWeight.w700 : FontWeight.w500,
                         color: _isGridView ? textPrimary : textSecondary,
@@ -925,7 +925,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     child: Text(
                       '리스트',
                       style: TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight:
                             !_isGridView ? FontWeight.w700 : FontWeight.w500,
                         color: !_isGridView ? textPrimary : textSecondary,
@@ -1232,7 +1232,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         child: Text(
                           (item['badge'] ?? '').toString(),
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: OomuTokens.fs11,
                             fontWeight: FontWeight.w700,
                             color: Colors.white,
                           ),
@@ -1267,7 +1267,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        fontSize: 13.5,
+                        fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
                         height: 1.32,
@@ -1280,7 +1280,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: OomuTokens.fs11,
                       fontWeight: FontWeight.w600,
                       color: textSecondary,
                     ),
@@ -1305,7 +1305,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 10.5,
+                                fontSize: OomuTokens.fs11,
                                 color: textSecondary,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1325,7 +1325,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                               ? '${item['mannerTemp']}°C'
                               : '36.5°C',
                           style: const TextStyle(
-                            fontSize: 10,
+                            fontSize: OomuTokens.fs11,
                             fontWeight: FontWeight.w700,
                             color: textSecondary,
                           ),
@@ -1391,7 +1391,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         child: Text(
                           (item['badge'] ?? '').toString(),
                           style: const TextStyle(
-                            fontSize: 10.5,
+                            fontSize: OomuTokens.fs11,
                             fontWeight: FontWeight.w700,
                             color: brandCoral,
                           ),
@@ -1404,7 +1404,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: OomuTokens.fs11,
                             fontWeight: FontWeight.w600,
                             color: textMuted,
                           ),
@@ -1418,7 +1418,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 14.5,
+                      fontSize: OomuTokens.fs14,
                       fontWeight: FontWeight.w700,
                       color: textPrimary,
                     ),
@@ -1439,7 +1439,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 11.5,
+                      fontSize: OomuTokens.fs11,
                       fontWeight: FontWeight.w700,
                       color: brandCoral,
                     ),
@@ -1495,7 +1495,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     child: Text(
                       recipe.category,
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
                         color: brandCoral,
                       ),
@@ -1506,7 +1506,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     child: Text(
                       '${recipe.calories}kcal · 단백질 ${recipe.protein} · 조리 ${recipe.prepTime}',
                       style: const TextStyle(
-                        fontSize: 12.5,
+                        fontSize: OomuTokens.fs12,
                         color: textSecondary,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1519,7 +1519,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 recipe.title,
                 style: const TextStyle(
-                  fontSize: 19,
+                  fontSize: OomuTokens.fs18,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
@@ -1540,7 +1540,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               const Text(
                 '준비 재료',
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: OomuTokens.fs14,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                 ),
@@ -1561,7 +1561,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         child: Text(
                           ing,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: OomuTokens.fs12,
                             color: textBody,
                             fontWeight: FontWeight.w500,
                           ),
@@ -1574,7 +1574,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               const Text(
                 '맛있게 만드는 레시피 팁',
                 style: TextStyle(
-                  fontSize: 14.5,
+                  fontSize: OomuTokens.fs14,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                 ),
@@ -1583,7 +1583,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 recipe.tip,
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: OomuTokens.fs13,
                   color: textBody,
                   height: 1.5,
                 ),
@@ -1602,7 +1602,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       Text(
                         '직접 요리하기 귀찮을 땐? $_dongLabel 근처 추천 식당',
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: OomuTokens.fs12,
                           fontWeight: FontWeight.w700,
                           color: textPrimary,
                         ),
@@ -1661,7 +1661,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 12.5, fontWeight: FontWeight.w700),
+                              fontSize: OomuTokens.fs12, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -1683,7 +1683,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         child: const Text(
                           '레시피 확인 완료',
                           style: TextStyle(
-                              fontSize: 13.5, fontWeight: FontWeight.w700),
+                              fontSize: OomuTokens.fs13, fontWeight: FontWeight.w700),
                         ),
                       ),
                     ),
@@ -1740,7 +1740,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     child: Text(
                       (spot['badge'] ?? '동네 추천').toString(),
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
                         color: brandCoral,
                       ),
@@ -1750,7 +1750,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   Text(
                     (spot['distance'] ?? _dongLabel).toString(),
                     style: const TextStyle(
-                      fontSize: 12.5,
+                      fontSize: OomuTokens.fs12,
                       color: textSecondary,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1761,7 +1761,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (spot['title'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 18.5,
+                  fontSize: OomuTokens.fs18,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
@@ -1771,7 +1771,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (spot['subtitle'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: OomuTokens.fs13,
                   color: textBody,
                   height: 1.45,
                 ),
@@ -1800,7 +1800,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       Text(
                         '⏰ 영업시간: ${spot['hours']}',
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: OomuTokens.fs12,
                           color: textSecondary,
                         ),
                       ),
@@ -1851,7 +1851,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   label: const Text(
                     '네이버 지도에서 근처 위치 보기',
                     style:
-                        TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        TextStyle(fontSize: OomuTokens.fs14, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -1900,7 +1900,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 child: Text(
                   '${(sub['badge'] ?? '청년지원금').toString()}',
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: OomuTokens.fs11,
                     fontWeight: FontWeight.w700,
                     color: brandCoral,
                   ),
@@ -1910,7 +1910,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (sub['title'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 18.5,
+                  fontSize: OomuTokens.fs18,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
@@ -1920,7 +1920,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (sub['subtitle'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: OomuTokens.fs13,
                   color: textBody,
                   height: 1.45,
                 ),
@@ -1947,13 +1947,13 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     Text(
                       '지원 대상: ${sub['target']}',
                       style: const TextStyle(
-                          fontSize: 12.5, color: textBody, height: 1.4),
+                          fontSize: OomuTokens.fs12, color: textBody, height: 1.4),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       '신청 방법: ${sub['howToApply']}',
                       style: const TextStyle(
-                          fontSize: 12.5, color: textSecondary, height: 1.4),
+                          fontSize: OomuTokens.fs12, color: textSecondary, height: 1.4),
                     ),
                   ],
                 ),
@@ -1975,7 +1975,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   child: const Text(
                     '지원금 안내 확인',
                     style:
-                        TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        TextStyle(fontSize: OomuTokens.fs14, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -2024,7 +2024,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 child: Text(
                   (item['badge'] ?? '요즘 트렌드').toString(),
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: OomuTokens.fs11,
                     fontWeight: FontWeight.w700,
                     color: brandCoral,
                   ),
@@ -2034,7 +2034,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (item['title'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 18.5,
+                  fontSize: OomuTokens.fs18,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
@@ -2044,7 +2044,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 (item['subtitle'] ?? '').toString(),
                 style: const TextStyle(
-                  fontSize: 13.5,
+                  fontSize: OomuTokens.fs13,
                   color: textBody,
                   height: 1.45,
                 ),
@@ -2061,7 +2061,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   child: Text(
                     '${item['tip']}',
                     style: const TextStyle(
-                        fontSize: 12.5, color: textBody, height: 1.4),
+                        fontSize: OomuTokens.fs12, color: textBody, height: 1.4),
                   ),
                 ),
               ],
@@ -2082,7 +2082,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   child: const Text(
                     '닫기',
                     style:
-                        TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                        TextStyle(fontSize: OomuTokens.fs14, fontWeight: FontWeight.w700),
                   ),
                 ),
               ),
@@ -2217,7 +2217,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       ),
                       child: const Text('행운의 컬러: 코랄 핑크',
                           style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: OomuTokens.fs11,
                               color: textBody,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -2230,7 +2230,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       ),
                       child: const Text('행운의 장소: 로컬 감성 카페',
                           style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: OomuTokens.fs11,
                               color: textBody,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -2243,7 +2243,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       ),
                       child: const Text('⏰ 행운의 시간대: 16:00 ~ 18:00',
                           style: TextStyle(
-                              fontSize: 11.5,
+                              fontSize: OomuTokens.fs11,
                               color: textBody,
                               fontWeight: FontWeight.w600)),
                     ),
@@ -2339,7 +2339,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                       Text(
                                         item['score']!,
                                         style: const TextStyle(
-                                          fontSize: 10,
+                                          fontSize: OomuTokens.fs11,
                                           fontWeight: FontWeight.w700,
                                           color: textPrimary,
                                         ),
@@ -2348,7 +2348,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                       Text(
                                         item['desc']!,
                                         style: const TextStyle(
-                                          fontSize: 9.5,
+                                          fontSize: OomuTokens.fs11,
                                           color: textBody,
                                           height: 1.25,
                                         ),
@@ -2362,12 +2362,12 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(item['icon']!,
-                                          style: const TextStyle(fontSize: 28)),
+                                          style: const TextStyle(fontSize: OomuTokens.fs26)),
                                       const SizedBox(height: 6),
                                       Text(
                                         item['title']!,
                                         style: const TextStyle(
-                                          fontSize: 11.5,
+                                          fontSize: OomuTokens.fs11,
                                           fontWeight: FontWeight.w700,
                                           color: textPrimary,
                                         ),
@@ -2387,7 +2387,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                         child: const Text(
                                           '탭하여 확인',
                                           style: TextStyle(
-                                            fontSize: 9.5,
+                                            fontSize: OomuTokens.fs11,
                                             fontWeight: FontWeight.w600,
                                             color: brandCoral,
                                           ),
@@ -2437,7 +2437,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     Text(
                       '총 $totalBalance명 참여 중',
                       style: const TextStyle(
-                        fontSize: 11.5,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w600,
                         color: textSecondary,
                       ),
@@ -2448,7 +2448,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 const Text(
                   '"금요일 저녁, 더 끌리는 나만의 힐링 시간은?"',
                   style: TextStyle(
-                    fontSize: 13.5,
+                    fontSize: OomuTokens.fs13,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
@@ -2484,7 +2484,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           child: Text(
                             'A. 동네 이웃들과 삼겹살에 시원한 하이볼 한잔',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: OomuTokens.fs12,
                               fontWeight: FontWeight.w700,
                               color: textPrimary,
                             ),
@@ -2535,7 +2535,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           child: Text(
                             'B. 포근한 침대에서 넷플릭스 보며 마라탕 배달',
                             style: TextStyle(
-                              fontSize: 12.5,
+                              fontSize: OomuTokens.fs12,
                               fontWeight: FontWeight.w700,
                               color: textPrimary,
                             ),
