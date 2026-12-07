@@ -563,20 +563,12 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
 
   void _showReportReasonDialog(BuildContext context) {
     final reasons = ['부적절한 만남 유도', '스팸 및 상업적 홍보', '위험 및 불법적인 내용', '허위 정보 / 사칭'];
-    showDialog(
+    OomuSheet.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text(
-          '신고 사유를 선택해 주세요',
-          style: TextStyle(
-              fontSize: OomuTokens.fs16,
-              fontWeight: OomuTokens.w700,
-              fontFamily: OomuTokens.fontFamily),
-        ),
-        content: Material(
-          color: Colors.transparent,
+      builder: (ctx) => OomuSheet(
+        title: '신고 사유를 선택해 주세요',
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: OomuTokens.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: reasons
@@ -584,14 +576,15 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       title: Text(r,
                           style: const TextStyle(
                               fontSize: OomuTokens.fs14,
-                              fontFamily: OomuTokens.fontFamily)),
-                      trailing: const Icon(Icons.arrow_forward_ios,
-                          size: 14, color: OomuTokens.textSecondary),
+                              fontFamily: OomuTokens.fontFamily,
+                              color: OomuTokens.textPrimary)),
+                      trailing: const Icon(Icons.chevron_right_rounded,
+                          size: 20, color: OomuTokens.textMuted),
                       onTap: () {
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('운영진에게 접수되었습니다. 24시간 내 검토 후 조치됩니다.'),
+                            content: Text('운영진에게 접수됐어요. 24시간 내 검토 후 조치할게요.'),
                             backgroundColor: OomuTokens.verified,
                           ),
                         );

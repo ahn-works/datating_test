@@ -1,4 +1,5 @@
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -321,70 +322,73 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _showPasswordResetDialog() {
     final emailCtrl = TextEditingController(text: _loginEmailCtrl.text.trim());
-    showDialog(
+    OomuSheet.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text('비밀번호 재설정',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: OomuTokens.fs18)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.',
-              style: TextStyle(
-                  fontSize: OomuTokens.fs14, color: OomuTokens.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                hintText: 'example@email.com',
-                prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(OomuTokens.r10)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소',
-                style: TextStyle(color: OomuTokens.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: OomuTokens.coral,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(OomuTokens.r8)),
-            ),
-            onPressed: () async {
-              final email = emailCtrl.text.trim();
-              if (email.isEmpty || !email.contains('@')) {
-                _showToast('올바른 이메일 주소를 입력해 주세요');
-                return;
-              }
-              Navigator.pop(ctx);
-              try {
-                await FirebaseAuth.instance
-                    .sendPasswordResetEmail(email: email);
-                _showToast('비밀번호 재설정 이메일을 발송했어요');
-              } catch (e) {
-                _showToast('이메일 발송에 실패했습니다: $e');
-              }
-            },
-            child: const Text('이메일 발송',
+      builder: (ctx) => OomuSheet(
+        title: '비밀번호 재설정',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              OomuTokens.s20, 0, OomuTokens.s20, OomuTokens.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드려요.',
                 style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+                    fontSize: OomuTokens.fs14,
+                    color: OomuTokens.textSecondary,
+                    height: 1.4),
+              ),
+              const SizedBox(height: OomuTokens.s16),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  hintText: 'example@email.com',
+                  prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(OomuTokens.r10)),
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: OomuTokens.coral,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(OomuTokens.r12)),
+                  ),
+                  onPressed: () async {
+                    final email = emailCtrl.text.trim();
+                    if (email.isEmpty || !email.contains('@')) {
+                      _showToast('올바른 이메일 주소를 입력해 주세요');
+                      return;
+                    }
+                    Navigator.pop(ctx);
+                    try {
+                      await FirebaseAuth.instance
+                          .sendPasswordResetEmail(email: email);
+                      _showToast('비밀번호 재설정 이메일을 발송했어요');
+                    } catch (e) {
+                      _showToast('이메일 발송에 실패했어요: $e');
+                    }
+                  },
+                  child: const Text('이메일 발송',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

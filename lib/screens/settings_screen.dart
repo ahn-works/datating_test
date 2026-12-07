@@ -5,6 +5,7 @@ import '../utils/global_data.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import 'login_screen.dart';
 import 'my_page_sub_screens.dart';
 import 'profile_edit_screen.dart';
@@ -526,135 +527,51 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showLogoutDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: OomuTokens.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r18)),
-        title: const Row(
-          children: [
-            const Icon(Icons.logout, color: OomuTokens.primary, size: 22),
-            SizedBox(width: 8),
-            const Text('로그아웃',
-                style: const TextStyle(
-                    fontSize: OomuTokens.fs16,
-                    fontWeight: FontWeight.bold,
-                    color: OomuTokens.textPrimary)),
-          ],
-        ),
-        content: const Text(
-          '정말 로그아웃 하시겠습니까?\n로그아웃 후에도 계정 데이터는 안전하게 보관됩니다.',
-          style: const TextStyle(
-              fontSize: OomuTokens.fs14,
-              color: OomuTokens.textSecondary,
-              height: 1.4),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('취소',
-                style: const TextStyle(
-                    color: OomuTokens.textSecondary,
-                    fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              await authService.signOut();
-              if (!context.mounted) return;
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(
-                    builder: (_) => const LoginScreen(initialStage: 2)),
-                (_) => false,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: OomuTokens.primary,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(OomuTokens.r8)),
-            ),
-            child: const Text('로그아웃',
-                style: const TextStyle(
-                    color: OomuTokens.surface, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+  void _showLogoutDialog(BuildContext context) async {
+    final ok = await OomuSheet.confirm(
+      context,
+      title: '로그아웃',
+      message: '정말 로그아웃 할까요?\n로그아웃 후에도 계정 데이터는 안전하게 보관돼요.',
+      confirmLabel: '로그아웃',
+      confirmColor: OomuTokens.coral,
+    );
+    if (!ok || !context.mounted) return;
+    await authService.signOut();
+    if (!context.mounted) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginScreen(initialStage: 2)),
+      (_) => false,
     );
   }
 
-  void _showWithdrawDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        backgroundColor: OomuTokens.surface,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r18)),
-        title: const Row(
-          children: [
-            const Icon(Icons.warning_amber_rounded,
-                color: OomuTokens.warningRed, size: 22),
-            SizedBox(width: 8),
-            const Text('회원 탈퇴 안내',
-                style: const TextStyle(
-                    fontSize: OomuTokens.fs16,
-                    fontWeight: FontWeight.bold,
-                    color: OomuTokens.textPrimary)),
-          ],
-        ),
-        content: const Text(
-          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없습니다.\n정말 탈퇴를 진행하시겠습니까?',
-          style: const TextStyle(
-              fontSize: OomuTokens.fs13,
-              color: OomuTokens.textSecondary,
-              height: 1.45),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('취소',
-                style: const TextStyle(
-                    color: OomuTokens.textSecondary,
-                    fontWeight: FontWeight.w600)),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(dialogContext);
-              try {
-                await authService.deleteAccount();
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('회원 탈퇴 처리가 안전하게 완료되었습니다.')),
-                );
-                Navigator.pushAndRemoveUntil(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const LoginScreen(initialStage: 2)),
-                  (_) => false,
-                );
-              } catch (e) {
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('탈퇴 처리 중 오류가 발생했습니다: $e')),
-                );
-              }
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: OomuTokens.warningRed,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(OomuTokens.r8)),
-            ),
-            child: const Text('탈퇴하기',
-                style: const TextStyle(
-                    color: OomuTokens.surface, fontWeight: FontWeight.bold)),
-          ),
-        ],
-      ),
+  void _showWithdrawDialog(BuildContext context) async {
+    final ok = await OomuSheet.confirm(
+      context,
+      title: '회원 탈퇴 안내',
+      message:
+          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없어요.\n정말 탈퇴를 진행할까요?',
+      confirmLabel: '탈퇴하기',
+      confirmColor: OomuTokens.error,
     );
+    if (!ok || !context.mounted) return;
+    try {
+      await authService.deleteAccount();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('회원 탈퇴가 안전하게 완료됐어요.')),
+      );
+      Navigator.pushAndRemoveUntil(
+        context,
+        MaterialPageRoute(builder: (_) => const LoginScreen(initialStage: 2)),
+        (_) => false,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('탈퇴 처리 중 오류가 발생했어요: $e')),
+      );
+    }
   }
 
   void _showTermsDialog(BuildContext context) {

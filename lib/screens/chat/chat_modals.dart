@@ -1773,39 +1773,12 @@ class ChatModals {
                         color: OomuTokens.textMuted)),
                 onTap: () async {
                   Navigator.pop(ctx);
-                  final leave = await showDialog<bool>(
-                    context: context,
-                    builder: (dialog) => AlertDialog(
-                      backgroundColor: OomuTokens.surface,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(OomuTokens.r16)),
-                      title: const Text('대화방에서 나갈까요?',
-                          style: TextStyle(
-                              fontSize: OomuTokens.fs16,
-                              fontWeight: FontWeight.w700,
-                              color: OomuTokens.textPrimary)),
-                      content: const Text('다시 참여하려면 모임장의 대화방 연결이 필요해요.',
-                          style: TextStyle(
-                              fontSize: OomuTokens.fs14,
-                              color: OomuTokens.textSecondary)),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialog, false),
-                          child: const Text('취소',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs14,
-                                  color: OomuTokens.textSecondary)),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialog, true),
-                          child: const Text('나가기',
-                              style: TextStyle(
-                                  fontSize: OomuTokens.fs14,
-                                  fontWeight: FontWeight.w700,
-                                  color: OomuTokens.coral)),
-                        ),
-                      ],
-                    ),
+                  final leave = await OomuSheet.confirm(
+                    context,
+                    title: '대화방에서 나갈까요?',
+                    message: '다시 참여하려면 모임장의 대화방 연결이 필요해요.',
+                    confirmLabel: '나가기',
+                    confirmColor: OomuTokens.coral,
                   );
                   if (leave == true) {
                     await onLeave();

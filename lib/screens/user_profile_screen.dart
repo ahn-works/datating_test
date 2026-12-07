@@ -6,6 +6,7 @@ import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import '../ui/oomu_button.dart';
 import '../ui/oomu_tag.dart';
 import '../constants/profile_options.dart';
@@ -346,82 +347,68 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       '만남 노쇼 / 비매너 행위',
       '기타 부적절한 사유'
     ];
-    showDialog(
+    OomuSheet.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r20)),
-        title: Text('$targetType 신고 사유 선택',
-            style: const TextStyle(
-                fontWeight: FontWeight.bold, fontSize: OomuTokens.fs16)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: reasons
-              .map((r) => ListTile(
-                    dense: true,
-                    title: Text(r,
-                        style: const TextStyle(
-                            fontSize: OomuTokens.fs13,
-                            fontWeight: FontWeight.w600)),
-                    onTap: () {
-                      Navigator.pop(ctx);
-                      globalData.submitReport(
-                        targetType: targetType,
-                        targetId: _resolvedUid ?? widget.userId ?? _userName,
-                        targetUser: _userName,
-                        reason: r,
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('신고가 정상 접수되었습니다. 24시간 내 운영팀이 조치합니다.'),
-                          backgroundColor: OomuTokens.coral,
-                        ),
-                      );
-                    },
-                  ))
-              .toList(),
+      builder: (ctx) => OomuSheet(
+        title: '$targetType 신고 사유 선택',
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: OomuTokens.s8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: reasons
+                .map((r) => ListTile(
+                      title: Text(r,
+                          style: const TextStyle(
+                              fontSize: OomuTokens.fs14,
+                              fontWeight: FontWeight.w600,
+                              color: OomuTokens.textPrimary)),
+                      trailing: const Icon(Icons.chevron_right_rounded,
+                          size: 20, color: OomuTokens.textMuted),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        globalData.submitReport(
+                          targetType: targetType,
+                          targetId: _resolvedUid ?? widget.userId ?? _userName,
+                          targetUser: _userName,
+                          reason: r,
+                        );
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('신고가 접수됐어요. 24시간 내 운영팀이 조치할게요.'),
+                            backgroundColor: OomuTokens.coral,
+                          ),
+                        );
+                      },
+                    ))
+                .toList(),
+          ),
         ),
       ),
     );
   }
 
-  void _showBlockConfirmDialog(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r20)),
-        title: const Text('사용자 차단',
-            style: TextStyle(
-                fontWeight: FontWeight.bold, fontSize: OomuTokens.fs16)),
-        content: Text('$_userName님을 차단하시겠습니까?\n차단된 사용자의 모임과 대화가 즉시 숨김 처리됩니다.'),
-        actions: [
-          TextButton(
-            child: const Text('취소', style: TextStyle(color: Colors.grey)),
-            onPressed: () => Navigator.pop(ctx),
-          ),
-          TextButton(
-            child:
-                const Text('차단하기', style: TextStyle(color: Colors.redAccent)),
-            onPressed: () {
-              Navigator.pop(ctx);
-              final targetUid = (_resolvedUid ?? widget.userId ?? '').trim();
-              if (targetUid.isNotEmpty && targetUid != 'guest') {
-                globalData.blockUid(targetUid);
-              }
-              if (_userName.trim().isNotEmpty) {
-                globalData.blockUser(_userName.trim());
-              }
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('사용자가 차단되었습니다.'),
-                  backgroundColor: OomuTokens.coral,
-                ),
-              );
-            },
-          ),
-        ],
+  void _showBlockConfirmDialog(BuildContext context) async {
+    final ok = await OomuSheet.confirm(
+      context,
+      title: '사용자 차단',
+      message: '$_userName님을 차단할까요?\n차단된 사용자의 모임과 대화가 즉시 숨김 처리돼요.',
+      confirmLabel: '차단하기',
+      confirmColor: OomuTokens.error,
+    );
+    if (!ok || !context.mounted) return;
+    final targetUid = (_resolvedUid ?? widget.userId ?? '').trim();
+    if (targetUid.isNotEmpty && targetUid != 'guest') {
+      globalData.blockUid(targetUid);
+    }
+    if (_userName.trim().isNotEmpty) {
+      globalData.blockUser(_userName.trim());
+    }
+    if (!context.mounted) return;
+    Navigator.pop(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('사용자를 차단했어요.'),
+        backgroundColor: OomuTokens.coral,
       ),
     );
   }
