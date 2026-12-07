@@ -1,0 +1,45 @@
+name: Refresh Bot Meetup Dates
+
+# 봇 모임(hostUid=bot_*)의 날짜가 지나면 홈·지도에 '지난 모임'이 보인다(체크리스트 #86).
+# 매일 새벽 지난 봇 모임을 '다가올 같은 요일/시간'으로 밀어 현실감을 유지한다.
+# 멱등: 이미 미래면 아무것도 바꾸지 않는다. Firestore 만 수정하고 repo 는 건드리지 않는다.
+# 필요 시크릿: FIREBASE_SERVICE_ACCOUNT_JSON (봇 문서 수정은 규칙상 admin 권한 필요)
+
+on:
+  schedule:
+    # 매일 새벽 06:17 KST (UTC 21:17)
+    - cron: '17 21 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "미리보기만(실제 수정 안 함)이면 true"
+        required: false
+        default: 'false'
+
+jobs:
+  refresh-bot-dates:
+    runs-on: ubuntu-latest
+    name: Roll past bot meetups forward to upcoming dates
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-auth requests
+
+      - name: Refresh bot meetup dates
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          REQUIRE_FIREBASE_AUTH: "true"
+        run: |
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            python scripts/refresh_bot_meetup_dates.py --dry-run
+          else
+            python scripts/refresh_bot_meetup_dates.py
+          fi
