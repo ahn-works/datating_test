@@ -358,7 +358,7 @@ class _OomuSplashLiveMeetupPreviewState
                         item['badge']!,
                         style: const TextStyle(
                           fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
                       ),
@@ -383,7 +383,7 @@ class _OomuSplashLiveMeetupPreviewState
                   item['title']!,
                   style: TextStyle(
                     fontSize: isPrimary ? 12.5 : 11.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFFFFF9F2),
                   ),
                   maxLines: 1,
@@ -559,7 +559,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                             '성수동 · 망원동',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: Color(0xFF2B2118),
                             ),
                           ),
@@ -584,7 +584,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                         '동네인증 완료',
                         style: TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: Color(0xFF1F8A70),
                         ),
                       ),
@@ -705,7 +705,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                     item['badge'] as String,
                                     style: const TextStyle(
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: Color(0xFF2B2118),
                                     ),
                                   ),
@@ -746,7 +746,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                 item['title'] as String,
                                 style: const TextStyle(
                                   fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: Color(0xFF2B2118),
                                   height: 1.25,
                                 ),
@@ -815,7 +815,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                               item['temp'] as String,
                                               style: const TextStyle(
                                                 fontSize: 10,
-                                                fontWeight: FontWeight.w800,
+                                                fontWeight: FontWeight.w700,
                                                 color: Color(0xFFE8542F),
                                               ),
                                             ),
@@ -835,7 +835,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                         item['members'] as String,
                                         style: const TextStyle(
                                           fontSize: 10.5,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: Colors.white,
                                         ),
                                       ),
@@ -881,7 +881,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                               '성수 겉바속촉 수제 소금빵 오픈런',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Color(0xFF2B2118),
                               ),
                               maxLines: 1,
@@ -912,7 +912,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           '마감임박',
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: Color(0xFFFF5C39),
                           ),
                         ),
@@ -1036,7 +1036,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                       '공연·전시와 동네 핫플 발견',
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF2B2118),
                       ),
                     ),
@@ -1223,7 +1223,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                       badge,
                       style: const TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
@@ -1241,7 +1241,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                   title,
                   style: const TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF2B2118),
                     height: 1.25,
                   ),
@@ -1359,7 +1359,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                               '성수 소소스팟 비스트로 와인 모임',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Color(0xFF2B2118),
                               ),
                               maxLines: 1,
@@ -1441,7 +1441,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                               '이번 주 와인 모임',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),

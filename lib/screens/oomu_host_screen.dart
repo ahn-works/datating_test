@@ -398,7 +398,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                         Text('커버 사진 등록',
                             style: TextStyle(
                                 fontSize: OomuTokens.fs18,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                         const Spacer(),
                         IconButton(
@@ -434,7 +434,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                                   const SizedBox(height: 6),
                                   Text('사진 찍기',
                                       style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: OomuTokens.fs13,
                                           color: textPrimary)),
                                   Text('카메라 촬영',
@@ -471,7 +471,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                                   const SizedBox(height: 6),
                                   Text('사진 불러오기',
                                       style: TextStyle(
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           fontSize: OomuTokens.fs13,
                                           color: textPrimary)),
                                   Text('갤러리 / 앨범',
@@ -764,7 +764,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           title: Text('새로운 모임 열기',
               style: TextStyle(
                   color: textPrimary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18)),
           leading: IconButton(
             icon: Icon(Icons.close, color: textPrimary),
@@ -841,7 +841,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         title: Text('새로운 모임 열기',
             style: TextStyle(
                 color: textPrimary,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: OomuTokens.fs18)),
         leading: IconButton(
           icon: Icon(Icons.close, color: textPrimary),
@@ -909,7 +909,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('어떤 취향의 모임인가요?',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 14),
 
@@ -1036,7 +1036,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('모임의 기본 정보',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 16),
             _buildTextField(
@@ -1073,7 +1073,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             Text('참여 조건 설정',
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary)),
             const SizedBox(height: 16),
             _buildSettingRow('참여 인원', _memberCount, () {

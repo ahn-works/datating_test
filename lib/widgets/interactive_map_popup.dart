@@ -113,7 +113,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                                   style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 9.5,
-                                      fontWeight: FontWeight.w900),
+                                      fontWeight: FontWeight.w700),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -160,7 +160,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                       icon: const Icon(Icons.my_location_rounded, size: 18),
                       label: const Text('네이버 지도 보기',
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w800)),
+                              fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -184,7 +184,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                           size: 18, color: Color(0xFF03C75A)),
                       label: const Text('네이버 길찾기',
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w800)),
+                              fontSize: 14, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],

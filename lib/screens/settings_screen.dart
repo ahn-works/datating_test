@@ -140,7 +140,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 overflow: TextOverflow.ellipsis,
                                                 style: const TextStyle(
                                                   fontSize: OomuTokens.fs16,
-                                                  fontWeight: FontWeight.w800,
+                                                  fontWeight: FontWeight.w700,
                                                   color: OomuTokens.textPrimary,
                                                 ),
                                               ),
@@ -163,7 +163,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                                 displayTemp,
                                                 style: TextStyle(
                                                   fontSize: OomuTokens.fs11,
-                                                  fontWeight: FontWeight.w800,
+                                                  fontWeight: FontWeight.w700,
                                                   color: parsedTemp != null
                                                       ? OomuTokens.primary
                                                       : OomuTokens
@@ -613,7 +613,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       child: const Text('이용약관 및 커뮤니티 정책',
                           style: const TextStyle(
                               fontSize: OomuTokens.fs16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.textPrimary)),
                     ),
                     IconButton(

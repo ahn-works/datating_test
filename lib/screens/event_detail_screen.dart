@@ -170,7 +170,7 @@ class EventDetailScreen extends StatelessWidget {
                                           : location,
                                       style: const TextStyle(
                                           fontSize: OomuTokens.fs14,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: textPrimary)),
                                 ],
                               ),
@@ -220,7 +220,7 @@ class EventDetailScreen extends StatelessWidget {
                                   Text(period,
                                       style: const TextStyle(
                                           fontSize: OomuTokens.fs14,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: textPrimary)),
                                 ],
                               ),
@@ -256,7 +256,7 @@ class EventDetailScreen extends StatelessWidget {
                                           : '$category · $vibe',
                                       style: const TextStyle(
                                           fontSize: OomuTokens.fs14,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: textPrimary)),
                                 ],
                               ),
@@ -273,7 +273,7 @@ class EventDetailScreen extends StatelessWidget {
                   const Text('어떤 곳인가요?',
                       style: TextStyle(
                           fontSize: OomuTokens.fs16,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: textPrimary)),
                   const SizedBox(height: 8),
                   Container(
@@ -322,7 +322,7 @@ class EventDetailScreen extends StatelessWidget {
                               '동네 발견 꿀팁',
                               style: TextStyle(
                                 fontSize: OomuTokens.fs14,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary,
                               ),
                             ),

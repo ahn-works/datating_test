@@ -462,7 +462,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 const Text('활동 동네 선택 (다음 지도 연동)',
                     style: TextStyle(
                         fontSize: OomuTokens.fs18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textTitle)),
                 const SizedBox(height: 8),
                 const Text('자주 모이거나 활동하는 동네를 선택해 주세요',
@@ -818,7 +818,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '프로필 사진을 등록해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1004,7 +1004,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                       style: TextStyle(
                           color: Colors.white,
                           fontSize: OomuTokens.fs11,
-                          fontWeight: FontWeight.w800)),
+                          fontWeight: FontWeight.w700)),
                 ),
               ),
 
@@ -1039,7 +1039,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '기본 정보를 입력해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1113,7 +1113,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '활동 동네를 설정해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),
@@ -1204,7 +1204,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                   Text(_selectedDong,
                       style: const TextStyle(
                           fontSize: OomuTokens.fs15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: textTitle)),
                   const SizedBox(height: 2),
                   const Text('내 위치 기반 동네 인증 완료',
@@ -1277,7 +1277,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
           '취향과 관심사를 선택해 주세요',
           style: TextStyle(
               fontSize: OomuTokens.fs22,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               color: textTitle,
               height: 1.35,
               letterSpacing: -0.4),

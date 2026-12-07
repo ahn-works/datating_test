@@ -54,7 +54,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
         elevation: 0,
         title: Text('내 모임',
             style: TextStyle(
-                color: textPrimary, fontSize: OomuTokens.fs24, fontWeight: FontWeight.w800)),
+                color: textPrimary, fontSize: OomuTokens.fs24, fontWeight: FontWeight.w700)),
         bottom: TabBar(
           controller: _tabController,
           labelColor: textPrimary,
@@ -62,7 +62,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
           indicatorColor: accentColor,
           indicatorWeight: 3,
           labelStyle:
-              const TextStyle(fontWeight: FontWeight.w800, fontSize: OomuTokens.fs16),
+              const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs16),
           unselectedLabelStyle:
               const TextStyle(fontWeight: FontWeight.w600, fontSize: OomuTokens.fs16),
           tabs: const [
@@ -294,7 +294,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                       (meetup['title'] ?? '').toString(),
                                       style: TextStyle(
                                           fontSize: OomuTokens.fs18,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: textPrimary),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis),
@@ -374,7 +374,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       unselectedItemColor: OomuTokens.textSecondary,
       showUnselectedLabels: true,
       selectedLabelStyle:
-          const TextStyle(fontWeight: FontWeight.w800, fontSize: OomuTokens.fs11),
+          const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs11),
       unselectedLabelStyle:
           const TextStyle(fontWeight: FontWeight.w600, fontSize: OomuTokens.fs11),
       elevation: 20,

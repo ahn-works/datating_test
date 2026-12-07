@@ -42,7 +42,7 @@ class _SavedMeetupsScreenState extends State<SavedMeetupsScreen> {
           '내가 찜한 모임',
           style: TextStyle(
             color: textPrimary,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             fontSize: OomuTokens.fs18,
             letterSpacing: -0.4,
           ),
@@ -110,7 +110,7 @@ class _SavedMeetupsScreenState extends State<SavedMeetupsScreen> {
                         '찜 해제',
                         style: TextStyle(
                           color: Colors.white,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           fontSize: OomuTokens.fs14,
                         ),
                       ),
@@ -238,7 +238,7 @@ class _SavedMeetupsScreenState extends State<SavedMeetupsScreen> {
                                     maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       fontSize: OomuTokens.fs15,
                                       height: 1.35,
                                       color: textPrimary,

@@ -45,7 +45,7 @@ class EmptyStateScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: OomuTokens.fs18,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: OomuTokens.textPrimary,
                 letterSpacing: -0.4,
               ),
@@ -80,7 +80,7 @@ class EmptyStateScreen extends StatelessWidget {
                   actionLabel!,
                   style: const TextStyle(
                     fontSize: OomuTokens.fs14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),

@@ -51,7 +51,7 @@ class ErrorScreen extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontSize: OomuTokens.fs20,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: OomuTokens.textPrimary,
                   letterSpacing: -0.4,
                 ),
@@ -94,7 +94,7 @@ class ErrorScreen extends StatelessWidget {
                       }
                     },
                     icon: const Icon(Icons.refresh_rounded, size: 18),
-                    label: const Text('다시 시도', style: TextStyle(fontWeight: FontWeight.w800)),
+                    label: const Text('다시 시도', style: TextStyle(fontWeight: FontWeight.w700)),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: OomuTokens.coral,
                       foregroundColor: Colors.white,

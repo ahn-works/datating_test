@@ -237,14 +237,14 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       child: const Text('장소 선택',
                           style: TextStyle(
                               color: coralAccent,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               fontSize: 13)),
                     ),
                     const SizedBox(width: 8),
                     const Text('모임 장소 검색 및 설정',
                         style: TextStyle(
                             fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: textPrimary)),
                   ],
                 ),
@@ -435,7 +435,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                     item.name,
                     style: TextStyle(
                       fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w700,
+                          isSelected ? FontWeight.w700 : FontWeight.w700,
                       fontSize: 14,
                       color: isSelected ? coralAccent : textPrimary,
                     ),
@@ -491,7 +491,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                               : '선택된 장소 없음',
                           style: const TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: textPrimary),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -525,7 +525,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       icon: const Icon(Icons.check_rounded, size: 20),
                       label: const Text('이 위치로 장소 설정하기',
                           style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w800)),
+                              fontSize: 16, fontWeight: FontWeight.w700)),
                       onPressed: _selectedResult == null
                           ? null
                           : () => Navigator.pop(context, _selectedResult),

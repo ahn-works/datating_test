@@ -163,7 +163,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                             '아는 사람 만나지 않기 (연락처 지인 차단)',
                             style: TextStyle(
                               fontSize: OomuTokens.fs15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.textPrimary,
                             ),
                           ),
@@ -299,7 +299,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                         '차단된 연락처 지인 (${blockedPhones.length}명)',
                         style: const TextStyle(
                           fontSize: OomuTokens.fs15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.textPrimary,
                         ),
                       ),
@@ -424,7 +424,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     '앱 내 차단한 사용자 (${blockedList.length}명)',
                     style: const TextStyle(
                       fontSize: OomuTokens.fs15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: OomuTokens.textPrimary,
                     ),
                   ),

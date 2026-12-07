@@ -33,7 +33,7 @@ class _FilterScreenState extends State<FilterScreen> {
           title: Text('상세 필터',
               style: TextStyle(
                   color: textPrimary,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18)),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -55,7 +55,7 @@ class _FilterScreenState extends State<FilterScreen> {
         body: ListView(padding: const EdgeInsets.all(24), children: [
           Text('나이대',
               style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),
@@ -78,7 +78,7 @@ class _FilterScreenState extends State<FilterScreen> {
           const SizedBox(height: 40),
           Text('성별',
               style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),
@@ -106,7 +106,7 @@ class _FilterScreenState extends State<FilterScreen> {
           const SizedBox(height: 40),
           Text('관심 카테고리',
               style: TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: OomuTokens.fs18,
                   color: textPrimary)),
           const SizedBox(height: 16),

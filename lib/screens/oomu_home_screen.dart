@@ -377,7 +377,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         Text('우리 동네 설정',
                             style: TextStyle(
                                 fontSize: OomuTokens.fs20,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                         const Spacer(),
                         Container(
@@ -482,7 +482,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   : '현재 위치로 동네 자동 찾기 (GPS 연동)',
                               style: TextStyle(
                                   color: coralAccent,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: OomuTokens.fs14),
                             ),
                           ],
@@ -592,7 +592,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     dong,
                                     style: TextStyle(
                                       fontWeight: isSelected
-                                          ? FontWeight.w800
+                                          ? FontWeight.w700
                                           : FontWeight.w500,
                                       color: isSelected
                                           ? coralAccent
@@ -1125,7 +1125,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                             'OOMU 카테고리 전체 체계도',
                             style: TextStyle(
                                 fontSize: OomuTokens.fs18,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary),
                           ),
                           const SizedBox(height: 4),
@@ -1223,7 +1223,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                               title: Text(
                                 mainCat.name,
                                 style: TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     fontSize: OomuTokens.fs15,
                                     color: textPrimary),
                               ),

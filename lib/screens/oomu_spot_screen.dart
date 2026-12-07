@@ -184,7 +184,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                 spot['title'],
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary),
               ),
               const SizedBox(height: 8),
@@ -332,7 +332,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                 Text('소소스팟 번개 개설하기',
                     style: TextStyle(
                         fontSize: OomuTokens.fs20,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: textPrimary)),
                 const SizedBox(height: 6),
                 Text('지금 주변 10~30분 이내에 만날 즉석 모임을 만들어보세요.',
@@ -475,14 +475,14 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
               child: const Text('LIVE',
                   style: TextStyle(
                       color: Colors.white,
-                      fontWeight: FontWeight.w900,
+                      fontWeight: FontWeight.w700,
                       fontSize: OomuTokens.fs11)),
             ),
             const SizedBox(width: 8),
             Text('소소스팟 (SoSo Spot)',
                 style: TextStyle(
                     color: textPrimary,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     fontSize: OomuTokens.fs18)),
           ],
         ),
@@ -552,7 +552,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: OomuTokens.fs15,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             height: 1.3),
                       ),
                     ],
@@ -727,7 +727,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                               spot['title'],
                               style: TextStyle(
                                   fontSize: OomuTokens.fs16,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: textPrimary),
                             ),
                             const SizedBox(height: 4),
@@ -1022,7 +1022,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: OomuTokens.fs20,
-                            fontWeight: FontWeight.w900,
+                            fontWeight: FontWeight.w700,
                             height: 1.25,
                           ),
                         ),
@@ -1072,7 +1072,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                               Text(location,
                                   style: TextStyle(
                                       fontSize: OomuTokens.fs14,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: textPrimary)),
                             ],
                           ),
@@ -1126,7 +1126,7 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
                                         '$host (호스트)',
                                         style: TextStyle(
                                             fontSize: OomuTokens.fs14,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             color: textPrimary),
                                       ),
                                       const SizedBox(width: 6),

@@ -618,7 +618,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '카카오톡으로 시작하기',
                 style: TextStyle(
                   fontSize: OomuTokens.fs18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: OomuTokens.textPrimary,
                 ),
               ),
@@ -824,7 +824,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '우리 동네 모임, OOMU',
                 style: TextStyle(
                   fontSize: OomuTokens.fs26,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
                   color: colorText,
                 ),
@@ -1073,7 +1073,7 @@ class _LoginScreenState extends State<LoginScreen>
                                         text: const TextSpan(
                                           style: TextStyle(
                                             fontSize: OomuTokens.fs36,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             letterSpacing: 7.0,
                                           ),
                                           children: [
@@ -1180,7 +1180,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: TextStyle(
                       fontFamily: OomuTokens.fontFamily,
                       fontSize: OomuTokens.fs20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                       color: OomuTokens.textPrimary,
                     ),
@@ -1465,7 +1465,7 @@ class _LoginScreenState extends State<LoginScreen>
                   style: TextStyle(
                     fontFamily: OomuTokens.fontFamily,
                     fontSize: OomuTokens.fs22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
                   ),
                   children: [
@@ -1687,7 +1687,7 @@ class _LoginScreenState extends State<LoginScreen>
                         'N',
                         style: TextStyle(
                           fontSize: OomuTokens.fs16,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.surface,
                         ),
                       ),
@@ -1794,7 +1794,7 @@ class _LoginScreenState extends State<LoginScreen>
                   '회원가입',
                   style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: colorText,
                   ),
                 ),
@@ -2135,7 +2135,7 @@ class _LoginScreenState extends State<LoginScreen>
               title,
               style: TextStyle(
                 fontSize: isBold ? OomuTokens.fs15 : OomuTokens.fs14,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
                 color: colorText,
               ),
             ),
@@ -2204,7 +2204,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '이메일 찾기',
                 style: TextStyle(
                   fontSize: OomuTokens.fs18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: colorText,
                 ),
               ),
@@ -2370,7 +2370,7 @@ class _LoginScreenState extends State<LoginScreen>
                     '가입된 이메일을 찾았어요',
                     style: TextStyle(
                       fontSize: OomuTokens.fs20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: colorText,
                     ),
                   ),

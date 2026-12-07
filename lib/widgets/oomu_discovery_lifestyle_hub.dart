@@ -506,7 +506,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     'N 실검',
                     style: TextStyle(
                       fontSize: OomuTokens.fs11,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: surfaceWhite,
                     ),
                   ),
@@ -517,7 +517,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     '실시간 인기 검색어', // 360px에서 잘려 짧게
                     style: TextStyle(
                       fontSize: OomuTokens.fs15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: textPrimary,
                     ),
                     maxLines: 1,
@@ -571,7 +571,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         overflow: TextOverflow.clip,
                         style: TextStyle(
                           fontSize: OomuTokens.fs14,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: isTop3 ? textPrimary : textSecondary, // 순위 강조는 굵기·명도로(코랄 남용 방지)
                         ),
                       ),
@@ -619,7 +619,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontSize: OomuTokens.fs11,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         // 변동 표시는 중립색(코랄은 CTA·선택 탭·하트·안 읽음 점에만)
                         color: change.contains('▲') ||
                                 change == 'HOT' ||
@@ -703,7 +703,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   : '오늘 $_dongLabel에서 즐기기 좋은 실시간 로컬 맛집 & 다이닝 큐레이션',
               style: const TextStyle(
                 fontSize: 15.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 color: textPrimary,
                 height: 1.35,
               ),
@@ -838,7 +838,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     style: TextStyle(
                       fontSize: 11.5,
                       fontWeight:
-                          isSelected ? FontWeight.w800 : FontWeight.w600,
+                          isSelected ? FontWeight.w700 : FontWeight.w600,
                       color: isSelected ? brandCoral : textPrimary,
                     ),
                   ),
@@ -868,7 +868,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   '$_dongLabel ${currentCat['label']}',
                   style: const TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
                 ),
@@ -1603,7 +1603,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         '직접 요리하기 귀찮을 땐? $_dongLabel 근처 추천 식당',
                         style: const TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: textPrimary,
                         ),
                       ),
@@ -1762,7 +1762,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 (spot['title'] ?? '').toString(),
                 style: const TextStyle(
                   fontSize: 18.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
                 ),
@@ -1911,7 +1911,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 (sub['title'] ?? '').toString(),
                 style: const TextStyle(
                   fontSize: 18.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
                 ),
@@ -2035,7 +2035,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 (item['title'] ?? '').toString(),
                 style: const TextStyle(
                   fontSize: 18.5,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: textPrimary,
                   height: 1.35,
                 ),
@@ -2176,7 +2176,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         '96점 · 최상',
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: brandCoral,
                         ),
                       ),
@@ -2330,7 +2330,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                         item['revealedName']!,
                                         style: const TextStyle(
                                           fontSize: 11,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: brandCoral,
                                         ),
                                         textAlign: TextAlign.center,
@@ -2494,7 +2494,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           '$percentA% ($_balanceVotesA표)',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color:
                                 _balanceVote == 0 ? brandCoral : textSecondary,
                           ),
@@ -2545,7 +2545,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           '$percentB% ($_balanceVotesB표)',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color:
                                 _balanceVote == 1 ? brandCoral : textSecondary,
                           ),

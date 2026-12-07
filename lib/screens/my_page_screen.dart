@@ -192,7 +192,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       Text('프로필 사진 선택',
                           style: TextStyle(
                               fontSize: OomuTokens.fs20,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: textPrimary)),
                       const Spacer(),
                       // 저장소 이름 뱃지는 개발 빌드에서만(사용자 화면에 개발자용 문구 금지, 체크리스트 35번)
@@ -255,7 +255,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 const SizedBox(height: 10),
                                 const Text('사진 찍기',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: OomuTokens.fs15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
@@ -301,7 +301,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 const SizedBox(height: 10),
                                 const Text('사진 불러오기',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         fontSize: OomuTokens.fs15,
                                         color: OomuTokens.textPrimary)),
                                 const SizedBox(height: 4),
@@ -554,7 +554,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         Text('알림 설정',
                             style: TextStyle(
                                 fontSize: OomuTokens.fs20,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: textPrimary)),
                       ],
                     ),
@@ -1146,7 +1146,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         : '정보 없음',
                                     style: const TextStyle(
                                       fontSize: OomuTokens.fs18,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: OomuTokens.coral,
                                       letterSpacing: -0.3,
                                       fontFamily: OomuTokens.fontFamily,

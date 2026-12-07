@@ -37,7 +37,7 @@ Widget buildNaverMapWidget({
                 '네이버 지도',
                 style: TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w900,
+                  fontWeight: FontWeight.w700,
                   fontSize: 12,
                 ),
               ),
@@ -51,7 +51,7 @@ Widget buildNaverMapWidget({
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   fontSize: 15,
                   color: Color(0xFF191919),
                 ),

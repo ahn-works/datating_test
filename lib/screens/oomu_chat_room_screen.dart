@@ -425,7 +425,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                             'NAVER 지도',
                             style: TextStyle(
                               fontSize: OomuTokens.fs11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.surface,
                             ),
                           ),
@@ -436,7 +436,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                             '단톡방 멤버 중간 지점(Midpoint) 추천',
                             style: TextStyle(
                               fontSize: OomuTokens.fs16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.textPrimary,
                             ),
                           ),
@@ -573,7 +573,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                                   '추천 중간 지점: $midName',
                                   style: const TextStyle(
                                     fontSize: OomuTokens.fs13,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: OomuTokens.textPrimary,
                                   ),
                                 ),
@@ -613,7 +613,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                         '중간 지점 인근 네이버 지도 검증 핫플 TOP 3',
                         style: TextStyle(
                           fontSize: OomuTokens.fs13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.textPrimary,
                         ),
                       ),
