@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 
 /// OOMU 앱 스플래시 및 인트로 온보딩 전용 실제 모임 UI 쇼케이스 위젯
@@ -313,7 +314,7 @@ class _OomuSplashLiveMeetupPreviewState
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF2D231B).withValues(alpha: isPrimary ? 0.96 : 0.78),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(OomuTokens.r16),
         border: Border.all(
           color: isPrimary
               ? const Color(0xFFFF7A55).withValues(alpha: 0.42)
@@ -521,7 +522,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF9F2),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -558,7 +559,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           Text(
                             '성수동 · 망원동',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: OomuTokens.fs12,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF2B2118),
                             ),
@@ -651,7 +652,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                     key: ValueKey<int>(_activeIndex),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(OomuTokens.r18),
                       border: Border.all(color: const Color(0xFFF0E6D4)),
                       boxShadow: [
                         BoxShadow(
@@ -766,7 +767,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                     child: Text(
                                       item['schedule'] as String,
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.w600,
                                         color: Color(0xFF7D6F5E),
                                       ),
@@ -858,13 +859,13 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                     border: Border.all(color: const Color(0xFFF0E6D4)),
                   ),
                   child: Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(OomuTokens.r9),
                         child: Image(
                           image: appImg('assets/images/cover_salt_bread.jpg'),
                           width: 38,
@@ -1014,7 +1015,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF9F2),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -1043,7 +1044,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                     Text(
                       '전체보기 >',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFFF5C39),
                       ),
@@ -1175,7 +1176,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
       duration: const Duration(milliseconds: 260),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(OomuTokens.r14),
         border: Border.all(
           color: isHighlighted
               ? badgeColor.withValues(alpha: 0.65)
@@ -1240,7 +1241,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: OomuTokens.fs11,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF2B2118),
                     height: 1.25,
@@ -1310,7 +1311,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
             width: 328,
             decoration: BoxDecoration(
               color: const Color(0xFFFBF6EC),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -1408,7 +1409,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFF7A55), Color(0xFFFF5C39)],
                     ),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFFF5C39).withValues(alpha: 0.25),
@@ -1424,7 +1425,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                         height: 28,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(OomuTokens.r9),
                         ),
                         child: const Icon(
                           Icons.wine_bar_rounded,
@@ -1504,16 +1505,16 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                           decoration: const BoxDecoration(
                             color: Color(0xFFFF5C39),
                             borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(14),
-                              topRight: Radius.circular(4),
-                              bottomLeft: Radius.circular(14),
-                              bottomRight: Radius.circular(14),
+                              topLeft: Radius.circular(OomuTokens.r14),
+                              topRight: Radius.circular(OomuTokens.r4),
+                              bottomLeft: Radius.circular(OomuTokens.r14),
+                              bottomRight: Radius.circular(OomuTokens.r14),
                             ),
                           ),
                           child: const Text(
                             '저도 참여 완료했어요! 금요일에 봬요',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
@@ -1562,7 +1563,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                           child: const Text(
                             '메시지 보내기…',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               color: Color(0xFFA99A87),
                             ),
                           ),
@@ -1631,17 +1632,17 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(4),
-                    topRight: Radius.circular(14),
-                    bottomLeft: Radius.circular(14),
-                    bottomRight: Radius.circular(14),
+                    topLeft: Radius.circular(OomuTokens.r4),
+                    topRight: Radius.circular(OomuTokens.r14),
+                    bottomLeft: Radius.circular(OomuTokens.r14),
+                    bottomRight: Radius.circular(OomuTokens.r14),
                   ),
                   border: Border.all(color: const Color(0xFFF0E6D4)),
                 ),
                 child: Text(
                   text,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: OomuTokens.fs11,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF2B2118),
                     height: 1.35,
@@ -1651,7 +1652,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
               if (photoAttachment != null) ...[
                 const SizedBox(height: 4),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(OomuTokens.r10),
                   child: SizedBox(
                     width: 170,
                     height: 54,

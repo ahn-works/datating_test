@@ -24,7 +24,7 @@ class MeetupParticipationAction extends StatelessWidget {
               foregroundColor: Colors.white,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
+                  borderRadius: BorderRadius.circular(OomuTokens.r12)),
             ),
             child: Text(text, textAlign: TextAlign.center)),
       );
@@ -50,7 +50,7 @@ class MeetupParticipationAction extends StatelessWidget {
             foregroundColor: OomuUiHelpers.textSecondary,
             side: const BorderSide(color: OomuUiHelpers.borderNeutral),
             shape:
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r12)),
           ),
         ),
       );
@@ -152,7 +152,7 @@ class MeetupParticipationAction extends StatelessWidget {
           const Padding(
               padding: EdgeInsets.all(20),
               child: Text('참여 신청 관리',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+                  style: TextStyle(fontSize: OomuTokens.fs20, fontWeight: FontWeight.w700))),
           Expanded(
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance

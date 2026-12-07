@@ -18,7 +18,7 @@ class UgcActionSheets {
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         child: SafeArea(
@@ -30,7 +30,7 @@ class UgcActionSheets {
                 height: 4,
                 decoration: BoxDecoration(
                   color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2),
+                  borderRadius: BorderRadius.circular(OomuTokens.r2),
                 ),
               ),
               const SizedBox(height: 18),
@@ -40,7 +40,7 @@ class UgcActionSheets {
                   Text(
                     '내 게시글 관리',
                     style: TextStyle(
-                      fontSize: 16,
+                      fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.bold,
                       color: Colors.black87,
                     ),
@@ -95,7 +95,7 @@ class UgcActionSheets {
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         child: SafeArea(
@@ -107,7 +107,7 @@ class UgcActionSheets {
                 height: 4,
                 decoration: BoxDecoration(
                     color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2)),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2)),
               ),
               const SizedBox(height: 18),
               Row(
@@ -116,7 +116,7 @@ class UgcActionSheets {
                   Text(
                     '$contentType 관리',
                     style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
                         color: Colors.black87),
                   ),
@@ -136,7 +136,7 @@ class UgcActionSheets {
                 title: Text('이 $contentType 신고하기',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('부적절한 내용, 스팸, 혐오 표현 등',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
                 trailing: const Icon(Icons.chevron_right,
                     color: Colors.grey, size: 20),
                 onTap: () {
@@ -163,7 +163,7 @@ class UgcActionSheets {
                 title: Text('작성자($author) 차단하기',
                     style: const TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('이 사용자의 모든 글과 메시지를 즉시 숨깁니다',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
                 trailing: const Icon(Icons.chevron_right,
                     color: Colors.grey, size: 20),
                 onTap: () {
@@ -196,7 +196,7 @@ class UgcActionSheets {
       builder: (ctx) => Container(
         decoration: const BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
         ),
         padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
         child: SafeArea(
@@ -208,7 +208,7 @@ class UgcActionSheets {
                 height: 4,
                 decoration: BoxDecoration(
                     color: Colors.grey[300],
-                    borderRadius: BorderRadius.circular(2)),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2)),
               ),
               const SizedBox(height: 18),
               Row(
@@ -217,7 +217,7 @@ class UgcActionSheets {
                   Text(
                     '$userName님 관리',
                     style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
                         color: Colors.black87),
                   ),
@@ -237,7 +237,7 @@ class UgcActionSheets {
                 title: const Text('이 사용자 신고하기',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('비매너 행위, 불쾌한 언어, 사기 사칭 등',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
                 trailing: const Icon(Icons.chevron_right,
                     color: Colors.grey, size: 20),
                 onTap: () {
@@ -263,7 +263,7 @@ class UgcActionSheets {
                 title: const Text('이 사용자 차단하기',
                     style: TextStyle(fontWeight: FontWeight.w600)),
                 subtitle: const Text('모임 및 대화에서 서로 영구 제외됩니다',
-                    style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    style: TextStyle(fontSize: OomuTokens.fs12, color: Colors.grey)),
                 trailing: const Icon(Icons.chevron_right,
                     color: Colors.grey, size: 20),
                 onTap: () {

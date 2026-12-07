@@ -32,15 +32,15 @@ class OomuDiscoveryLifestyleHub extends StatefulWidget {
 
 class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   // docs/OOMU_UI_GUIDE.md 공식 컬러 토큰
-  static const Color surfaceWhite = Color(0xFFFFFFFF);
-  static const Color subtleSurface = Color(0xFFF2F4F7);
-  static const Color borderSlate = Color(0xFFEAECF0);
-  static const Color textPrimary = Color(0xFF191F28);
-  static const Color textBody = Color(0xFF333D4B);
-  static const Color textSecondary = Color(0xFF6B7684);
-  static const Color textMuted = Color(0xFF8B95A1);
-  static const Color brandCoral = Color(0xFFF25767);
-  static const Color brandTint = Color(0xFFFFF0F2);
+  static const Color surfaceWhite = OomuTokens.surface;
+  static const Color subtleSurface = OomuTokens.surfaceMuted;
+  static const Color borderSlate = OomuTokens.border;
+  static const Color textPrimary = OomuTokens.naverNavy;
+  static const Color textBody = OomuTokens.textBody;
+  static const Color textSecondary = OomuTokens.textMuted;
+  static const Color textMuted = OomuTokens.textMuted;
+  static const Color brandCoral = OomuTokens.coral;
+  static const Color brandTint = OomuTokens.primarySubtle;
 
   final DiscoveryApiService _service = DiscoveryApiService.instance;
 
@@ -652,7 +652,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           color: surfaceWhite,
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(OomuTokens.r18),
           border: Border.all(color: borderSlate),
         ),
         child: Column(
@@ -667,7 +667,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: brandTint,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(OomuTokens.r6),
                     ),
                     child: Text(
                       data != null && data.hasWeather
@@ -686,7 +686,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 const SizedBox(width: 6),
                 InkWell(
                   onTap: _loadWeatherAndRecipes,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(OomuTokens.r8),
                   child: const Padding(
                     padding: EdgeInsets.all(4),
                     child: Icon(Icons.refresh_rounded,
@@ -765,7 +765,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
         decoration: BoxDecoration(
           color: subtleSurface,
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(OomuTokens.r10),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -778,7 +778,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
-                  fontSize: 12,
+                  fontSize: OomuTokens.fs12,
                   fontWeight: FontWeight.w700,
                   color: textPrimary,
                 ),
@@ -867,7 +867,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 Text(
                   '$_dongLabel ${currentCat['label']}',
                   style: const TextStyle(
-                    fontSize: 17,
+                    fontSize: OomuTokens.fs17,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
@@ -888,7 +888,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             padding: const EdgeInsets.all(3),
             decoration: BoxDecoration(
               color: subtleSurface,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(OomuTokens.r10),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -992,12 +992,12 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 label: const Text('다시 불러오기',
                     style: TextStyle(
                         color: brandCoral,
-                        fontSize: 13,
+                        fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: brandCoral),
                   shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20)),
+                      borderRadius: BorderRadius.circular(OomuTokens.r20)),
                 ),
               ),
             ],
@@ -1195,7 +1195,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       child: Container(
         decoration: BoxDecoration(
           color: surfaceWhite,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(OomuTokens.r16),
           border: Border.all(color: borderSlate),
         ),
         child: Column(
@@ -1227,7 +1227,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                             horizontal: 7, vertical: 3.5),
                         decoration: BoxDecoration(
                           color: textPrimary.withValues(alpha: 0.86),
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(OomuTokens.r6),
                         ),
                         child: Text(
                           (item['badge'] ?? '').toString(),
@@ -1251,7 +1251,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   Text(
                     (item['category'] ?? '').toString(),
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: OomuTokens.fs11,
                       fontWeight: FontWeight.w700,
                       color: textSecondary,
                     ),
@@ -1318,7 +1318,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                             horizontal: 4, vertical: 1),
                         decoration: BoxDecoration(
                           color: brandTint,
-                          borderRadius: BorderRadius.circular(4),
+                          borderRadius: BorderRadius.circular(OomuTokens.r4),
                         ),
                         child: Text(
                           item['mannerTemp'] != null
@@ -1350,14 +1350,14 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: surfaceWhite,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(OomuTokens.r16),
           border: Border.all(color: borderSlate),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
               child: SizedBox(
                 width: 80,
                 height: 80,
@@ -1429,7 +1429,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: OomuTokens.fs12,
                       color: textSecondary,
                     ),
                   ),
@@ -1463,7 +1463,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       backgroundColor: surfaceWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1478,7 +1478,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: borderSlate,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
               ),
@@ -1490,7 +1490,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: brandTint,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(OomuTokens.r6),
                     ),
                     child: Text(
                       recipe.category,
@@ -1529,7 +1529,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               Text(
                 recipe.subtitle,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: OomuTokens.fs14,
                   color: textBody,
                   height: 1.45,
                 ),
@@ -1556,7 +1556,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                             horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
                           color: subtleSurface,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(OomuTokens.r8),
                         ),
                         child: Text(
                           ing,
@@ -1594,7 +1594,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: subtleSurface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(OomuTokens.r12),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1621,7 +1621,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
-                                      fontSize: 12,
+                                      fontSize: OomuTokens.fs12,
                                       fontWeight: FontWeight.w600,
                                       color: textBody,
                                     ),
@@ -1646,7 +1646,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           side: const BorderSide(color: borderSlate),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r12),
                           ),
                         ),
                         onPressed: () {
@@ -1676,7 +1676,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           foregroundColor: Colors.white,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(OomuTokens.r12),
                           ),
                         ),
                         onPressed: () => Navigator.pop(ctx),
@@ -1708,7 +1708,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       backgroundColor: surfaceWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1723,7 +1723,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: borderSlate,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
               ),
@@ -1735,7 +1735,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
                       color: brandTint,
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(OomuTokens.r6),
                     ),
                     child: Text(
                       (spot['badge'] ?? '동네 추천').toString(),
@@ -1782,7 +1782,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: subtleSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(OomuTokens.r12),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1790,7 +1790,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     Text(
                       '동네 혜택: ${(spot['benefit'] ?? '').toString()}',
                       style: const TextStyle(
-                        fontSize: 13,
+                        fontSize: OomuTokens.fs13,
                         fontWeight: FontWeight.w700,
                         color: brandCoral,
                       ),
@@ -1813,7 +1813,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 const Text(
                   '대표 메뉴',
                   style: TextStyle(
-                    fontSize: 14,
+                    fontSize: OomuTokens.fs14,
                     fontWeight: FontWeight.w700,
                     color: textPrimary,
                   ),
@@ -1824,7 +1824,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       child: Text(
                         '• $m',
                         style: const TextStyle(
-                            fontSize: 13, color: textBody, height: 1.4),
+                            fontSize: OomuTokens.fs13, color: textBody, height: 1.4),
                       ),
                     )),
               ],
@@ -1838,7 +1838,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                     ),
                   ),
                   onPressed: () {
@@ -1871,7 +1871,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       backgroundColor: surfaceWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -1886,7 +1886,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: borderSlate,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
               ),
@@ -1895,7 +1895,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: brandTint,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(OomuTokens.r6),
                 ),
                 child: Text(
                   '${(sub['badge'] ?? '청년지원금').toString()}',
@@ -1931,7 +1931,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: subtleSurface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(OomuTokens.r12),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1939,7 +1939,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     Text(
                       '지원 내용: ${sub['benefit']}',
                       style: const TextStyle(
-                          fontSize: 13,
+                          fontSize: OomuTokens.fs13,
                           fontWeight: FontWeight.w700,
                           color: textPrimary),
                     ),
@@ -1968,7 +1968,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                     ),
                   ),
                   onPressed: () => Navigator.pop(ctx),
@@ -1995,7 +1995,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       backgroundColor: surfaceWhite,
       isScrollControlled: true,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),
       builder: (ctx) => SafeArea(
         child: Padding(
@@ -2010,7 +2010,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   height: 4,
                   decoration: BoxDecoration(
                     color: borderSlate,
-                    borderRadius: BorderRadius.circular(2),
+                    borderRadius: BorderRadius.circular(OomuTokens.r2),
                   ),
                 ),
               ),
@@ -2019,7 +2019,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: brandTint,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(OomuTokens.r6),
                 ),
                 child: Text(
                   (item['badge'] ?? '요즘 트렌드').toString(),
@@ -2056,7 +2056,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: subtleSurface,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(OomuTokens.r12),
                   ),
                   child: Text(
                     '${item['tip']}',
@@ -2075,7 +2075,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                     foregroundColor: Colors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                     ),
                   ),
                   onPressed: () => Navigator.pop(ctx),
@@ -2136,7 +2136,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: surfaceWhite,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
               border: Border.all(color: borderSlate),
               boxShadow: [
                 BoxShadow(
@@ -2154,11 +2154,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   children: [
                     const Row(
                       children: [
-                        Text('', style: TextStyle(fontSize: 16)),
+                        Text('', style: TextStyle(fontSize: OomuTokens.fs16)),
                         Text(
                           '오늘의 동네 행운 지수',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: OomuTokens.fs15,
                             fontWeight: FontWeight.w700,
                             color: textPrimary,
                           ),
@@ -2170,12 +2170,12 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
                         color: brandTint,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                       ),
                       child: const Text(
                         '96점 · 최상',
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: OomuTokens.fs12,
                           fontWeight: FontWeight.w700,
                           color: brandCoral,
                         ),
@@ -2185,7 +2185,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 ),
                 const SizedBox(height: 12),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(OomuTokens.r6),
                   child: Stack(
                     children: [
                       Container(height: 10, color: subtleSurface),
@@ -2195,7 +2195,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           height: 10,
                           decoration: const BoxDecoration(
                             gradient: LinearGradient(
-                              colors: [Color(0xFFFF8A94), brandCoral],
+                              colors: [OomuTokens.coral, brandCoral],
                             ),
                           ),
                         ),
@@ -2213,7 +2213,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: subtleSurface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(OomuTokens.r8),
                       ),
                       child: const Text('행운의 컬러: 코랄 핑크',
                           style: TextStyle(
@@ -2226,7 +2226,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: subtleSurface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(OomuTokens.r8),
                       ),
                       child: const Text('행운의 장소: 로컬 감성 카페',
                           style: TextStyle(
@@ -2239,7 +2239,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: subtleSurface,
-                        borderRadius: BorderRadius.circular(8),
+                        borderRadius: BorderRadius.circular(OomuTokens.r8),
                       ),
                       child: const Text('⏰ 행운의 시간대: 16:00 ~ 18:00',
                           style: TextStyle(
@@ -2260,7 +2260,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: surfaceWhite,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
               border: Border.all(color: borderSlate),
             ),
             child: Column(
@@ -2268,11 +2268,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
               children: [
                 const Row(
                   children: [
-                    Text('', style: TextStyle(fontSize: 16)),
+                    Text('', style: TextStyle(fontSize: OomuTokens.fs16)),
                     Text(
                       '오늘의 소셜 & 인연 타로 카드',
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: OomuTokens.fs15,
                         fontWeight: FontWeight.w700,
                         color: textPrimary,
                       ),
@@ -2282,7 +2282,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                 const SizedBox(height: 4),
                 const Text(
                   '카드를 탭하여 뒤집으면 오늘의 운세가 즉시 공개돼요!',
-                  style: TextStyle(fontSize: 12, color: textSecondary),
+                  style: TextStyle(fontSize: OomuTokens.fs12, color: textSecondary),
                 ),
                 const SizedBox(height: 14),
                 Row(
@@ -2306,7 +2306,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
                               color: isFlipped ? brandTint : subtleSurface,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: BorderRadius.circular(OomuTokens.r12),
                               border: Border.all(
                                 color: isFlipped ? brandCoral : borderSlate,
                                 width: isFlipped ? 1.5 : 1.0,
@@ -2329,7 +2329,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                       Text(
                                         item['revealedName']!,
                                         style: const TextStyle(
-                                          fontSize: 11,
+                                          fontSize: OomuTokens.fs11,
                                           fontWeight: FontWeight.w700,
                                           color: brandCoral,
                                         ),
@@ -2380,7 +2380,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                                         decoration: BoxDecoration(
                                           color: surfaceWhite,
                                           borderRadius:
-                                              BorderRadius.circular(6),
+                                              BorderRadius.circular(OomuTokens.r6),
                                           border:
                                               Border.all(color: borderSlate),
                                         ),
@@ -2412,7 +2412,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: surfaceWhite,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
               border: Border.all(color: borderSlate),
             ),
             child: Column(
@@ -2423,11 +2423,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   children: [
                     const Row(
                       children: [
-                        Text('', style: TextStyle(fontSize: 16)),
+                        Text('', style: TextStyle(fontSize: OomuTokens.fs16)),
                         Text(
                           '오늘의 동네 밸런스 토론',
                           style: TextStyle(
-                            fontSize: 15,
+                            fontSize: OomuTokens.fs15,
                             fontWeight: FontWeight.w700,
                             color: textPrimary,
                           ),
@@ -2471,7 +2471,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: _balanceVote == 0 ? brandTint : subtleSurface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                       border: Border.all(
                         color: _balanceVote == 0 ? brandCoral : borderSlate,
                         width: _balanceVote == 0 ? 1.5 : 1.0,
@@ -2493,7 +2493,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         Text(
                           '$percentA% ($_balanceVotesA표)',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: OomuTokens.fs12,
                             fontWeight: FontWeight.w700,
                             color:
                                 _balanceVote == 0 ? brandCoral : textSecondary,
@@ -2522,7 +2522,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         horizontal: 14, vertical: 10),
                     decoration: BoxDecoration(
                       color: _balanceVote == 1 ? brandTint : subtleSurface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                       border: Border.all(
                         color: _balanceVote == 1 ? brandCoral : borderSlate,
                         width: _balanceVote == 1 ? 1.5 : 1.0,
@@ -2544,7 +2544,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                         Text(
                           '$percentB% ($_balanceVotesB표)',
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: OomuTokens.fs12,
                             fontWeight: FontWeight.w700,
                             color:
                                 _balanceVote == 1 ? brandCoral : textSecondary,
