@@ -6,7 +6,8 @@
 ## 1. 먼저 열 곳
 | 무엇 | 어디 |
 |---|---|
-| **지금 할 일·진행 상태** | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) ← **여기부터** |
+| **지금 할 일·진행 상태** | **GitHub Issues [#1 주 작업개요](https://github.com/ahn-works/datating_test/issues/1)** ← **여기부터** (열림/닫힘이 상태의 기준) |
+| 항목별 근거·`파일:줄`·실측 | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) |
 | 재작업 금지·환경 한계 | [`docs/STATUS.md`](docs/STATUS.md) |
 | 기능 49개 판정표 | [`docs/OOMU_기능목록_AtoZ.md`](docs/OOMU_기능목록_AtoZ.md) |
 | 4칸 판정 기준 | [`docs/OOMU_풀스택_검사기준.md`](docs/OOMU_풀스택_검사기준.md) |
@@ -65,6 +66,8 @@ UI 만 되면 미완이다. 넷 중 하나라도 못 봤으면 `(미검증: 무�
 - 새 세션은 **main 을 클론**한다. 브랜치에만 있는 파일은 다음 채팅이 못 읽는다.
 - `github.io` = main 자동배포. 머지 안 하면 **대표님 화면은 예전 그대로**다.
 - "완료" 보고 전에 **어느 브랜치인지, main 에 갔는지** 밝힌다.
+- **main 에 올릴 때마다 [Actions](https://github.com/ahn-works/datating_test/actions) 초록 체크를 확인**한다. `gh api repos/ahn-works/datating_test/commits/<sha>/check-runs`. 빨간 X 면 이슈에 원인을 적고 닫지 않는다.
+- Android 초록은 **서명키 Secret 이 없으면 debug APK 만 빌드한 것**이다. 스토어용 AAB 가 아니다 (이슈 #2).
 
 ## 8. 환경
 - Flutter: `/home/user/sdk/flutter/bin/flutter` — analyze·test·build 후 `git checkout pubspec.lock`

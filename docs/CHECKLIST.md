@@ -1,4 +1,7 @@
-# OOMU 출시 체크리스트 (단일 기준)
+# OOMU 출시 체크리스트 (근거 문서)
+
+> **상태(열림/닫힘)의 기준은 GitHub Issues** — https://github.com/ahn-works/datating_test/issues/1 (12/08 전환).
+> 이 파일은 항목별 근거·`파일:줄`·실측을 적는 곳이다. 상태를 두 곳에 적지 않는다.
 
 > 2026-12-07 작성. 배포본(`0629b7a`, 11/28 github.io)과 작업 브랜치(`ccr-9c2eeed1-zvm9vo`)를 **실측 비교**해서 만들었다.
 >
@@ -63,7 +66,8 @@
 
 ## B0. 출시 최우선 — C 보다 앞선다
 
-- [ ] **B0-1. `Flutter Android Build` 워크플로 실패 복구 — 원인 확정 (12/08 CI 로그 실측)**
+- [~] **B0-1. `Flutter Android Build` — 초록으로 복구됨(12/08, `1c40218`), 단 debug APK 뿐. 스토어용 AAB 는 서명키 Secret 대기 (이슈 #2)**
+  (아래는 원인 확정 기록 — CI 로그 실측)
   실패 run `47961621531`(커밋 `a3a96d1`), 실패 단계 `Build APK`. 로그 원문:
   `Execution failed for task ':app:preReleaseBuild'` / **`Missing android/key.properties for Play upload signing`**
   **원인: 코드가 아니라 파일 2개가 CI 에 없다.** `android/app/build.gradle.kts:55-60` 의 `check()` 가
