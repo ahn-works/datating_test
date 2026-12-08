@@ -17,9 +17,8 @@ description: OOMU 화면을 고친 뒤(또는 검수할 때) 기존 디자인과
 2. 기준선보다 늘었는지 본다:
    `python3 scripts/qa/ui_lint.py --diff`
    - 늘어났으면(종료 코드 1) 내 수정이 새 위반을 만든 것이다. 고치고 다시 돌린다.
-3. 원래 있던 위반 중 사용자 눈에 보이는 화면의 것만 대표 체크리스트에 행으로 추가한다.
-   - 체크리스트: https://claude.ai/artifact/EkYvu6XJfosgGwZgkggGam (Claude Docs 커넥터, `guide topic.sheets` 먼저)
-   - 상태 칸(E)은 '미완', 근거 칸(G)에 `파일:줄` 과 규칙 이름, 화면 캡처로 본 것이 있으면 함께.
+3. 원래 있던 위반 중 사용자 눈에 보이는 화면의 것만 GitHub 이슈(마스터 #1 에 연결)로 올린다.
+   - 본문에 `파일·함수` 와 규칙 이름, 화면 캡처로 본 것이 있으면 함께. 같은 화면의 위반은 한 이슈로 묶는다.
    - 앱에서 열리지 않는 화면(파티·여행 등, `docs/OOMU_기능목록_AtoZ.md` 부록)은 올리지 않는다.
 4. 위반을 줄였으면 기준선을 새로 저장한다: `python3 scripts/qa/ui_lint.py --save-baseline` (커밋에 포함)
 

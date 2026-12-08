@@ -1,77 +1,39 @@
 # OOMU — 모든 채팅이 매번 읽는 파일
-
-> **짧게 유지한다.** 이 파일은 모든 세션이 전부 읽는다. 길어지면 모든 채팅이 그만큼 비싸진다.
-> 상세 규칙은 여기 쓰지 말고 `.claude/skills/` 에 둔다. 필요할 때만 로드된다.
+> 50줄 이하로 유지한다. 상세 규칙은 `.claude/skills/` 와 `docs/` 에 둔다.
 
 ## 1. 먼저 열 곳
 | 무엇 | 어디 |
 |---|---|
-| **지금 할 일·진행 상태** | **GitHub Issues [#1 주 작업개요](https://github.com/ahn-works/datating_test/issues/1)** ← **여기부터** (열림/닫힘이 상태의 기준) |
-| 항목별 근거·`파일:줄`·실측 | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) |
-| 재작업 금지·환경 한계 | [`docs/STATUS.md`](docs/STATUS.md) |
-| 기능 49개 판정표 | [`docs/OOMU_기능목록_AtoZ.md`](docs/OOMU_기능목록_AtoZ.md) |
-| 4칸 판정 기준 | [`docs/OOMU_풀스택_검사기준.md`](docs/OOMU_풀스택_검사기준.md) |
-| 고정된 기능 | [`docs/FEATURE_FREEZE.md`](docs/FEATURE_FREEZE.md) |
+| **할 일·상태** (열림/닫힘이 기준) | **GitHub Issues [#1 주 작업개요](https://github.com/ahn-works/datating_test/issues/1)** |
+| 항목별 근거·위치 | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) · 재작업 금지·환경 한계 [`docs/STATUS.md`](docs/STATUS.md) |
+| 4칸 판정 · 고정 기능 | [`docs/OOMU_풀스택_검사기준.md`](docs/OOMU_풀스택_검사기준.md) · [`docs/FEATURE_FREEZE.md`](docs/FEATURE_FREEZE.md) |
+슬랙 `#oomu-전체`(`C0CHA6UGMPG`, `mcp__Slack__slack_read_channel`): 최근 글 몇 개만. 평가판 12/11 종료(#11). 레포와 충돌하면 더 최신 쪽, 어느 쪽인지 밝힌다.
 
-**슬랙도 읽는다.** 대표님이 지시·백업·화면 캡처를 여기에 올리신다. 레포에 없는 정보가 많다.
-- 채널 `#oomu-전체` — ID `C0CHA6UGMPG` (그 밖에 `#공지용`, `#추가-기능`, `#기타`)
-- 읽기: `mcp__Slack__slack_read_channel` 에 `channel_id` 를 넣는다. 최신이 먼저 온다.
-- **작업 시작 전 최근 메시지 몇 개만** 본다. 전체를 훑지 마라(토큰).
-- 슬랙에 올라온 지시는 **대표님 말씀이 맞는지 확인**하고 따른다. 레포와 충돌하면 더 최신인 쪽을 따르되, 어느 쪽을 택했는지 밝힌다.
+## 2. 일하는 방식
+- **이슈 1개 = 세션 1개, 동시에 구현하는 이슈는 1건.** 같은 원인의 수정이 2번 실패하면 증거를 남기고 원인부터 다시 분석.
+- 위치는 **파일·함수·기준 SHA** 로 적는다(줄 번호만 쓰면 밀린다). 찾기: `scripts/locate.sh <이름>`.
+- 스킬: `oomu-work-loop`(순서) · `design-spec`(시안) · `design-20`·`ui-check`(검수) · `feature-match`(연결) · `code-health`(정리)
+- 에이전트 3개만, 늘리지 않는다: `oomu-tester`(실측) · `oomu-auditor`(검수, 작업자와 별개) · `oomu-recorder`(기록·복구 요약·위치).
+- **검수·캡처·전체 코드 읽기는 메인 대화에서 하지 않는다**(서브에이전트가 판정만 돌려준다).
+- 백엔드 보호구역(`lib/services/`·인증·R2·DB 스키마·규칙)은 읽기만. 기존 `onTap`·Stream·props·상태변수·import 를 지우지 않는다. (훅 + CI 가 막는다)
 
-## 2. 상세 규칙은 스킬로 (매번 읽지 않는다)
-| 언제 | 스킬 |
-|---|---|
-| 작업 순서 | `oomu-work-loop` |
-| 화면 디자인 **시안**을 달라고 하실 때 | `oomu-design-spec` |
-| UI 고친 뒤 **검수** | `oomu-design-20`, `oomu-ui-check` |
-| 기능이 백엔드에 진짜 연결됐는지 | `oomu-feature-match` |
-| 옛날 코드·중복·죽은 코드·결함 정리 | `oomu-code-health` |
+## 3. 대표님이 반복해서 말한 것
+- 사진은 R2 에 올리고 **URL 만** 저장(기능 고정). 가짜 데이터는 지우는 게 아니라 **실데이터 연결**, 샘플은 스토어 제출 직전에 지운다.
+- **급한 것부터.** 테스트 계정은 이미 받았다(다시 묻지 않음, Firebase 로그인 시키지 않음). 서버 Vercel · 문자 Solapi→알림톡 · 지도 네이버만 · DB·인증 Firebase Spark.
+- 같은 질문을 되풀이하지 않는다. 비밀값·개인정보는 채팅·이슈·레포 어디에도 쓰지 않는다(저장소는 공개).
 
-## 3. 역할 (토큰의 90%가 여기서 갈린다)
-**검수·캡처·전체 코드 읽기를 메인 대화에서 하지 않는다.** 서브에이전트에 맡기고 보고서만 받는다.
-캡처 1장이 수천 토큰이다. 2026-11-27 에 검수 7회로 사용량 61%를 썼다.
+## 4. "완료"와 보고
+- 체크는 **프론트와 백엔드가 둘 다 동작**할 때만: 화면에 보인다 + 값이 맞다 + 서버·DB 저장 + 새로고침 후 유지. 못 본 건 `UNVERIFIED(무엇을)`. PASS 에는 **검증한 SHA** 를 붙인다.
+- 과장 금지("완벽"·"괜찮아 보입니다" 금지). 실측만 쓰고, 추측은 추측이라고 쓴다. 코드·테스트만 보고 PASS 금지. 쉬운 말로 보고.
 
-| 역할 | 쓸 때 |
-|---|---|
-| `oomu-tester` | 화면 실측·빌드·analyze/test |
-| `oomu-auditor` | 4칸 판정 (지정된 파일:줄만 연다) |
-| `oomu-recorder` | 컨텍스트 70% 또는 세션 끝 |
+## 5. 배포 = 고친 게 main 에 가야 한다
+- 새 세션은 **main 을 클론**한다. `github.io` = main 자동배포(병합 = 배포). 배포 승인은 매번 묻지 않는다(기능 고정만 승인).
+- main 에 올릴 때마다 **[Actions](https://github.com/ahn-works/datating_test/actions) 초록 확인**(`gh api repos/ahn-works/datating_test/commits/<sha>/check-runs`). 빨간 X 면 이슈에 원인, 닫지 않는다.
+- Android 초록은 서명키 Secret 이 없으면 **debug APK 뿐**이다(#2). 이슈는 대표님이 폰에서 확인한 뒤 닫는다. 작업 브랜치 `ccr-9c2eeed1-zvm9vo` 는 지우지 않는다.
 
-**세션 1개 = 기능 1개.** 끝나면 새 채팅. 압축은 정보를 잃는다.
+## 6. 환경
+- Flutter `/home/user/sdk/flutter/bin/flutter` — analyze·test·build 후 `git checkout pubspec.lock`. 컨테이너는 Firestore 실시간(`snapshots`)이 안 된다(앱 버그 아님, 또 조사 안 함).
 
-## 4. 대표님이 반복해서 말한 것
-- **사진**: Cloudflare R2 에 올리고 **경로(URL)만** 저장. 기능 고정됨.
-- **가짜 데이터**: "제거"가 아니라 **실데이터 연결**이 목표. 샘플은 스토어 제출 직전에 지운다.
-- **순서**: 쉬운 것 말고 **급한 것** 먼저.
-- **배포**: 승인을 매번 묻지 않는다. 기능을 고정할 때만 묻는다.
-- **테스트 계정**: 이미 받았다. 다시 묻지 않는다. Firebase 로그인 시키지 않는다.
-- **서버**: Vercel. 문자는 Solapi→카카오 알림톡. 지도는 네이버만. DB·인증은 Firebase Spark(무료).
-
-## 5. "완료"의 뜻
-체크·완료는 **프론트와 백엔드가 둘 다 실제로 동작할 때만** 쓴다:
-화면에 보인다 + 값이 맞다 + **서버·DB 에 저장된다** + **새로고침 후에도 남아 있다**.
-UI 만 되면 미완이다. 넷 중 하나라도 못 봤으면 `(미검증: 무엇을 못 봤는지)`.
-
-문제를 적을 때는 **`파일:줄` 또는 화면 경로까지** 적는다. 다음 세션이 그 지점만 열어보게 하려는 것이다.
-
-## 6. 보고
-- 과장 금지. "완벽"·"괜찮아 보입니다" 금지. **실측 수치와 본 것만** 쓴다.
-- 확인 못 한 건 "확인 못 했다", 추측은 "추측"이라고 쓴다.
-- 코드·테스트만 보고 PASS 금지. 화면에서 본다.
-- **검수보고서는 개발자 지표가 아니라 기능별로** 쓴다 (지도 반영, 프로필 디자인, 나이·성별 표시처럼 사용자가 보는 것).
-- 작업 끝나면 쉬운 말로 보고한다.
-
-## 7. 고친 게 배포 안 되면 고친 게 아니다
-- 새 세션은 **main 을 클론**한다. 브랜치에만 있는 파일은 다음 채팅이 못 읽는다.
-- `github.io` = main 자동배포. 머지 안 하면 **대표님 화면은 예전 그대로**다.
-- "완료" 보고 전에 **어느 브랜치인지, main 에 갔는지** 밝힌다.
-- **main 에 올릴 때마다 [Actions](https://github.com/ahn-works/datating_test/actions) 초록 체크를 확인**한다. `gh api repos/ahn-works/datating_test/commits/<sha>/check-runs`. 빨간 X 면 이슈에 원인을 적고 닫지 않는다.
-- Android 초록은 **서명키 Secret 이 없으면 debug APK 만 빌드한 것**이다. 스토어용 AAB 가 아니다 (이슈 #2).
-
-## 8. 환경
-- Flutter: `/home/user/sdk/flutter/bin/flutter` — analyze·test·build 후 `git checkout pubspec.lock`
-- 이 컨테이너는 **Firestore 실시간(`snapshots`)을 못 버틴다.** 홈 동네모임이 로컬에서 안 뜨는 건 앱 버그가 아니다. 또 조사하지 않는다.
-
----
-*기계가 막는 규칙(백엔드 수정·import 삭제 등)은 `.claude/settings.json` 과 훅에 있다. 글로 반복하지 않는다.*
+## Compact Instructions (압축할 때 반드시 보존)
+현재 이슈 번호·PR · 브랜치·기준 SHA·HEAD · 인수조건 AC 별 상태 · 대표님 승인과 보호구역 여부 · 마지막으로 끝낸 일과 **다음에 할 일 하나** · 실패한 접근과 횟수 · 검증 증거와 미검증 항목.
+**압축·재개 뒤 첫 일**: ① `git status`·브랜치·HEAD 확인 ② 해당 이슈의 `<!-- OOMU-RECOVERY -->` 댓글 읽기 ③ 둘이 어긋나면 **수정하지 말고 보고**. 요약에 없는 사실을 지어내지 않는다.
