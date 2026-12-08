@@ -1,0 +1,51 @@
+name: Fix Trend Events Region (일회성 백필, 체크리스트 C13)
+
+# trend_events.region 이 비어 있어 발견 탭이 동네를 무시하는 문제(C13)를 한 번 채운다.
+# 새로 들어오는 이벤트는 scripts/sync_trends.py:1071 이 매일 region 을 채우므로 이건 기존 문서용이다.
+# 기본은 미리보기(아무것도 안 씀). apply=true 로 실행해야만 Firestore 에 쓴다.
+# 쓰는 필드는 region 하나뿐이다 (firestore_helper.set_document 가 updateMask 로 그 필드만 바꾼다).
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "true 면 실제로 Firestore 에 쓴다. 비워두거나 false 면 미리보기만"
+        required: false
+        default: 'false'
+
+jobs:
+  fix-region:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install google-auth requests
+
+      - name: Check secret is visible to this workflow
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::FIREBASE_SERVICE_ACCOUNT_JSON 이 비어 있다. Settings > Secrets and variables > Actions > 'Repository secrets' 에 이름이 정확히 있는지 확인 (Environment/Dependabot/Codespaces 탭이 아니다)."
+            exit 1
+          fi
+          echo "secret OK (값은 출력하지 않는다)"
+
+      - name: Backfill trend_events.region
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          REQUIRE_FIREBASE_AUTH: "true"
+        run: |
+          cd scripts
+          if [ "${{ github.event.inputs.apply }}" = "true" ]; then
+            python fix_trends_region.py --apply
+          else
+            python fix_trends_region.py --dry-run
+          fi
