@@ -72,64 +72,95 @@ function coordinate(value, min, max) {
   return Number.isFinite(n) && n > min && n < max ? n : null;
 }
 
-// 장소 검색용 키: 네이버 개발자센터 애플리케이션(검색 > 지역 API)의 Client ID/Secret.
-// 환경변수 이름은 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET 이 기본이고, 대표님이 올린
-// oomu_Client_ID / oomu_Client_Secret 도 읽는다. 없으면 로그인 경로와 같은 Firestore config/api_keys.
-async function naverSearchCredentials() {
-  let id = process.env.NAVER_CLIENT_ID || process.env.oomu_Client_ID || '';
-  let secret = process.env.NAVER_CLIENT_SECRET || process.env.oomu_Client_Secret || '';
-  // 어느 곳의 키를 골랐는지(값이 아니라 이름만) 오류 진단에 쓴다.
-  const source = [
-    process.env.NAVER_CLIENT_ID ? 'env:NAVER_CLIENT_ID' : (process.env.oomu_Client_ID ? 'env:oomu_Client_ID' : ''),
-    process.env.NAVER_CLIENT_SECRET ? 'env:NAVER_CLIENT_SECRET' : (process.env.oomu_Client_Secret ? 'env:oomu_Client_Secret' : ''),
-  ].filter(Boolean).join('+') || 'none';
-  if (!id || !secret) {
-    try {
-      const db = getDb();
-      if (db) {
-        const apiDoc = await db.collection('config').doc('api_keys').get();
-        if (apiDoc.exists) {
-          const cfg = apiDoc.data() || {};
-          id = id || cfg.naverClientId || '';
-          secret = secret || cfg.naverClientSecret || '';
-        }
+// 장소 검색 = NAVER API HUB(NCP) 지역 검색. 2026-07-31 부터 네이버 개발자센터(openapi.naver.com)에서는
+// 검색 API 를 새로 쓸 수 없고, 개발자센터 키는 API HUB 에서 못 쓴다. 키는 NCP 콘솔
+// (NAVER API HUB > Application > 인증 정보)에서 발급한다.
+// 키 후보를 순서대로 시도해 처음 성공하는 것을 쓴다(값은 절대 응답·로그에 남기지 않고 '출처 이름'만 남긴다):
+//   1) 환경변수 NAVER_APIHUB_CLIENT_ID / NAVER_APIHUB_CLIENT_SECRET   (권장 이름)
+//   2) 환경변수 oomu_Client_ID / oomu_Client_Secret                   (대표님이 올린 이름)
+//   3) 환경변수 NAVER_CLIENT_ID / NAVER_CLIENT_SECRET
+//   4) Firestore config/api_keys 의 naverApihubClientId/Secret, naverClientId/Secret, naverMapClientId/Secret
+const NAVER_APIHUB_LOCAL_URL = 'https://naverapihub.apigw.ntruss.com/search/v1/local';
+
+async function naverSearchCandidates() {
+  const list = [];
+  const add = (source, id, secret) => {
+    id = String(id || '').trim();
+    secret = String(secret || '').trim();
+    if (id && secret && !list.some((c) => c.id === id && c.secret === secret)) list.push({ source, id, secret });
+  };
+  add('env:NAVER_APIHUB_CLIENT_ID', process.env.NAVER_APIHUB_CLIENT_ID, process.env.NAVER_APIHUB_CLIENT_SECRET);
+  add('env:oomu_Client_ID', process.env.oomu_Client_ID, process.env.oomu_Client_Secret);
+  add('env:NAVER_CLIENT_ID', process.env.NAVER_CLIENT_ID, process.env.NAVER_CLIENT_SECRET);
+  try {
+    const db = getDb();
+    if (db) {
+      const apiDoc = await db.collection('config').doc('api_keys').get();
+      if (apiDoc.exists) {
+        const cfg = apiDoc.data() || {};
+        add('firestore:naverApihubClientId', cfg.naverApihubClientId, cfg.naverApihubClientSecret);
+        add('firestore:naverClientId', cfg.naverClientId, cfg.naverClientSecret);
+        add('firestore:naverMapClientId', cfg.naverMapClientId, cfg.naverMapClientSecret);
       }
+    }
+  } catch (_) {}
+  return list;
+}
+
+// 키 후보를 순서대로 API HUB 에 물어 처음 성공한 응답을 돌려준다. 실패한 시도는 원인(상태·코드)만 모은다.
+async function searchNaverLocal(query, candidates, fetchImpl = fetch) {
+  const url = `${NAVER_APIHUB_LOCAL_URL}?query=${encodeURIComponent(query)}&display=5&sort=random`;
+  const attempts = [];
+  for (const c of candidates) {
+    let upstream;
+    try {
+      upstream = await fetchImpl(url, {
+        headers: { 'X-NCP-APIGW-API-KEY-ID': c.id, 'X-NCP-APIGW-API-KEY': c.secret },
+        signal: AbortSignal.timeout(2500),
+      });
+    } catch (e) {
+      attempts.push({ source: c.source, status: 0, code: 'NETWORK', message: String(e.name || 'error') });
+      continue;
+    }
+    if (upstream.ok) return { data: await upstream.json(), attempts };
+    // 원인을 구분할 수 있게 상태·오류 코드·메시지만 남긴다(키 값은 절대 남기지 않는다).
+    let code = '';
+    let message = '';
+    try {
+      const e = await upstream.json();
+      const err = e.error || e;
+      code = String(err.errorCode || e.errorCode || '');
+      message = String(err.message || err.errorMessage || e.errorMessage || '').slice(0, 120);
     } catch (_) {}
+    attempts.push({ source: c.source, status: upstream.status, code, message });
   }
-  return { id, secret, source: (id && secret && source === 'none') ? 'firestore:config/api_keys' : source };
+  return { data: null, attempts };
 }
 
 app.get('/api/naver/places', async (req, res) => {
   if (!(await requireUser(req, res))) return;
   const query = String(req.query.q || '').trim();
   if (query.length < 2 || query.length > 80) return res.status(400).json({ error: '검색어는 2~80자로 입력해 주세요.' });
-  const { id, secret, source: credentialSource } = await naverSearchCredentials();
-  if (!id || !secret) {
+  const candidates = await naverSearchCandidates();
+  if (!candidates.length) {
     return res.status(503).json({ error: '네이버 장소 검색이 설정되지 않았어요.', code: 'NAVER_SEARCH_NOT_CONFIGURED' });
   }
+  let data = null;
+  let attempts = [];
   try {
-    const url = `https://openapi.naver.com/v1/search/local.json?query=${encodeURIComponent(query)}&display=5&sort=random`;
-    const upstream = await fetch(url, { headers: { 'X-Naver-Client-Id': id, 'X-Naver-Client-Secret': secret } });
-    if (!upstream.ok) {
-      // 원인을 구분할 수 있게 네이버의 상태·오류 코드만 남긴다(키 값은 절대 남기지 않는다).
-      let upstreamCode = '';
-      let upstreamMessage = '';
-      try {
-        const e = await upstream.json();
-        upstreamCode = String(e.errorCode || '');
-        upstreamMessage = String(e.errorMessage || '').slice(0, 120);
-      } catch (_) {}
-      console.error('[Naver Places] upstream', upstream.status, upstreamCode, upstreamMessage, credentialSource);
+    ({ data, attempts } = await searchNaverLocal(query, candidates));
+    if (!data) {
+      const last = attempts[attempts.length - 1] || {};
+      console.error('[Naver Places] upstream failed', JSON.stringify(attempts));
       return res.status(502).json({
         error: '네이버 장소 검색에 실패했어요.',
         code: 'NAVER_SEARCH_UPSTREAM',
-        upstreamStatus: upstream.status,
-        upstreamCode,
-        upstreamMessage,
-        credentialSource,
+        upstreamStatus: last.status,
+        upstreamCode: last.code,
+        upstreamMessage: last.message,
+        attempts,
       });
     }
-    const data = await upstream.json();
     const places = (Array.isArray(data.items) ? data.items : []).map((item) => ({
       id: `naver_${crypto.createHash('sha256').update(`${item.title}|${item.address}`).digest('hex').slice(0, 16)}`,
       name: String(item.title || '').replace(/<[^>]*>/g, '').replace(/&amp;/g, '&'),
@@ -140,7 +171,7 @@ app.get('/api/naver/places', async (req, res) => {
       lng: coordinate(item.mapx, 120, 135),
       placeUrl: String(item.link || ''),
     })).filter((item) => item.lat !== null && item.lng !== null);
-    return res.json({ source: 'Naver Local Search', places });
+    return res.json({ source: 'NAVER API HUB Local Search', places });
   } catch (error) {
     console.error('[Naver Places]', error);
     return res.status(502).json({ error: '네이버 장소 검색에 실패했어요.' });
@@ -744,4 +775,7 @@ app.post('/api/auth/kakao', async (req, res) => {
 });
 
 module.exports = app;
+// 테스트용(서버 동작에는 쓰이지 않는다)
+module.exports.searchNaverLocal = searchNaverLocal;
+module.exports.coordinate = coordinate;
 

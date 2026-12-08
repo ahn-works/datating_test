@@ -161,6 +161,42 @@ async function runTests() {
     assert.strictEqual(res.body.success, false);
   });
 
+  // 이슈 #17: 장소 검색은 NAVER API HUB 로 묻고, 키 후보를 순서대로 시도한다.
+  await test('place search: API HUB 주소·헤더로 묻고, 앞 키가 거절돼도 다음 키로 성공한다', async () => {
+    const seen = [];
+    const fakeFetch = async (url, opts) => {
+      seen.push({ url: String(url), id: opts.headers['X-NCP-APIGW-API-KEY-ID'] });
+      if (opts.headers['X-NCP-APIGW-API-KEY-ID'] === 'bad') {
+        return { ok: false, status: 401, json: async () => ({ error: { errorCode: '210', message: 'Permission Denied' } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ items: [{ title: '<b>스타벅스</b>', mapx: '1270692000', mapy: '375404000' }] }) };
+    };
+    const r = await app.searchNaverLocal('스타벅스', [
+      { source: 'a', id: 'bad', secret: 's1' }, { source: 'b', id: 'good', secret: 's2' },
+    ], fakeFetch);
+    assert.ok(r.data && r.data.items.length === 1);
+    assert.strictEqual(seen.length, 2);
+    assert.ok(seen[0].url.startsWith('https://naverapihub.apigw.ntruss.com/search/v1/local?query='));
+    assert.strictEqual(r.attempts.length, 1);
+    assert.deepStrictEqual([r.attempts[0].source, r.attempts[0].status, r.attempts[0].code], ['a', 401, '210']);
+    assert.ok(!JSON.stringify(r.attempts).includes('s1'), '키 값이 결과에 섞이면 안 된다');
+  });
+
+  await test('place search: 모든 키가 거절되면 원인 목록만 돌려주고(키 값 없음) 데이터는 null', async () => {
+    const fakeFetch = async () => ({ ok: false, status: 401, json: async () => ({ errorCode: '024', errorMessage: 'x' }) });
+    const r = await app.searchNaverLocal('카페', [{ source: 'a', id: 'i', secret: 'topsecret' }], fakeFetch);
+    assert.strictEqual(r.data, null);
+    assert.strictEqual(r.attempts[0].code, '024');
+    assert.ok(!JSON.stringify(r).includes('topsecret'));
+  });
+
+  await test('place search: 좌표는 소수 도(度)와 x10^7 정수 둘 다 받는다', async () => {
+    assert.ok(Math.abs(app.coordinate('37.5404', 30, 45) - 37.5404) < 1e-9);
+    assert.ok(Math.abs(app.coordinate('375404000', 30, 45) - 37.5404) < 1e-9);
+    assert.ok(Math.abs(app.coordinate('1270692000', 120, 135) - 127.0692) < 1e-9);
+    assert.strictEqual(app.coordinate('abc', 30, 45), null);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);
