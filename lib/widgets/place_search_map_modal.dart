@@ -2,6 +2,7 @@ import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
+import '../utils/server_place_search.dart';
 import 'naver_map_view.dart';
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
@@ -131,10 +132,61 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                 _selectedCategoryFilter == '전체' ||
                 p.category.contains(_selectedCategoryFilter))
             .toList());
+
+        // 앱 내장·크롤링 목록에 없는 장소는 서버(네이버 지역 검색)에서 더 찾아 합친다(#17).
+        _mergeServerPlaces(query, generation, city);
       }
     } catch (_) {
       if (mounted && generation == _searchGeneration) {
         setState(() => _searchResults = []);
+      }
+    }
+  }
+
+  /// 서버 검색 결과를 현재 목록 뒤에 합친다. 같은 장소(이름+주소)는 한 번만.
+  /// 다른 동네 장소를 내 동네 모임 장소로 내밀지 않는 기존 규칙(city)을 그대로 적용한다.
+  Future<void> _mergeServerPlaces(
+      String query, int generation, String city) async {
+    if (query.trim().length < 2) return;
+    try {
+      final found = await searchPlacesOnServer(query);
+      if (!mounted || generation != _searchGeneration) return;
+      final cityShort = city.replaceFirst(RegExp(r'(시|군|구)$'), '');
+      final extra = found.where((p) {
+        if (city.isEmpty) return true;
+        return p.address.contains(city) ||
+            (cityShort.isNotEmpty && p.address.contains(cityShort));
+      });
+      final seen = {
+        for (final r in _searchResults) placeKey(r.name, r.address)
+      };
+      final added = <PlaceSearchResult>[];
+      for (final p in extra) {
+        if (!seen.add(placeKey(p.name, p.address))) continue;
+        final category = p.category.isNotEmpty ? p.category : '네이버 지도 검색';
+        if (_selectedCategoryFilter != '전체' &&
+            !category.contains(_selectedCategoryFilter)) {
+          continue;
+        }
+        added.add(PlaceSearchResult(
+          name: p.name,
+          address: p.address,
+          category: category,
+          latLng: LatLng(p.lat, p.lng),
+        ));
+      }
+      if (added.isNotEmpty) {
+        setState(() => _searchResults = [..._searchResults, ...added]);
+      }
+    } on ServerPlaceSearchException catch (e) {
+      // 조용히 삼키지 않는다: 개발자는 로그로, 사용자는 목록이 비었을 때 안내로 안다.
+      debugPrint('[장소검색] 서버 검색 실패: $e');
+      if (mounted &&
+          generation == _searchGeneration &&
+          _searchResults.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('장소 검색이 잠시 안 돼요. 잠시 뒤에 다시 해주세요.')),
+        );
       }
     }
   }
