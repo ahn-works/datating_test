@@ -175,11 +175,13 @@
 - [ ] **D5. 위치기반서비스 사업 신고**
 - [ ] **D6. 스토어 등록 자료** (스크린샷, 설명, 아이콘)
 - [ ] **D7. iOS** — Mac 필요
-- [ ] **D8. (선택) 제품 아이디어 스킬 문서 12개 검토** — 대표님 PC `oomu_app/.gemini/skills/` 의 단일 `SKILL.md`:
-  `karrot-hyperlocal-feed`, `manner-temp-badges`, `wippy-social-jamanchu`, `women-safe-anti-creep`, `event-meetup-engine`,
-  `escrow-split-billing`, `interactive-game-icebreakers`, `figma-mobile-tokens`, `fluid-micro-interactions`,
-  `frontend-design`, `shadcn-mobile-components`, `.gemini/rules/ui_checklist_workflow.md`. (각 2~7KB, 합계 약 50KB)
-  비즈니스모델·친구추천 AI 기획에 쓸 수 있을 가능성. **내용은 아직 읽지 않았다.** 올려주시면 읽고 쓸모를 판정한다.
+- [x] **D8. 대표님 PC `.gemini` 문서 12개 — 백업본(`backup/2026-12-08/local_pc/gemini_project_docs/`)으로 읽음 (12/08)**
+  **결론: 코드가 아니라 디자인·기획 가이드라서 지금 배포할 것은 없다.** 출시 후 기능 후보로만 둔다.
+  문서들이 가리키는 `docs/OOMU_UI_GUIDE.md`·`OomuUiHelpers.bgWarmIvory` 는 **지금 레포에 없다**(옛 기준). 예시 코드의 하드코딩 색·이모지를 그대로 쓰면 디자인 토큰 규칙 위반.
+  `rules/ui_checklist_workflow.md` 는 진행률 퍼센트를 쓰라고 해서 **체크리스트 규칙 1과 반대** → 쓰지 않는다.
+  기능 아이디어(출시 후 후보): 1/N 정산 계산서(`escrow-split-billing`, 결제 연동 필요 = 비즈니스모델), 안심 귀가 타이머·여성 전용 필터(`women-safe-anti-creep`),
+  매너온도 게이지·인증 배지(`manner-temp-badges`, 일부는 앱에 이미 있음), 아이스브레이킹 게임(`interactive-game-icebreakers`), 가치관 문답 프로필(`wippy-social-jamanchu`, 친구추천 AI 기획 참고).
+  (미검증) 12개 중 제목·설명·소제목만 읽었고 본문 전체는 안 읽었다.
 
 ---
 
