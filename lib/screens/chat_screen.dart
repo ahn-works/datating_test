@@ -6,6 +6,7 @@ import '../ui/oomu_avatar.dart';
 import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
+import '../utils/firestore_time.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 import 'oomu_home_screen.dart';
@@ -415,8 +416,14 @@ class _ChatScreenState extends State<ChatScreen> {
                                         room['avatarUrl'] ??
                                         '')
                                     .toString();
-                            final timeText =
-                                (room['lastTime'] ?? '방금').toString();
+                            // 체크리스트 C14: 'lastTime' 은 어디서도 저장되지 않아 늘 '방금'이
+                            // 나왔다. 메시지를 보낼 때마다 서버 시간으로 갱신되는 updatedAt
+                            // (chat_repository.dart send)을 쓰고, 없으면 예전 값, 그것도 없으면 비운다.
+                            final updatedLabel =
+                                formatChatListTime(room['updatedAt']);
+                            final timeText = updatedLabel.isNotEmpty
+                                ? updatedLabel
+                                : (room['lastTime'] ?? '').toString();
                             final unreadCount =
                                 int.tryParse('${room['unreadCount'] ?? 0}') ??
                                     0;

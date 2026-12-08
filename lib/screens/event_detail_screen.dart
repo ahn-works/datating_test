@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import 'oomu_host_screen.dart';
+import '../utils/oomu_nav.dart';
 
 class EventDetailScreen extends StatelessWidget {
   final Map<String, dynamic> event;
@@ -51,7 +52,7 @@ class EventDetailScreen extends StatelessWidget {
                 child: IconButton(
                   icon: const Icon(Icons.arrow_back_ios_new_rounded,
                       color: Colors.white, size: 18),
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: () => oomuBack(context, homeTab: 2),
                 ),
               ),
             ),

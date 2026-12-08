@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../ui/oomu_empty_state.dart';
+import '../ui/oomu_skeleton.dart';
 import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
 import '../widgets/naver_map_view.dart';
@@ -888,7 +890,60 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                         child:
                             const Divider(height: 1, color: OomuTokens.divider),
                       ),
-                      if (filtered.isEmpty)
+                      // 체크리스트 C3: 모임이 아직 안 왔거나(로딩)·못 왔거나(오류)·
+                      // 하나도 없을 때(DB 0건)를 "필터 결과 없음"과 구분한다.
+                      // 예시 모임(가짜 데이터)으로 채우지 않는다.
+                      if (meetups.isEmpty &&
+                          !snapshot.hasData &&
+                          !snapshot.hasError)
+                        SliverPadding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: OomuTokens.s16,
+                              vertical: OomuTokens.s12),
+                          sliver: SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => const Padding(
+                                padding:
+                                    EdgeInsets.only(bottom: OomuTokens.s12),
+                                child: OomuMeetupCardSkeleton(),
+                              ),
+                              childCount: 3,
+                            ),
+                          ),
+                        )
+                      else if (meetups.isEmpty && snapshot.hasError)
+                        SliverToBoxAdapter(
+                          child: OomuEmptyState(
+                            icon: Icons.cloud_off_rounded,
+                            title: '모임을 불러오지 못했어요',
+                            subtitle: '연결 상태를 확인하고 다시 시도해 주세요.',
+                            buttonLabel: '다시 시도',
+                            // 스트림은 build 때마다 새로 만들어지므로 setState 로 다시 구독한다.
+                            onButtonPressed: () => setState(() {}),
+                          ),
+                        )
+                      else if (meetups.isEmpty)
+                        SliverToBoxAdapter(
+                          child: OomuEmptyState(
+                            icon: Icons.groups_outlined,
+                            title: '아직 열린 모임이 없어요',
+                            subtitle: '우리 동네 첫 모임을 직접 열어보세요.',
+                            buttonLabel: '모임 열기',
+                            onButtonPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => OOMUHostScreen(
+                                    initialLocation: _currentSpotName,
+                                    initialLat: _currentLat,
+                                    initialLng: _currentLng,
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        )
+                      else if (filtered.isEmpty)
                         SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(

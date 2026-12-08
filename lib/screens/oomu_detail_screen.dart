@@ -29,6 +29,7 @@ import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
 import 'user_profile_screen.dart';
+import '../utils/oomu_nav.dart';
 
 /// OOMU 모임 상세 화면 - 디자인 시스템 토큰 및 공통 컴포넌트 100% 적용
 class OOMUDetailScreen extends StatefulWidget {
@@ -619,7 +620,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: OomuTokens.textPrimary),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context),
           ),
           title: const Text('모임 상세',
               style: TextStyle(
@@ -641,7 +642,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: OomuTokens.textPrimary),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context),
           ),
           title: const Text('모임 상세',
               style: TextStyle(
@@ -691,7 +692,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           elevation: 0,
           leading: IconButton(
             icon: const Icon(Icons.arrow_back, color: OomuTokens.textPrimary),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context),
           ),
           title: const Text('모임 상세',
               style: TextStyle(
@@ -774,7 +775,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
             leading: Center(
               child: BouncyTap(
                 scaleDown: 0.90,
-                onTap: () => Navigator.pop(context),
+                onTap: () => oomuBack(context),
                 child: Container(
                   width: 40,
                   height: 40,

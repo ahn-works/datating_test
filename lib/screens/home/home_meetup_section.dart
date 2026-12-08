@@ -8,6 +8,7 @@ import '../../utils/global_data.dart';
 import '../../utils/meetup_member_helper.dart';
 import '../../utils/meetup_schedule.dart';
 import '../../utils/oomu_ui_helpers.dart';
+import '../oomu_host_screen.dart';
 
 /// 홈 화면 메인 모임 피드 섹션 컴포넌트
 class HomeMeetupSection extends StatelessWidget {
@@ -205,7 +206,20 @@ class HomeMeetupSection extends StatelessWidget {
                       (selectedSubCategory == '전체' ||
                           selectedSubCategory.isEmpty) &&
                       (selectedVibe == null || selectedVibe == '전체')) {
-                    Navigator.pushNamed(context, '/host');
+                    // 체크리스트 C3: 앱에 이름 라우트('/host')가 등록돼 있지 않아
+                    // pushNamed 는 예외만 내고 화면이 그대로였다. 홈 '+' 버튼
+                    // (oomu_home_screen.dart _buildCreateMeetupButton)과 같은 방식으로 연다.
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => OOMUHostScreen(
+                          initialLocation:
+                              globalData.userLocation.value.trim().isNotEmpty
+                                  ? globalData.userLocation.value.trim()
+                                  : currentLocation,
+                        ),
+                      ),
+                    );
                   } else {
                     onResetFilters();
                   }

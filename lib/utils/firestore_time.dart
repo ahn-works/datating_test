@@ -100,6 +100,28 @@ String formatRelativeTime(dynamic value, {DateTime? now}) {
   return '${dt.month}월 ${dt.day}일';
 }
 
+/// 채팅 목록 오른쪽 시간 (체크리스트 C14).
+/// 오늘이면 "오후 3:05", 어제면 "어제", 올해면 "12월 7일", 그 전이면 "2025. 12. 7."
+/// 해석할 수 없는 값이면 빈 문자열을 돌려줍니다. [now]는 테스트용입니다.
+String formatChatListTime(dynamic value, {DateTime? now}) {
+  final raw = parseFirestoreDateTime(value);
+  if (raw == null) return '';
+  final dt = raw.toLocal();
+  final current = (now ?? DateTime.now()).toLocal();
+  final today = DateTime(current.year, current.month, current.day);
+  final day = DateTime(dt.year, dt.month, dt.day);
+  final dayDiff = today.difference(day).inDays;
+  if (dayDiff <= 0) {
+    final period = dt.hour < 12 ? '오전' : '오후';
+    final hour12 = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final minute = dt.minute.toString().padLeft(2, '0');
+    return '$period $hour12:$minute';
+  }
+  if (dayDiff == 1) return '어제';
+  if (dt.year == current.year) return '${dt.month}월 ${dt.day}일';
+  return '${dt.year}. ${dt.month}. ${dt.day}.';
+}
+
 /// 글·댓글의 표시 시간. 작성 시각(createdAt)이 있으면 그것으로 계산하고,
 /// 없을 때만 저장된 'time' 글자(예전 데이터의 "방금 전" 등)를 그대로 씁니다.
 String resolvePostTimeLabel(Map<String, dynamic>? post, {DateTime? now}) {

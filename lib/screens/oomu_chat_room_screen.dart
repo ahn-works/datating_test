@@ -16,6 +16,7 @@ import '../utils/global_data.dart';
 import '../widgets/naver_map_view.dart';
 import 'chat/chat_modals.dart';
 import 'chat/chat_system_cards.dart';
+import '../utils/oomu_nav.dart';
 
 // Existing trip screens use this facade. Reading it never creates messages.
 class OOMUChatStore extends ChangeNotifier {
@@ -710,7 +711,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       onLeave: () async {
         try {
           await _repo.leave(widget.chatRoomId);
-          if (mounted) Navigator.pop(context);
+          if (mounted) oomuBack(context, homeTab: 3);
         } catch (_) {
           _showFailure('대화방에서 나가지 못했어요. 다시 시도해 주세요.');
         }
@@ -879,7 +880,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 tooltip: '뒤로',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded,
                     size: 18, color: OomuTokens.textPrimary),
-                onPressed: () => Navigator.maybePop(context),
+                onPressed: () => oomuBack(context, homeTab: 3),
               ),
               titleSpacing: 0,
               title: Row(
