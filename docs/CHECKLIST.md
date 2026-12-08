@@ -100,14 +100,23 @@
   슬랙에 "앱 실측 fixture 라 삭제 전 확인" 메모가 있었다.
   판정법: **방이 새로 만들어지고 메시지가 가면 기능은 정상 — 데이터만 날아간 것.** 안 되면 진짜 결함.
 
-- [ ] **C10. [P1] 상세 화면 원형 ‹ 뒤로가기 무반응** (슬랙 12/07 23:41 배포본 39화면 검수)
-  모임 상세·글 상세·채팅방·이벤트 상세·프로필 수정 **5곳**에서 6회 연속 클릭에도 화면 유지.
-  X·취소·일반 ← 는 정상 → **뒤로가기 동작 자체가 아니라 그 버튼만의 문제.**
-  코드는 연결돼 있다(확인함): `lib/screens/event_detail_screen.dart:52` `Navigator.pop`,
-  `lib/screens/oomu_chat_room_screen.dart:880` `Navigator.maybePop`,
-  그 외 `community_post_detail_screen.dart:1082`, `user_profile_screen.dart:427`, `oomu_spot_screen.dart:958`.
-  (추측·미검증) `CircleAvatar` 안에 `IconButton` 을 넣어 **보이는 원과 실제 터치영역이 어긋남**.
-  `event_detail_screen.dart:49-55` 가 그 구조다. 터치영역 44×44 규칙(디자인 15번) 위반도 같이 본다.
+- [ ] **C10. [P1] 상세 화면 뒤로가기 무반응 — 원인 특정됨 (12/08 실측)**
+  **어제 보고서의 "원형 버튼만의 문제"는 틀렸다.** 보고된 5곳 중 3곳(글 상세
+  `community_post_detail_screen.dart:1203`, 채팅방 `oomu_chat_room_screen.dart:878`,
+  프로필 수정 `profile_edit_screen.dart:813`)에는 원형 버튼이 없고 평범한 IconButton 이며, 그것도 무반응이었다.
+  **원인: 라우트 스택. `lib/main.dart:117-123`, `:125-131`**
+  딥링크(`?detail=`, `?comm_detail=`)로 들어오면 상세 화면이 **Navigator 루트**가 되어
+  `Navigator.pop` 이 돌아갈 곳이 없다. 버튼은 정상 동작 중이다.
+  실측: 모임상세 딥링크 6회 클릭 → URL·화면 불변 / 대조군 홈→알림(정상 push) → **1회에 복귀** /
+  위젯테스트로 원형버튼 조합 재현(SliverAppBar expandedHeight240·pinned·stretch + BouncyTap 0.90 + 40x40)
+  → push 후 중앙 탭 **1회에 pop 성공**, 터치영역 48x48 로 보이는 원과 일치.
+  → **배제됨**: Transform.scale, 드래그 인식기, 터치영역 오프셋, CircleAvatar 구조.
+  **고치는 법(프론트만)**: 각 상세의 뒤로가기를
+  `Navigator.canPop(context) ? Navigator.pop(context) : Navigator.pushReplacement(홈)` 으로 바꾼다.
+  또는 `main.dart` 딥링크 분기에서 홈 위에 상세를 push 하도록 초기 라우트를 2단으로 깐다.
+  **(미검증)** 로그인 후 목록→상세 **정상 push 경로**에서도 같은 증상인지는 확인 못 했다
+  (테스트 계정 비밀번호 없음 + 컨테이너 Firestore 실시간 제한으로 목록이 안 떠서 진입 불가).
+  어제 검수는 로그인 상태였으므로 **다른 원인이 하나 더 있을 수 있다.** 이벤트 상세도 진입 불가로 미검증.
 - [ ] **C11. QA 잔여물이 라이브에 노출됨** — `[codex QA]` 이름의 모임·글·채팅방이 대표님 화면에 보인다.
   Firestore 문서 삭제 건이다(코드 아님). 후보: `codex-qa-6c845964`, `codex-ui-1126`.
   ※ `codex-ui-1126` 은 C9 의 소실된 채팅방과 같은 id 다. **지우기 전에 C9 판정을 먼저 끝낸다.**
