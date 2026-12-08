@@ -86,6 +86,7 @@
 - [ ] **C1. 스팟 화면 하드코딩 샘플 제거**
   `lib/screens/oomu_spot_screen.dart:42` — `widget.initialSpots ?? _sampleSpots`.
   홈을 거치지 않고 열면 아직 샘플이 뜬다.
+  같은 종류 잔재: `oomu_spot_screen.dart:44` TODO(샘플 스팟 목록 `_sampleSpots` 삭제), `lib/screens/oomu_home_screen.dart:198` TODO(하드코딩 번개 `_liveSpots`·`_yeosuLiveSpots` 삭제). 둘 다 "스토어 제출 직전" 주석.
 - [ ] **C2. 미사용 import 2건 제거**
   `lib/services/chat_repository.dart:2,7` — analyze 경고 2건의 전부.
   ※ 보호구역 파일이므로 **대표 지시 후에만**.
@@ -156,6 +157,11 @@
   지우려면 `oomu-code-health` 규칙대로 참조 0건 증명 후.
 - **참고 (결함 아님)**: `lib/widgets/meetup_participation_action.dart:47` "참여 신청 준비 중" 버튼은
   `MeetupApplicationService.enabled == false` 일 때만 뜨는 의도된 비활성 상태다.
+
+- [ ] **C20. 도달 불가 화면 3개 — 지워도 되는지 증명 완료, 지시 대기**
+  `lib/screens/error_screen.dart`(ErrorScreen), `permission_screen.dart`(PermissionScreen), `filter_screen.dart`(FilterScreen).
+  실측(12/08): 파일명·클래스명 참조 **`lib/`·`test/`·`web/` 모두 0건**. 삭제 후 `flutter analyze`·`flutter test` 는 **아직 안 돌렸다**(미검증).
+  `oomu-code-health` 규칙상 analyze 에러 0·test 통과까지 확인한 뒤 삭제한다.
 
 ---
 
