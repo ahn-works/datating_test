@@ -1104,9 +1104,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 hostName)
                             .toString()
                             .trim();
-                        // 호스트는 위 '호스트 카드'(섹션 D)에서 단일 표기하므로
-                        // 이 '참여 멤버' 리스트에는 호스트를 제외한 참여자만 카드로 보여
-                        // 이름·매너온도가 중복되지 않게 한다(DP 시안 §6 멤버 프로필 카드).
+                        // 대표님 결정(12/08): '참여 멤버' 목록에 호스트도 맨 위에 같이 보인다
+                        // (헤더의 'N명 참여 중' 과 목록 수가 맞는다). 아래 반복문은 호스트를 뺀 참여자만 그린다.
                         // 사람별로 uid·사진·이름을 짝지어 받는다(#16). members·memberAvatars 는
                         // 호스트가 0번이라 번호끼리 그대로 쓰면 호스트 사진이 참여자 카드에 쓰이고
                         // 사진 배열 길이로 카드 수를 정하면 같은 사람 카드가 하나 더 생긴다.
@@ -1119,6 +1118,37 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                         int targetNonHostCount = nonHostMembers.length;
                         if (expectedNonHost > targetNonHostCount) {
                           targetNonHostCount = expectedNonHost;
+                        }
+
+                        final hostEntry = MeetupMemberHelper.hostMember(
+                            _effectiveMeetup,
+                            hostResolvedUid: hostResolvedUid);
+                        if (hostEntry != null) {
+                          final hostDoc = _hostUserDoc;
+                          cards.add(Padding(
+                            padding: const EdgeInsets.only(top: OomuTokens.s8),
+                            child: _buildMemberProfileCard(
+                              isHost: true,
+                              name: hostDisplayName,
+                              avatarUrl: (hostDoc?['avatarUrl'] ??
+                                      hostDoc?['photoUrl'] ??
+                                      hostEntry.avatar)
+                                  .toString()
+                                  .trim(),
+                              userId: hostEntry.uid,
+                              manner: hostDoc != null
+                                  ? OomuUiHelpers.parseMannerTemp(hostDoc)
+                                  : null,
+                              age: hostDoc?['age']?.toString(),
+                              job: hostDoc?['job']?.toString(),
+                              dong: (hostDoc?['location'] ?? hostDoc?['address'])
+                                  ?.toString(),
+                              bio: hostDoc?['bio']?.toString(),
+                              verified: hostDoc != null
+                                  ? OomuUiHelpers.resolveVerified(hostDoc, null)
+                                  : false,
+                            ),
+                          ));
                         }
 
                         final Set<String> seenMemberKeys = {};
@@ -1179,10 +1209,12 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                             ),
                           ));
                         }
-                        if (cards.isEmpty) {
+                        if (cards.length <= (hostEntry != null ? 1 : 0)) {
                           cards.add(
                             Container(
                               width: double.infinity,
+                              margin:
+                                  const EdgeInsets.only(top: OomuTokens.s8),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: OomuTokens.s16,
                                   vertical: OomuTokens.s16),

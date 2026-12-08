@@ -12,6 +12,25 @@ class NonHostMember {
 /// 안전하고 일관되게 정규화하는 헬퍼 클래스입니다.
 /// 실DB에서 members가 List<UID> 또는 '2/4' String, 또는 누락된 경우를 완벽히 포괄합니다.
 class MeetupMemberHelper {
+  /// 호스트 한 명의 표시 정보(참여 멤버 목록의 맨 위 카드용). 정보가 전혀 없으면 null.
+  /// 사진은 `hostAvatar`(호스트 본인 것)만 쓰고 `memberAvatars` 와 섞지 않는다.
+  static NonHostMember? hostMember(
+    Map<String, dynamic>? meetup, {
+    String? hostResolvedUid,
+  }) {
+    if (meetup == null) return null;
+    final uidRaw = (hostResolvedUid != null && hostResolvedUid.trim().isNotEmpty)
+        ? hostResolvedUid.trim()
+        : (meetup['hostUid'] ?? meetup['hostId'] ?? meetup['creatorId'] ?? '')
+            .toString()
+            .trim();
+    final name = (meetup['host'] ?? '').toString().trim();
+    final avatar = (meetup['hostAvatar'] ?? '').toString().trim();
+    if (uidRaw.isEmpty && name.isEmpty && avatar.isEmpty) return null;
+    return NonHostMember(
+        uid: uidRaw.isEmpty ? null : uidRaw, avatar: avatar, name: name);
+  }
+
   /// 호스트를 제외한 참여자 목록(사람별로 uid·사진·이름이 짝지어짐). 순서는 members 순서.
   ///
   /// 실제 문서 모양(12/08): `members`·`memberAvatars` 는 **호스트가 0번**이고

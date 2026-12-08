@@ -74,4 +74,34 @@ void main() {
     expect(MeetupMemberHelper.nonHostMembers({'hostUid': hostUid}), isEmpty);
     expect(MeetupMemberHelper.nonHostMembers(null), isEmpty);
   });
+
+  // 대표님 결정(12/08): 참여 멤버 목록에 호스트도 같이 보인다.
+  group('hostMember (호스트도 참여 멤버 목록에 보이기)', () {
+    test('호스트의 uid·사진·이름을 돌려준다(참여자 사진과 섞이지 않는다)', () {
+      final doc = realShapedDoc()..['host'] = '호스트닉';
+      final h = MeetupMemberHelper.hostMember(doc);
+      expect(h, isNotNull);
+      expect(h!.uid, hostUid);
+      expect(h.avatar, hostAvatar);
+      expect(h.name, '호스트닉');
+    });
+
+    test('호스트 + 참여자 = 헤더의 인원 수(2명)와 목록이 같다', () {
+      final doc = realShapedDoc()..['host'] = '호스트닉';
+      final total = (MeetupMemberHelper.hostMember(doc) == null ? 0 : 1) +
+          MeetupMemberHelper.nonHostMembers(doc).length;
+      expect(total, 2);
+    });
+
+    test('해석된 호스트 uid(hostResolvedUid)가 있으면 그 값을 쓴다', () {
+      final doc = {'host': '호스트닉', 'hostAvatar': hostAvatar};
+      final h = MeetupMemberHelper.hostMember(doc, hostResolvedUid: 'RESOLVED');
+      expect(h!.uid, 'RESOLVED');
+    });
+
+    test('호스트 정보가 전혀 없으면 null', () {
+      expect(MeetupMemberHelper.hostMember({'title': 'x'}), isNull);
+      expect(MeetupMemberHelper.hostMember(null), isNull);
+    });
+  });
 }

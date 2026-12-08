@@ -204,7 +204,9 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('아직 모임 소개'), findsOneWidget);
       expect(find.textContaining('매운 음식'), findsNothing);
-      expect(find.text('여수빵순이'), findsOneWidget);
+      // 호스트는 '호스트 카드'와 '참여 멤버' 목록 맨 위(대표님 결정 12/08)에 각각 한 번씩, 정확히 2번.
+      // 3번 이상이면 같은 사람이 또 중복 표시되는 것이다.
+      expect(find.text('여수빵순이'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
       await tester.binding.setSurfaceSize(null);
     });
