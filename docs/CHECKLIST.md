@@ -156,16 +156,17 @@
   실패해도 사용자·로그에 안 남아 "저장했다고 나오는데 안 됨" 류 증상의 후보다. 특히 `auth_service.dart` 에 10곳 이상.
   → 화면 쪽(34건)부터 `catch` 에 토스트 또는 로그를 넣는다. services 26건은 **대표 지시 후**.
   (미검증) 각 건이 의도된 무시인지는 하나씩 보지 않았다.
-- [ ] **C19. 죽은 코드 `_seedDatabase`** — `lib/screens/oomu_home_screen.dart:783` 본문이 비어 있고
-  `:671` 에서 `OOMU_SEED_DEMO_DATA` 환경변수가 켜졌을 때만 호출된다(릴리스에선 안 불림). 해가 없는 잔재.
-  지우려면 `oomu-code-health` 규칙대로 참조 0건 증명 후.
+- [ ] **C19. 죽은 코드 `_seedDatabase`** — **코드 제거함**(12/08, 이슈 #7): `lib/screens/oomu_home_screen.dart` 의
+  빈 함수 `_seedDatabase` 와 `OOMU_SEED_DEMO_DATA` 호출 블록을 지웠다. 참조는 정의 1 + 호출 1뿐이었다.
+  analyze 에러 0·신규 0, test 153 통과. **(미검증) 앱에서 홈 화면이 뜨는지는 컨테이너 한계로 못 봤다 → 폰/PC 확인 후 체크.**
 - **참고 (결함 아님)**: `lib/widgets/meetup_participation_action.dart:47` "참여 신청 준비 중" 버튼은
   `MeetupApplicationService.enabled == false` 일 때만 뜨는 의도된 비활성 상태다.
 
-- [ ] **C20. 도달 불가 화면 3개 — 지워도 되는지 증명 완료, 지시 대기**
+- [ ] **C20. 도달 불가 화면 3개 — 삭제함**(12/08, 이슈 #7)
   `lib/screens/error_screen.dart`(ErrorScreen), `permission_screen.dart`(PermissionScreen), `filter_screen.dart`(FilterScreen).
-  실측(12/08): 파일명·클래스명 참조 **`lib/`·`test/`·`web/` 모두 0건**. 삭제 후 `flutter analyze`·`flutter test` 는 **아직 안 돌렸다**(미검증).
-  `oomu-code-health` 규칙상 analyze 에러 0·test 통과까지 확인한 뒤 삭제한다.
+  삭제 전 참조 **`lib/`·`test/`·`web/` 모두 0건** 재확인(HEAD 19bca58, 문자열 라우트도 0건). 삭제 후 `flutter analyze` 에러 0·112건→112건(신규 0),
+  `flutter test` 153 통과. 토큰 검사 +0. 디자인 토큰·UI 린트 기준선에서 3개 파일 항목만 제거(추가 0줄).
+  **(미검증) 앱 실행 화면 확인은 안 했다 — 삭제한 화면이 아무 데서도 안 열렸으므로 영향 없을 것으로 보지만 추정이다.**
 
 ---
 

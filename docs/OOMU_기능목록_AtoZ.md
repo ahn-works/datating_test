@@ -305,8 +305,5 @@
 | `local_friends_screen.dart` | 동네 친구 | 아무 데서도 안 열림 |
 | `oomu_host_step2_screen.dart` → `oomu_host_step3_screen.dart` | 모임 개설 2·3단계(예전 방식) | 아무 데서도 안 열림 |
 | `natural_meeting_detail_screens.dart` | 식사·크루·번개 상세 | 아무 데서도 안 열림 |
-| `filter_screen.dart` | 필터 | 아무 데서도 안 열림 |
-| `error_screen.dart` | 오류 화면 | 아무 데서도 안 열림 |
-| `permission_screen.dart` | 권한 안내 | 아무 데서도 안 열림 |
 
 이 파일들이 디자인 토큰 수치(직접 쓴 색 428곳 등)의 큰 부분을 차지한다(`party_detail_screen.dart` 색 83곳 등). 지우면 수치가 크게 줄지만, 지우는 것은 대표 승인 후에 한다.

@@ -56,14 +56,6 @@
       "radius_kinds": 0,
       "radius_count": 0
     },
-    "lib/screens/error_screen.dart": {
-      "color_kinds": 0,
-      "color_count": 0,
-      "font_kinds": 0,
-      "font_count": 0,
-      "radius_kinds": 0,
-      "radius_count": 0
-    },
     "lib/screens/event_detail_screen.dart": {
       "color_kinds": 0,
       "color_count": 0,
@@ -73,14 +65,6 @@
       "radius_count": 0
     },
     "lib/screens/explore_map_screen.dart": {
-      "color_kinds": 0,
-      "color_count": 0,
-      "font_kinds": 0,
-      "font_count": 0,
-      "radius_kinds": 0,
-      "radius_count": 0
-    },
-    "lib/screens/filter_screen.dart": {
       "color_kinds": 0,
       "color_count": 0,
       "font_kinds": 0,
@@ -209,14 +193,6 @@
       "radius_count": 0
     },
     "lib/screens/oomu_spot_screen.dart": {
-      "color_kinds": 0,
-      "color_count": 0,
-      "font_kinds": 0,
-      "font_count": 0,
-      "radius_kinds": 0,
-      "radius_count": 0
-    },
-    "lib/screens/permission_screen.dart": {
       "color_kinds": 0,
       "color_count": 0,
       "font_kinds": 0,

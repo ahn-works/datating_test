@@ -666,10 +666,6 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       _currentLocation = globalData.userLocation.value;
     }
     _homeDashboardTab = widget.initialTab;
-    // Demo data must never be created as a side effect of opening production.
-    if (const bool.fromEnvironment('OOMU_SEED_DEMO_DATA')) {
-      _seedDatabase();
-    }
     _loadUserLocation();
     _loadDevicePosition();
     globalData.userLocation.addListener(_onGlobalLocationChanged);
@@ -780,7 +776,6 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     }
   }
 
-  Future<void> _seedDatabase() async {}
   int _locationLoadGeneration = 0;
 
   void _onActiveUserChanged() {
