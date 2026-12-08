@@ -1095,11 +1095,6 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                         final List<Widget> cards = [];
                         final hostName =
                             (_effectiveMeetup?['host'] ?? '호스트').toString();
-                        final hostUid = (_effectiveMeetup?['hostUid'] ??
-                                _effectiveMeetup?['hostId'] ??
-                                _effectiveMeetup?['creatorId'] ??
-                                '')
-                            .toString();
                         // 호스트가 members 배열에도 들어 있어 중복 표시되는 것을 막기 위해
                         // 실제 해석된 호스트 uid와 표시 이름을 함께 기준으로 쓴다(백엔드 불변).
                         final String hostResolvedUid =
@@ -1112,44 +1107,16 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                         // 호스트는 위 '호스트 카드'(섹션 D)에서 단일 표기하므로
                         // 이 '참여 멤버' 리스트에는 호스트를 제외한 참여자만 카드로 보여
                         // 이름·매너온도가 중복되지 않게 한다(DP 시안 §6 멤버 프로필 카드).
-                        bool isHostUid(String s) =>
-                            s == hostUid ||
-                            (hostResolvedUid.isNotEmpty && s == hostResolvedUid);
-                        final rawMembers =
-                            (_effectiveMeetup?['members'] is List)
-                                ? (_effectiveMeetup!['members'] as List)
-                                    .map((e) => e.toString().trim())
-                                    .where((s) => s.isNotEmpty && !isHostUid(s))
-                                    .toList()
-                                : ((_effectiveMeetup?['participantIds'] is List)
-                                    ? (_effectiveMeetup!['participantIds'] as List)
-                                        .map((e) => e.toString().trim())
-                                        .where((s) => s.isNotEmpty && !isHostUid(s))
-                                        .toList()
-                                    : <String>[]);
-
-                        final rawAvatars =
-                            (_effectiveMeetup?['memberAvatars'] is List)
-                                ? (_effectiveMeetup!['memberAvatars'] as List)
-                                    .map((e) => e.toString().trim())
-                                    .where((s) => s.isNotEmpty)
-                                    .toList()
-                                : <String>[];
-
-                        final rawNames =
-                            (_effectiveMeetup?['memberNames'] is List)
-                                ? (_effectiveMeetup!['memberNames'] as List)
-                                    .map((e) => e.toString().trim())
-                                    .where((s) => s.isNotEmpty)
-                                    .toList()
-                                : <String>[];
+                        // 사람별로 uid·사진·이름을 짝지어 받는다(#16). members·memberAvatars 는
+                        // 호스트가 0번이라 번호끼리 그대로 쓰면 호스트 사진이 참여자 카드에 쓰이고
+                        // 사진 배열 길이로 카드 수를 정하면 같은 사람 카드가 하나 더 생긴다.
+                        final nonHostMembers = MeetupMemberHelper.nonHostMembers(
+                            _effectiveMeetup,
+                            hostResolvedUid: hostResolvedUid);
 
                         final int expectedNonHost =
                             memberCount > 1 ? memberCount - 1 : 0;
-                        int targetNonHostCount = rawMembers.length;
-                        if (rawAvatars.length > targetNonHostCount) {
-                          targetNonHostCount = rawAvatars.length;
-                        }
+                        int targetNonHostCount = nonHostMembers.length;
                         if (expectedNonHost > targetNonHostCount) {
                           targetNonHostCount = expectedNonHost;
                         }
@@ -1158,20 +1125,23 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                         for (int i = 0;
                             i < targetNonHostCount && i < 8;
                             i++) {
-                          final memberUid =
-                              i < rawMembers.length ? rawMembers[i] : null;
+                          final nonHost =
+                              i < nonHostMembers.length ? nonHostMembers[i] : null;
+                          final memberUid = nonHost?.uid;
                           final memberDoc = memberUid != null
                               ? _memberUserDocs[memberUid]
                               : null;
                           final resolvedAvatar = (memberDoc?['avatarUrl'] ??
                                   memberDoc?['photoUrl'] ??
-                                  (i < rawAvatars.length ? rawAvatars[i] : ''))
+                                  nonHost?.avatar ??
+                                  '')
                               .toString()
                               .trim();
+                          final String fallbackName = (nonHost?.name ?? '').trim();
                           final resolvedName = (memberDoc?['nickname'] ??
                                   memberDoc?['name'] ??
-                                  (i < rawNames.length
-                                      ? rawNames[i]
+                                  (fallbackName.isNotEmpty
+                                      ? fallbackName
                                       : '참여 이웃 ${i + 1}'))
                               .toString()
                               .trim();
