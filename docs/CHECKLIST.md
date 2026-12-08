@@ -63,9 +63,19 @@
 
 ## B0. 출시 최우선 — C 보다 앞선다
 
-- [ ] **B0-1. `Flutter Android Build` 워크플로 실패 복구**
-  `.github/workflows/` 의 Android 빌드가 **실패 중**. 머지 **전부터** 실패했고 이번 머지 때문이 아니다.
-  **AAB 가 안 나오면 구글플레이에 못 올린다.** 이게 출시 최우선이고 아래 C 보다 먼저 한다.
+- [ ] **B0-1. `Flutter Android Build` 워크플로 실패 복구 — 원인 확정 (12/08 CI 로그 실측)**
+  실패 run `47961621531`(커밋 `a3a96d1`), 실패 단계 `Build APK`. 로그 원문:
+  `Execution failed for task ':app:preReleaseBuild'` / **`Missing android/key.properties for Play upload signing`**
+  **원인: 코드가 아니라 파일 2개가 CI 에 없다.** `android/app/build.gradle.kts:55-60` 의 `check()` 가
+  release 빌드 때 아래 둘이 없으면 일부러 멈춘다.
+    1. `android/key.properties` + 업로드 키스토어(.jks) — 레포에 없고 `.gitignore` 대상. 로컬(대표님 PC)에도 **없음**(실측)
+    2. `android/app/google-services.json` — 레포에 없음. 대표님 PC `oomu_app/android/app/` 에 **있음**(미추적, 11/26 생성)
+  `.github/workflows/android-build.yml` 에는 이 둘을 만드는 단계가 없다.
+  → **이 항목은 D4(서명키 발급)에 막혀 있다.** 코드만으로는 못 고친다.
+  고치는 순서: ① D4 에서 키스토어 발급 ② 키스토어·key.properties·google-services.json 을 **GitHub Secret(base64)** 으로 등록
+  ③ 워크플로에 "Secret → 파일 복원" 단계 추가 + `flutter build appbundle --release` 로 변경(스토어는 AAB).
+  ※ 비밀값은 레포·문서에 쓰지 않는다. 세 번째는 코드 수정이라 **대표 지시 후**.
+  (미검증) 위 2개를 채우면 통과하는지 — 그 뒤 다른 단계가 또 실패할 수 있다.
 - [ ] **B0-2. D4·D5 를 병렬로 지금 시작** (개발자 계정 / AAB 서명키 / 위치기반서비스 신고)
   심사·대기가 붙어 며칠 걸린다. 코드 작업과 동시에 진행해야 출시가 안 밀린다.
 
@@ -84,8 +94,9 @@
   빈 상태(Empty State) 문구 + 행동 버튼이 필요하다. 가짜 데이터로 되돌리는 것은 금지.
 - [ ] **C4. 봇 모임 날짜 자동갱신 동작 확인**
   `.github/workflows/refresh_bot_dates.yml` — main 머지 + `FIREBASE_SERVICE_ACCOUNT_JSON` Secret 필요.
-- [ ] **C5. `scripts/seed_meetups.py` 문법 오류 수정**
-  원래부터 깨져 있어 봇 생성 스크립트 자체가 실행 불가.
+- [x] **C5. `scripts/seed_meetups.py` 문법 오류 — 이미 고쳐져 있다 (12/08 실측)**
+  `ast.parse` 통과. 최근 수정 `a3442ba`, `8cd54e5`. 예전에 깨졌다는 기록은 낡았다.
+  **(미검증)** 실제 실행(Firestore 쓰기)은 안 했다. 문법만 통과.
 - [ ] **C6. 사진 단일 장애점 검토**
   업로드도 표시도 `oomu-upload` Worker 하나에 의존(R2 버킷 공개 꺼짐, base64 폴백 제거).
   Worker 가 죽으면 업로드·표시 동시 불능. **사진 기능은 고정(FREEZE)** 이라 해제 승인 필요.
@@ -135,6 +146,17 @@
   CLAUDE.md 가 세션에게 슬랙을 읽으라고 지시하는데 12/11 이후 안 될 수 있다.
   `#공지용` 지시서·총정리 문서를 그 전에 레포 `docs/` 로 옮긴다.
 
+- [ ] **C18. 에러를 조용히 삼키는 빈 `catch` 60곳** (로컬 폴더 대조 보고에서 발견, 현재 레포에서 개수 재확인함)
+  `grep -rnE "catch \((_|e|err)\) *\{\s*\}" lib/` → 60건. **그중 26건이 `lib/services/` (보호구역, 읽기만)**.
+  실패해도 사용자·로그에 안 남아 "저장했다고 나오는데 안 됨" 류 증상의 후보다. 특히 `auth_service.dart` 에 10곳 이상.
+  → 화면 쪽(34건)부터 `catch` 에 토스트 또는 로그를 넣는다. services 26건은 **대표 지시 후**.
+  (미검증) 각 건이 의도된 무시인지는 하나씩 보지 않았다.
+- [ ] **C19. 죽은 코드 `_seedDatabase`** — `lib/screens/oomu_home_screen.dart:783` 본문이 비어 있고
+  `:671` 에서 `OOMU_SEED_DEMO_DATA` 환경변수가 켜졌을 때만 호출된다(릴리스에선 안 불림). 해가 없는 잔재.
+  지우려면 `oomu-code-health` 규칙대로 참조 0건 증명 후.
+- **참고 (결함 아님)**: `lib/widgets/meetup_participation_action.dart:47` "참여 신청 준비 중" 버튼은
+  `MeetupApplicationService.enabled == false` 일 때만 뜨는 의도된 비활성 상태다.
+
 ---
 
 ## D. 대표님만 할 수 있는 일 (코드 아님)
@@ -143,10 +165,15 @@
 - [ ] **D2. GitHub Secret `FIREBASE_SERVICE_ACCOUNT_JSON` 등록**
   미등록이라 봇·백업·크롤러 워크플로가 매일 실패 중.
 - [ ] **D3. 네이버·카카오 개발자 콘솔에 프로덕션 도메인 콜백 추가**
-- [ ] **D4. Google Play 개발자 계정 + AAB 서명키**
+- [ ] **D4. Google Play 개발자 계정 + AAB 서명키** ← **B0-1 이 이것에 막혀 있다.** 로컬 PC 에도 키스토어는 없다(실측)
 - [ ] **D5. 위치기반서비스 사업 신고**
 - [ ] **D6. 스토어 등록 자료** (스크린샷, 설명, 아이콘)
 - [ ] **D7. iOS** — Mac 필요
+- [ ] **D8. (선택) 제품 아이디어 스킬 문서 12개 검토** — 대표님 PC `oomu_app/.gemini/skills/` 의 단일 `SKILL.md`:
+  `karrot-hyperlocal-feed`, `manner-temp-badges`, `wippy-social-jamanchu`, `women-safe-anti-creep`, `event-meetup-engine`,
+  `escrow-split-billing`, `interactive-game-icebreakers`, `figma-mobile-tokens`, `fluid-micro-interactions`,
+  `frontend-design`, `shadcn-mobile-components`, `.gemini/rules/ui_checklist_workflow.md`. (각 2~7KB, 합계 약 50KB)
+  비즈니스모델·친구추천 AI 기획에 쓸 수 있을 가능성. **내용은 아직 읽지 않았다.** 올려주시면 읽고 쓸모를 판정한다.
 
 ---
 
@@ -176,4 +203,10 @@ A 머지·배포 완료(12/07 23:06)  →  실제 폰 확인(채팅방 먼저)  
 - 슬랙 12/07 23:45 — 11/12~11/18 캡처 **274장** zip 5개(과거 증거). `browser/` 는 48시간 자동정리라 11/18 이전 임시 캡처는 없음
 - 슬랙 백업 3개(22:37~22:38): ① main `0629b7a7`(11/28) 전체 zip ② 11/12 로컬 사본
   ③ 11/16(작업 파일 삭제돼 `.git` 만 남음, HEAD `84f3dc4`). **①은 이미 비교 완료.**
+- **대표님 PC 폴더 대조 (12/08)** `oomu_app`·`oomu_dev_tools` — 레포에 없는 **코드 작업물은 사실상 없다.**
+  `oomu_app` 은 git 저장소(브랜치 `pc-sync-1127`, HEAD `0c6f2d36` 11/27). 안 올라간 커밋 0, 스태시 0, 수정 중 파일 0.
+  `oomu_dev_tools` 는 Flutter SDK 3.47.8 원본(수정 없음). **가져올 코드 없음.**
+  레포에 없는 것: reflog 전용 커밋 `25f44098`(11/25, 이후 커밋이 같은 파일을 다시 고쳐 유실 여부 미검증) / `scratch/*.py` 36개
+  (CI 디버깅·Slack 전송용, **토큰 하드코딩 여부 미검증이라 레포로 안 옮긴다**) / `antigravity_*.md` 4개(옛 작업지시) /
+  `.gemini/` 프로젝트용 스킬 문서 12개(제품 아이디어 문서 — D8 참고)
 - **미검증**: 디자인 전역 치환 후 "시각 변화 0" 주장(앱 구동 캡처 안 함), Vercel 대시보드 미확인
