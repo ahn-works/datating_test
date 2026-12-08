@@ -12,7 +12,7 @@ description: OOMU 화면을 고친 뒤(또는 검수할 때) 기존 디자인과
 ## 순서
 1. 고친 파일만 자세히 본다:
    `python3 scripts/qa/ui_lint.py --files <고친 dart 파일들>`
-   - 이번에 내가 넣은 줄에서 나온 위반은 그 자리에서 고친다(규칙: AGENTS.md 1장, OomuTokens, OomuSheet.confirm).
+   - 이번에 내가 넣은 줄에서 나온 위반은 그 자리에서 고친다(규칙: `docs/OOMU_DESIGN_SYSTEM.md`, OomuTokens, OomuSheet.confirm).
    - 원래 있던 위반은 고치지 말고 3번으로 넘긴다(하던 일을 끝내는 게 먼저).
 2. 기준선보다 늘었는지 본다:
    `python3 scripts/qa/ui_lint.py --diff`

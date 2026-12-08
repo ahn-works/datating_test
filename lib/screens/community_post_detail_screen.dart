@@ -21,6 +21,7 @@ import '../widgets/bouncy_tap.dart';
 import '../widgets/ugc_action_sheets.dart';
 import 'chat/chat_modals.dart';
 import 'user_profile_screen.dart';
+import '../utils/oomu_nav.dart';
 
 class CommunityPostDetailScreen extends StatefulWidget {
   final Map<String, dynamic> post;
@@ -1081,7 +1082,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
             tooltip: '뒤로가기',
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context, homeTab: 1),
           ),
           title: const Text('동네 이야기',
               style: TextStyle(
@@ -1105,7 +1106,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
             tooltip: '뒤로가기',
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context, homeTab: 1),
           ),
           title: const Text('동네 이야기',
               style: TextStyle(
@@ -1157,7 +1158,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
             tooltip: '뒤로가기',
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context, homeTab: 1),
           ),
           title: const Text('동네 이야기',
               style: TextStyle(
@@ -1207,7 +1208,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
             color: OomuTokens.textPrimary,
             size: 20,
           ),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () => oomuBack(context, homeTab: 1),
         ),
         title: Text(
           category,
@@ -1365,7 +1366,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                   contentId: (post['id'] ?? title).toString(),
                   author: author,
                   authorId: authorUid.isNotEmpty ? authorUid : null,
-                  onContentHidden: () => Navigator.pop(context),
+                  onContentHidden: () => oomuBack(context, homeTab: 1),
                 );
               }
             },

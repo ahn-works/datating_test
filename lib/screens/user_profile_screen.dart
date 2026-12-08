@@ -12,6 +12,7 @@ import '../ui/oomu_tag.dart';
 import '../constants/profile_options.dart';
 import 'chat_screen.dart';
 import 'login_screen.dart';
+import '../utils/oomu_nav.dart';
 
 class UserProfileScreen extends StatefulWidget {
   final String? userId;
@@ -404,7 +405,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       globalData.blockUser(_userName.trim());
     }
     if (!context.mounted) return;
-    Navigator.pop(context);
+    oomuBack(context);
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('사용자를 차단했어요.'),
@@ -426,7 +427,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           leading: IconButton(
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => oomuBack(context),
           ),
           title: const Text('프로필',
               style: TextStyle(

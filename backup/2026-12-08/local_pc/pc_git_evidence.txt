@@ -1,0 +1,95 @@
+대표님 PC 로컬 폴더 실측 기록 (원문)
+==================================
+- 대상: C:\Users\DT4\Downloads\oomu_app  (Windows, 기기 이름 dt4-pc)
+- 실행: 2026-12-08 KST 오전, Claude 세션이 Desktop Commander 로 대표님 PC 에서 직접 실행. 읽기 명령만 사용(commit/checkout/fetch/push 없음).
+- 가린 값: 커밋 5ee82a26 메시지 안의 네이버 지도 Client ID 값 → <Naver Client ID 값 생략>
+- 이 파일은 다른 채팅(대표님 PC 를 못 보는 세션)이 그대로 근거로 쓰라고 올린 것이다.
+
+
+[1] 로컬 HEAD
+$ git rev-parse HEAD
+0c6f2d3658c19271b987d0a91b556b874c60cdf2
+
+$ git log -1 --format=%ci HEAD
+2026-11-27 16:17:41 +0900
+
+
+[2] 브랜치
+$ git branch -vv
+  design-system-v1 5a80ba52 feat(backend,rules): separate 8 bots into bots/ collection, harden firestore rules, add Auth sync triggers & stale meetup deletion
+  main             5ee82a26 [origin/main: behind 27] fix(map): guarantee default naverClientId <Naver Client ID 값 생략> and add zero-failure fallback tile map
+* pc-sync-1127     0c6f2d36 [origin/pc-sync-1127: behind 19] chore: sync PC-only changes (rules, functions proxy, android, crawler, docs)
+
+
+[3] 안 올라간 커밋
+$ git log --oneline origin/main..HEAD
+(출력 없음 = 안 올라간 커밋 0)
+
+$ git log --oneline --branches --not --remotes
+(출력 없음 = 원격에 없는 로컬 커밋 0)
+
+
+[4] 수정 중 파일 / 스태시
+$ git status --short
+?? android/app/google-services.json
+(추적 파일 수정 0. 미추적은 위 1개뿐 — gitignore 된 파일은 따로 [7])
+
+$ git stash list
+(출력 없음 = 스태시 0)
+
+
+[5] 로컬이 알고 있는 origin/main (오래됨 — fetch 를 안 해서 11/28 에 멈춰 있음)
+$ git rev-parse origin/main
+0629b7a742e4a57f23e85a91d9032f0036d165c3
+
+$ git log -1 --format=%ci origin/main
+2026-11-28 02:07:05 +0000
+
+
+[6] 지도 파일 이름 (로컬 = 옛 카카오 이름)
+$ git ls-files lib | findstr map_
+lib/screens/explore_map_screen.dart
+lib/services/kakao_map_service.dart
+lib/widgets/interactive_map_popup.dart
+lib/widgets/kakao_map_view.dart
+lib/widgets/kakao_map_view_stub.dart
+lib/widgets/kakao_map_view_web.dart
+lib/widgets/place_search_map_modal.dart
+(깃허브 main 은 naver_map_service.dart, naver_map_view*.dart 로 이름이 바뀌어 있음)
+
+
+[7] 레포에 없는(gitignore·미추적) 로컬 전용 파일 — 이름·유무만. 내용은 올리지 않았다.
+- .env                                   있음 (205B, 내용 안 읽음 — 시크릿)
+- android/app/google-services.json       있음 (994B, 미추적, Firebase 설정 — 시크릿 취급)
+- android/local.properties               있음 (로컬 SDK 경로)
+- android/key.properties                 없음  ← Play 업로드 서명 설정
+- *.jks / *.keystore                     없음  ← 업로드 키스토어 (폴더 전체 검색)
+- release AAB / release APK              없음  (debug APK 만 있음)
+- backups/oomu_db_backup_20261023_070004.json.gz   있음 (DB 백업 — 개인정보 가능성, 올리지 않음)
+- slack_messages_round6.json             있음 (슬랙 대화 — 올리지 않음)
+- antigravity_followup_fix_round5.md / round6.md / round7.md, antigravity_qa_followup_fix_round4.md   있음 (옛 작업지시, 올리지 않음)
+- scratch/ 파이썬 36개                    있음 (CI 디버깅·슬랙 전송·R2 조회용. 토큰 하드코딩 여부 미검증이라 올리지 않음 — 체크리스트 "실측 근거" 의 결정과 같음)
+    audit_all_screens.py, audit_meetup_detail.py, capture_choyeon_mypage.py, capture_full_audit.py,
+    capture_real_photos.py, capture_single_test.py, check_active_jobs.py, check_android_runs.py,
+    check_annotations.py, check_ci.py, check_gh_actions.py, check_run_161.py, check_run_details.py,
+    check_run_range.py, download_logs.py, find_last_success.py, find_log_links.py, fix_double_pop.py,
+    get_job_id.py, get_job_logs.py, inspect_all_users.py, list_r2.py, patch_app_image.py,
+    patch_navigate_home.py, run_full_screen_audit.py, send_slack_ci_report.py, send_slack_report.py,
+    send_slack_round7_report.py, step1_docs.py, test_choyeon_flow.py, test_choyeon_login.py,
+    test_drag_choyeon.py, test_firebase_auth_login.py, test_r2_fetch.py, update_choyeon_test.py,
+    update_preset_names.py
+- .gemini/skills/ 외부 스킬 묶음(agent-skills, agentic-awesome-skills, agents, Antigravity-Manager,
+  awesome-claude-skills, graphify, ui-ux-pro-max-skill, Understand-Anything) — 남이 만든 공개 묶음, 올리지 않음
+- .gemini/ 프로젝트용 단일 문서 12개 — **올림** → gemini_project_docs/ (PC 원본과 내용 해시 12/12 일치)
+
+
+[8] 그 밖에 확인한 것
+- scripts/seed_meetups.py (로컬 판) : Python ast.parse → SyntaxError, 84행. (깃허브 main 판은 통과)
+- docs/HANDOVER_REPORT.md : 0바이트(빈 파일). 깃허브에도 0바이트로 들어가 있음.
+
+
+[9] 로컬 HEAD 와 깃허브의 관계 (클라우드 세션에서 깃허브 main 을 받아 확인)
+$ git merge-base --is-ancestor 0c6f2d36 85167087   → 조상 맞음
+$ git merge-base --is-ancestor 0629b7a7 85167087   → 조상 맞음
+$ git rev-list --count 0c6f2d36..85167087          → 132  (로컬보다 깃허브가 132커밋 앞섬)
+결론: 로컬 PC 의 커밋된 코드는 전부 깃허브에 이미 있다(옛 버전). 로컬에서 깃허브로 가져올 코드는 없다.
