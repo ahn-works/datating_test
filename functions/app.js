@@ -78,6 +78,11 @@ function coordinate(value, min, max) {
 async function naverSearchCredentials() {
   let id = process.env.NAVER_CLIENT_ID || process.env.oomu_Client_ID || '';
   let secret = process.env.NAVER_CLIENT_SECRET || process.env.oomu_Client_Secret || '';
+  // 어느 곳의 키를 골랐는지(값이 아니라 이름만) 오류 진단에 쓴다.
+  const source = [
+    process.env.NAVER_CLIENT_ID ? 'env:NAVER_CLIENT_ID' : (process.env.oomu_Client_ID ? 'env:oomu_Client_ID' : ''),
+    process.env.NAVER_CLIENT_SECRET ? 'env:NAVER_CLIENT_SECRET' : (process.env.oomu_Client_Secret ? 'env:oomu_Client_Secret' : ''),
+  ].filter(Boolean).join('+') || 'none';
   if (!id || !secret) {
     try {
       const db = getDb();
@@ -91,14 +96,14 @@ async function naverSearchCredentials() {
       }
     } catch (_) {}
   }
-  return { id, secret };
+  return { id, secret, source: (id && secret && source === 'none') ? 'firestore:config/api_keys' : source };
 }
 
 app.get('/api/naver/places', async (req, res) => {
   if (!(await requireUser(req, res))) return;
   const query = String(req.query.q || '').trim();
   if (query.length < 2 || query.length > 80) return res.status(400).json({ error: '검색어는 2~80자로 입력해 주세요.' });
-  const { id, secret } = await naverSearchCredentials();
+  const { id, secret, source: credentialSource } = await naverSearchCredentials();
   if (!id || !secret) {
     return res.status(503).json({ error: '네이버 장소 검색이 설정되지 않았어요.', code: 'NAVER_SEARCH_NOT_CONFIGURED' });
   }
@@ -108,13 +113,20 @@ app.get('/api/naver/places', async (req, res) => {
     if (!upstream.ok) {
       // 원인을 구분할 수 있게 네이버의 상태·오류 코드만 남긴다(키 값은 절대 남기지 않는다).
       let upstreamCode = '';
-      try { upstreamCode = String((await upstream.json()).errorCode || ''); } catch (_) {}
-      console.error('[Naver Places] upstream', upstream.status, upstreamCode);
+      let upstreamMessage = '';
+      try {
+        const e = await upstream.json();
+        upstreamCode = String(e.errorCode || '');
+        upstreamMessage = String(e.errorMessage || '').slice(0, 120);
+      } catch (_) {}
+      console.error('[Naver Places] upstream', upstream.status, upstreamCode, upstreamMessage, credentialSource);
       return res.status(502).json({
         error: '네이버 장소 검색에 실패했어요.',
         code: 'NAVER_SEARCH_UPSTREAM',
         upstreamStatus: upstream.status,
         upstreamCode,
+        upstreamMessage,
+        credentialSource,
       });
     }
     const data = await upstream.json();
