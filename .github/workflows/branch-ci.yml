@@ -29,6 +29,9 @@ jobs:
       - name: Feature freeze guard (고정된 기능 파일 변경 차단)
         run: python3 scripts/check_feature_freeze.py --base "${{ github.event.before || github.event.pull_request.base.sha }}" --head "${{ github.sha }}"
 
+      - name: "Protected zone guard (보호구역 변경은 approved 표시 필요)"
+        run: bash scripts/guard.sh "${{ github.event.before || github.event.pull_request.base.sha }}" "${{ github.sha }}"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
