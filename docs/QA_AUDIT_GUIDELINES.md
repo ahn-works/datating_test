@@ -1,7 +1,7 @@
 # 📋 OOMU 전수 품질 검수 지침서 (QA_AUDIT_GUIDELINES.md)
 
 > **목적**: 본 문서는 OOMU 프로젝트의 **유일한 단일 전체 품질 검수 및 QA 지침(SSOT)**입니다.  
-> 개발·디자인 전체 지침은 [`AGENTS.md`](AGENTS.md), 보안 지침은 [`SECURITY.md`](SECURITY.md)를 따르며, 모든 기능 구현 및 수정 후 배포 전 검수는 본 문서의 프로토콜과 5단계 자동화 검증을 필수로 준수합니다.
+> 공통 규칙의 원본은 [`CLAUDE.md`](../CLAUDE.md)(타 에이전트용 요약은 [`AGENTS.md`](../AGENTS.md)), 보안 지침은 [`SECURITY.md`](../SECURITY.md)를 따르며, 모든 기능 구현 및 수정 후 배포 전 검수는 본 문서의 프로토콜과 5단계 자동화 검증을 필수로 준수합니다.
 
 ---
 

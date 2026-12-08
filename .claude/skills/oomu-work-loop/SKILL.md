@@ -18,7 +18,7 @@ description: OOMU 작업을 받을 때마다 쓰는 기본 순서. 지시를 Git
 
 ## 2. 고칠 때
 - **지시한 것만** 고친다. 하다가 본 다른 문제는 고치지 말고 새 이슈로 올린다(증상·파일·함수).
-- UI 보존: 기존 onTap/Stream/props/상태변수/import 를 지우지 않는다. 보호구역(lib/services, 인증, R2, DB 스키마)은 대표 지시가 있을 때만.
+- UI 보존: 기존 onTap/Stream/props/상태변수/import 를 지우지 않는다. 보호구역(lib/services, 인증, R2, DB 스키마, 규칙, functions, workers)은 대표 지시가 있을 때만, 커밋 메시지에 `[approved: 이유]`.
 - **같은 원인의 수정이 2번 실패하면** 멈추고 증거와 실패한 접근을 복구 요약에 적은 뒤 원인부터 다시 분석한다.
 - 화면을 고쳤으면 `oomu-ui-check` 를 돌린다.
 

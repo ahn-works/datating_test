@@ -15,7 +15,7 @@
 - 스킬: `oomu-work-loop`(순서) · `design-spec`(시안) · `design-20`·`ui-check`(검수) · `feature-match`(연결) · `code-health`(정리)
 - 에이전트 3개만, 늘리지 않는다: `oomu-tester`(실측) · `oomu-auditor`(검수, 작업자와 별개) · `oomu-recorder`(기록·복구 요약·위치).
 - **검수·캡처·전체 코드 읽기는 메인 대화에서 하지 않는다**(서브에이전트가 판정만 돌려준다).
-- 백엔드 보호구역(`lib/services/`·인증·R2·DB 스키마·규칙)은 읽기만. 기존 `onTap`·Stream·props·상태변수·import 를 지우지 않는다. (훅 + CI 가 막는다)
+- 백엔드 보호구역(`lib/services/`·인증·R2·DB 스키마·규칙·functions·workers)은 읽기만, 바꾸려면 커밋 메시지에 `[approved: 이유]`. 기존 `onTap`·Stream·props·상태변수·import 를 지우지 않는다. (훅 + CI 가 막는다)
 
 ## 3. 대표님이 반복해서 말한 것
 - 사진은 R2 에 올리고 **URL 만** 저장(기능 고정). 가짜 데이터는 지우는 게 아니라 **실데이터 연결**, 샘플은 스토어 제출 직전에 지운다.
