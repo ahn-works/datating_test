@@ -71,8 +71,9 @@ done
 
 # ---- 4) 장식 이모지 추가 ----
 EMOJI='✨🔥🚀💡🎉👍🙏💪🌟⭐🎯🔗📌📣🥳😊😍🤩'
-ADDED=$(printf '%s' "$NEW" | grep -o "[$EMOJI]" 2>/dev/null | wc -l)
-HAD=$(printf '%s' "$OLD" | grep -o "[$EMOJI]" 2>/dev/null | wc -l)
+ecount() { EMOJI="$EMOJI" TXT="$1" python3 -c 'import os; e=os.environ["EMOJI"]; print(sum(c in e for c in os.environ["TXT"]))' 2>/dev/null || echo 0; }
+ADDED=$(ecount "$NEW")
+HAD=$(ecount "$OLD")
 if [ "$ADDED" -gt "$HAD" ]; then
   deny "차단: 장식 이모지를 추가하려 합니다.
 OOMU 디자인 규칙 1 — 의미 없는 이모지·장식 아이콘은 전부 삭제합니다.
