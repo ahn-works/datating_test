@@ -706,7 +706,7 @@
           }
 
           bindNaverButtons();
-          try { window.parent.postMessage(JSON.stringify({ type: 'oomu_map_ready' }), '*'); } catch (e) { }
+          try { window.parent.postMessage(JSON.stringify({ type: 'oomu_map_ready', fid: params.get('fid') || '' }), '*'); } catch (e) { }
         } catch (err) {
           console.warn('Naver map initialization error:', err);
           showNaverUnavailable();
