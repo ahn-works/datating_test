@@ -46,7 +46,7 @@
             }
           }, 350);
         };
-        s.onerror = function () { finish(false); };
+        s.onerror = function () { window.__naverScriptFailed = true; finish(false); };
         document.head.appendChild(s);
         setTimeout(function () {
           finish(typeof naver !== 'undefined' && !!naver.maps);
@@ -213,6 +213,54 @@
       transform: translate(-50%, -100%);
       user-select: none;
       z-index: 10;
+    }
+
+    /* 검색 결과 지도: 선택 전에는 작은 점만 찍어 서로 겹치지 않게 한다 */
+    .mk-dot-wrap {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .mk-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 3px solid #FF5A5F;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+    }
+
+    .map-notice {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      background: #F2F4F6;
+      color: #6B7684;
+      font-size: 14px;
+      word-break: keep-all;
+    }
+
+    .map-notice button {
+      min-height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #FF5A5F;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
     }
 
     .custom-marker.is-selected {
@@ -479,6 +527,74 @@
                 }
               });
             }
+          } else if (params.get('compact') === 'true') {
+            // 검색 결과 지도: 점으로 찍고, 고른 곳만 이름표를 단다. 지도 창을 다시 열지 않고 안에서 갱신한다.
+            var cMarkers = [];
+            var cSelected = selectedId;
+            var lastZoom = zoom;
+            var cIcon = function (m, isSel) {
+              var t = String(m.title || m.name || '').replace(/[<>&"]/g, '');
+              if (t.length > 10) t = t.substring(0, 9) + '..';
+              if (isSel) {
+                return { content: '<div class="custom-marker is-selected"><span>' + t + '</span></div>', anchor: new naver.maps.Point(32, 14) };
+              }
+              if (naverMap.getZoom() >= 17) {
+                return { content: '<div class="custom-marker"><span>' + t + '</span></div>', anchor: new naver.maps.Point(32, 14) };
+              }
+              return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(16, 16) };
+            };
+            var cRender = function (list, selId) {
+              cMarkers.forEach(function (o) { o.mk.setMap(null); });
+              cMarkers = [];
+              cSelected = selId || '';
+              list.forEach(function (m) {
+                var a = parseFloat(m.lat), b = parseFloat(m.lng);
+                if (isNaN(a) || isNaN(b)) return;
+                var id = String(m.id || '');
+                var sel = id !== '' && id === cSelected;
+                var mk = new naver.maps.Marker({
+                  position: new naver.maps.LatLng(a, b),
+                  map: naverMap,
+                  title: m.title || m.name || '',
+                  icon: cIcon(m, sel),
+                  zIndex: sel ? 100 : 10
+                });
+                naver.maps.Event.addListener(mk, 'click', function () {
+                  try {
+                    window.parent.postMessage(JSON.stringify({
+                      type: 'oomu_marker_click',
+                      id: id,
+                      title: m.title || '',
+                      lat: a,
+                      lng: b,
+                      action: 'select'
+                    }), '*');
+                  } catch (e) { }
+                });
+                cMarkers.push({ id: id, m: m, mk: mk });
+              });
+            };
+            naver.maps.Event.addListener(naverMap, 'zoom_changed', function () {
+              cMarkers.forEach(function (o) {
+                var sel = o.id !== '' && o.id === cSelected;
+                o.mk.setIcon(cIcon(o.m, sel));
+              });
+            });
+            window.__oomuApplyUpdate = function (d) {
+              cRender(Array.isArray(d.markers) ? d.markers : [], String(d.selectedId || ''));
+              var la = parseFloat(d.lat), ln = parseFloat(d.lng), lv = parseInt(d.level, 10);
+              var zoomChanged = false;
+              if (!isNaN(lv)) {
+                var z = Math.max(11, 19 - lv);
+                if (z !== lastZoom) { lastZoom = z; zoomChanged = true; naverMap.setZoom(z); }
+              }
+              if (!isNaN(la) && !isNaN(ln)) {
+                var pos2 = new naver.maps.LatLng(la, ln);
+                if (zoomChanged) naverMap.setCenter(pos2); else naverMap.panTo(pos2);
+              }
+            };
+            cRender(lm, selectedId);
+            if (window.__oomuPending) { window.__oomuApplyUpdate(window.__oomuPending); window.__oomuPending = null; }
           } else {
             lm.forEach(function (m) {
               var a = parseFloat(m.lat), b = parseFloat(m.lng);
@@ -546,65 +662,42 @@
           }
 
           bindNaverButtons();
+          try { window.parent.postMessage(JSON.stringify({ type: 'oomu_map_ready' }), '*'); } catch (e) { }
         } catch (err) {
           console.warn('Naver map initialization error:', err);
           showNaverUnavailable();
         }
       }
 
-      function renderFallbackTileMap(targetLat, targetLng, spotTitle) {
-        try {
-          var zoom = 15;
-          var n = Math.pow(2, zoom);
-          var xTile = Math.floor((targetLng + 180) / 360 * n);
-          var latRad = targetLat * Math.PI / 180;
-          var yTile = Math.floor((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n);
-          var xPixel = Math.floor(((targetLng + 180) / 360 * n - xTile) * 256);
-          var yPixel = Math.floor(((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2 * n - yTile) * 256);
-
-          var wrap = document.createElement('div');
-          wrap.style.cssText = 'position:relative;width:100%;height:100%;overflow:hidden;background:#EBF0F5;';
-
-          var grid = document.createElement('div');
-          grid.style.cssText = 'position:absolute;top:50%;left:50%;width:768px;height:768px;transform:translate(-' + (256 + xPixel) + 'px, -' + (256 + yPixel) + 'px);display:grid;grid-template-columns:repeat(3, 256px);pointer-events:none;';
-          for (var dy = -1; dy <= 1; dy++) {
-            for (var dx = -1; dx <= 1; dx++) {
-              var img = document.createElement('img');
-              img.src = 'https://tile.openstreetmap.org/' + zoom + '/' + (xTile + dx) + '/' + (yTile + dy) + '.png';
-              img.style.cssText = 'width:256px;height:256px;display:block;user-select:none;';
-              img.loading = 'lazy';
-              grid.appendChild(img);
-            }
-          }
-          wrap.appendChild(grid);
-
-          var markerWrap = document.createElement('div');
-          markerWrap.style.cssText = 'position:absolute;top:50%;left:50%;transform:translate(-50%, -50%);z-index:20;';
-          markerWrap.innerHTML = getFocusPinHtml();
-          wrap.appendChild(markerWrap);
-
-          container.appendChild(wrap);
-        } catch (_) {
-          var notice = document.createElement('div');
-          notice.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;height:100%;color:#6B7684;font-size:13px;background:#F8F9FA;';
-          notice.textContent = '모임 장소 위치: ' + (spotTitle || '확인 완료');
-          container.appendChild(notice);
-        }
+      // 네이버 지도를 못 불러왔을 때: 다른 지도(무료 지도)로 바꿔 보여주지 않고, 안내와 다시 불러오기만 둔다.
+      function renderMapNotice(spotTitle) {
+        var wrap = document.createElement('div');
+        wrap.className = 'map-notice';
+        var msg = document.createElement('div');
+        msg.textContent = '지도를 불러오지 못했어요' + (spotTitle ? ' · ' + spotTitle : '');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '다시 불러오기';
+        btn.onclick = function () { window.location.reload(); };
+        wrap.appendChild(msg);
+        wrap.appendChild(btn);
+        container.appendChild(wrap);
       }
 
       function showNaverUnavailable() {
         if (!container) return;
         container.innerHTML = '';
-        if (!isNaN(lat) && !isNaN(lng) && lat > 30 && lat < 45 && lng > 120 && lng < 135) {
-          renderFallbackTileMap(lat, lng, name);
-        } else {
-          var notice = document.createElement('div');
-          notice.style.cssText = 'display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;height:100%;color:#6B7684;font-size:13px;background:#F8F9FA;';
-          notice.textContent = '모임 장소: ' + (name || '위치 확인 완료');
-          container.appendChild(notice);
-        }
+        renderMapNotice(name === '모임 장소' ? '' : name);
         bindNaverButtons();
       }
+      // 앱이 보내는 마커·선택·중심 갱신(검색 결과 지도). 지도가 아직 안 그려졌으면 보관했다가 그릴 때 적용한다.
+      window.addEventListener('message', function (e) {
+        var d = e.data;
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { return; } }
+        if (!d || d.type !== 'oomu_update') return;
+        if (typeof window.__oomuApplyUpdate === 'function') window.__oomuApplyUpdate(d);
+        else window.__oomuPending = d;
+      });
       // 네이버 지도 단일 렌더링 (인증 대기 시 클린 타일 뷰 즉시 폴백)
       Promise.resolve(window.__naverReady)
         .then(function (naverOk) {
@@ -617,7 +710,11 @@
             container.innerHTML = '';
             runNaver();
           };
-          showNaverUnavailable();
+          if (window.__naverAuthFailed || window.__naverScriptFailed) { showNaverUnavailable(); return; }
+          // 늦게 오는 중이면 '불러오는 중' 바탕을 그대로 두고, 8초가 더 지나도 안 오면 그때 안내한다.
+          setTimeout(function () {
+            if (!window.__naverLateDone) showNaverUnavailable();
+          }, 8000);
           if (typeof naver !== 'undefined' && !!naver.maps) window.__onNaverLateReady();
           return;
         }, function () {
