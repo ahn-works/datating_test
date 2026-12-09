@@ -576,6 +576,30 @@ app.post('/api/r2/sign-upload', async (req, res) => {
   }
 });
 
+// 네이버 로그인용 Firebase 계정을 보장한다. 같은 이메일의 다른 방식 계정(구글 등)이 이미 있으면
+// createUser 가 email-already-exists 로 실패해 로그인이 500 으로 끝났다(#22).
+// 이때는 자동으로 합치지 않고(남의 계정 탈취 위험) 네이버 전용 이메일로 별도 계정을 만든다.
+async function ensureNaverUser(authApi, { uid, email, naverId, nickname }) {
+  try {
+    return await authApi.getUser(uid);
+  } catch (_) {
+    // 아직 계정이 없으면 새로 만든다.
+  }
+  const ownEmail = `naver_${naverId}@oomu.app`;
+  try {
+    return await authApi.createUser({
+      uid,
+      email: email.includes('@') ? email : ownEmail,
+      displayName: nickname
+    });
+  } catch (e) {
+    if (e && e.code === 'auth/email-already-exists') {
+      return await authApi.createUser({ uid, email: ownEmail, displayName: nickname });
+    }
+    throw e;
+  }
+}
+
 // -------------------------------------------------------------
 // 4. Naver OAuth Token Proxy: /api/auth/naver
 // -------------------------------------------------------------
@@ -643,17 +667,9 @@ app.post('/api/auth/naver', async (req, res) => {
     const isAdmin = ADMIN_EMAILS.includes(naverEmail);
 
     // 4. Ensure Firebase user exists & set Custom Claims
-    let userRecord;
-    try {
-      userRecord = await admin.auth().getUser(uid);
-    } catch (e) {
-      // User doesn't exist yet, create user
-      userRecord = await admin.auth().createUser({
-        uid,
-        email: naverEmail.includes('@') ? naverEmail : `naver_${naverId}@oomu.app`,
-        displayName: naverNick
-      });
-    }
+    const userRecord = await ensureNaverUser(admin.auth(), {
+      uid, email: naverEmail, naverId, nickname: naverNick
+    });
 
     // Assign admin: true custom claim if included in ADMIN_EMAILS
     await admin.auth().setCustomUserClaims(uid, {
@@ -787,4 +803,5 @@ module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
+module.exports.ensureNaverUser = ensureNaverUser;
 

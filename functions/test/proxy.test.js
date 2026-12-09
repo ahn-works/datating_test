@@ -197,6 +197,37 @@ async function runTests() {
     assert.strictEqual(app.coordinate('abc', 30, 45), null);
   });
 
+  // #22: 같은 이메일의 다른 방식 계정(구글 등)이 있어도 네이버 로그인이 500 으로 끝나지 않아야 한다.
+  await test('ensureNaverUser: 이메일이 이미 쓰이면 네이버 전용 이메일로 새 계정을 만든다', async () => {
+    const created = [];
+    const fakeAuth = {
+      getUser: async () => { const e = new Error('none'); e.code = 'auth/user-not-found'; throw e; },
+      createUser: async (props) => {
+        created.push(props);
+        if (props.email === 'same@example.com') {
+          const e = new Error('exists'); e.code = 'auth/email-already-exists'; throw e;
+        }
+        return { uid: props.uid };
+      }
+    };
+    const rec = await app.ensureNaverUser(fakeAuth, {
+      uid: 'naver_77', email: 'same@example.com', naverId: '77', nickname: '닉'
+    });
+    assert.strictEqual(rec.uid, 'naver_77');
+    assert.strictEqual(created.length, 2);
+    assert.strictEqual(created[1].email, 'naver_77@oomu.app');
+  });
+
+  await test('ensureNaverUser: 이메일 충돌이 아닌 오류는 그대로 던진다(숨기지 않는다)', async () => {
+    const fakeAuth = {
+      getUser: async () => { throw new Error('none'); },
+      createUser: async () => { const e = new Error('boom'); e.code = 'auth/internal-error'; throw e; }
+    };
+    await assert.rejects(() => app.ensureNaverUser(fakeAuth, {
+      uid: 'naver_1', email: 'a@b.c', naverId: '1', nickname: 'n'
+    }), /boom/);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);
