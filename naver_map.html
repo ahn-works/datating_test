@@ -12,12 +12,12 @@
       // 한 번 실패로 바로 안내 화면에 고정하지 않고, 잠시 뒤 지도 창을 한 번 다시 연다.
       var q = new URLSearchParams(window.location.search);
       var n = parseInt(q.get('authRetry') || '0', 10);
-      if (n < 1) {
-        // 한 번만 다시 연다. 여러 번 반복하면 '불러오는 중'이 계속 떠서 무한 로딩처럼 보인다.
+      if (n < 3) {
+        // 간격을 두고 최대 3번까지만 다시 연다(무한 반복 방지). 중간에는 '불러오는 중'이 그대로 보인다.
         setTimeout(function () {
           q.set('authRetry', String(n + 1));
           window.location.replace(window.location.pathname + '?' + q.toString());
-        }, 1200);
+        }, 2000 * (n + 1));
         return;
       }
       window.__naverAuthFailed = true;
@@ -733,6 +733,8 @@
         renderMapNotice(name === '모임 장소' ? '' : name);
         bindNaverButtons();
       }
+      window.__showNaverUnavailable = function () { showNaverUnavailable(); };
+
       // 앱이 보내는 마커·선택·중심 갱신(검색 결과 지도). 지도가 아직 안 그려졌으면 보관했다가 그릴 때 적용한다.
       window.addEventListener('message', function (e) {
         var d = e.data;
