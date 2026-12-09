@@ -40,6 +40,10 @@ class PlaceSearchMapModal extends StatefulWidget {
 }
 
 class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
+  // 카테고리 칩(전체·카페·맛집…)은 화면에서 숨긴다. 검색어로 바로 찾는 게 기본이다.
+  // 코드(칩 위젯·필터 상태)는 남겨 두고, 다시 쓰려면 이 값만 true 로.
+  static const bool _showCategoryChips = false;
+
   final TextEditingController _searchController = TextEditingController();
 
   late LatLng _selectedLatLng;
@@ -561,8 +565,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             ),
           ),
 
-          // 3. 카테고리 필터 칩
-          SizedBox(
+          // 3. 카테고리 필터 칩 (_showCategoryChips 가 false 면 숨김)
+          if (_showCategoryChips) SizedBox(
             height: 38,
             child: ListView(
               scrollDirection: Axis.horizontal,
@@ -593,7 +597,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
               }).toList(),
             ),
           ),
-          const SizedBox(height: 6),
+          if (_showCategoryChips) const SizedBox(height: 6),
           _buildViewToggle(),
 
           // 지도 보기: 화면 가득. 목록 보기: 지도 없이 목록만.
