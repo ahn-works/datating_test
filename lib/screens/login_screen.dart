@@ -150,6 +150,7 @@ class _LoginScreenState extends State<LoginScreen>
 
         if (error != null && error.isNotEmpty) {
           _hasProcessedOAuthCode = true;
+          clearOAuthParamsFromUrl(); // 취소·실패한 뒤 로그인 화면이 같은 값을 다시 처리하지 않게
           if (mounted) {
             setState(() => _currentStage = 2);
             _hideLoading();
@@ -161,6 +162,7 @@ class _LoginScreenState extends State<LoginScreen>
 
         if (code != null && code.isNotEmpty) {
           _hasProcessedOAuthCode = true;
+          clearOAuthParamsFromUrl(); // 한 번 쓴 인가 코드는 주소창에서 지운다(로그아웃 뒤 재처리 방지, #22)
           setState(() => _currentStage = 2);
 
           if (state != null && state.startsWith('naver')) {
@@ -168,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen>
             await authService.handleNaverOAuthCode(code, state);
             if (mounted) {
               _hideLoading();
-              _showToast('네이버 계정 인증 완료! 환영합니다.');
+              _showToast('네이버로 로그인했어요.');
               _navigateHome();
             }
           } else {
@@ -176,7 +178,7 @@ class _LoginScreenState extends State<LoginScreen>
             await authService.handleKakaoOAuthCode(code);
             if (mounted) {
               _hideLoading();
-              _showToast('카카오 계정 인증 완료! 환영합니다.');
+              _showToast('카카오로 로그인했어요.');
               _navigateHome();
             }
           }
