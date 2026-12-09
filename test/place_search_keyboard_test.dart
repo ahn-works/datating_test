@@ -105,4 +105,44 @@ void main() {
     await tester.pump();
     expect(tester.testTextInput.isVisible, isFalse);
   });
+
+  // 폰에서 "목록 스크롤이 턱턱 끊기고, 끝까지 내렸다 올리면 안 움직임": 목록을 끌기 시작하면 키보드가 닫히고
+  // (keyboardDismissBehavior.onDrag) 그 순간 시트 높이·아래 확정 영역이 손가락 아래에서 바뀌었다.
+  // 목록은 이제 5곳이라 키보드가 올라와 있어도 거의 다 보이므로, 끌기로 키보드를 내리지 않는다.
+  testWidgets('목록을 끌어도 키보드가 닫히지 않는다(끌기 도중 화면 배치가 바뀌지 않게)', (tester) async {
+    tester.view.physicalSize = const Size(480 * 3, 520 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await openModal(tester);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+
+    final list = tester.widget<ListView>(find.byType(ListView));
+    expect(list.keyboardDismissBehavior, ScrollViewKeyboardDismissBehavior.manual,
+        reason: 'onDrag 이면 끌기 시작과 함께 키보드가 닫혀 목록 칸의 크기가 바뀐다');
+  });
+
+  // Flutter 웹(모바일 브라우저) 기본 동작: 입력창 밖을 누르는 순간(= 목록에 손가락이 닿는 순간) 포커스가 풀려
+  // 키보드가 닫힌다. 목록을 끌려고 닿을 때마다 시트 높이·확정 영역이 바뀌어 스크롤이 끊겼다.
+  // (flutter_test 는 웹이 아니라서 기본 동작이 재현되지 않는다. 그래서 검색창이 이 기본 동작을 직접
+  //  막아 두었는지(onTapOutside)를 확인한다.)
+  testWidgets('입력창 밖을 눌러도 검색창 포커스를 풀지 않는다(onTapOutside 를 직접 정함)', (tester) async {
+    tester.view.physicalSize = const Size(480 * 3, 520 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await openModal(tester);
+    await tester.tap(find.byType(TextField));
+    await tester.pump();
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.focusNode.hasFocus, isTrue, reason: '준비: 검색창에 커서가 있다');
+
+    final onOutside = tester.widget<TextField>(find.byType(TextField)).onTapOutside;
+    expect(onOutside, isNotNull,
+        reason: '정하지 않으면 모바일 웹에서 목록에 닿는 순간 키보드가 닫힌다');
+    onOutside!(const PointerDownEvent());
+    await tester.pump();
+    expect(editable.focusNode.hasFocus, isTrue);
+  });
 }
