@@ -290,15 +290,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       anchorLat: _searchAnchor.latitude,
       anchorLng: _searchAnchor.longitude,
     );
-    if (fit == null) {
-      return NaverMapView(
-        lat: _selectedLatLng.latitude,
-        lng: _selectedLatLng.longitude,
-        locationName: _selectedPlaceName,
-        height: height,
-        hideActions: true,
-      );
-    }
+    // 결과가 멀리 있어도 같은 지도 창(점 모드)을 쓴다. 지도 창 종류가 바뀌면 다시 로딩되어 깜박인다.
     final selected = _selectedResult;
     String? selectedId;
     final markers = <Map<String, dynamic>>[];
@@ -316,14 +308,14 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     }
     return NaverMapView(
       // 고른 곳이 있으면 그곳이 중심, 없으면 결과 전체가 보이는 중심.
-      lat: selected?.latLng.latitude ?? fit.lat,
-      lng: selected?.latLng.longitude ?? fit.lng,
+      lat: selected?.latLng.latitude ?? fit?.lat ?? _searchAnchor.latitude,
+      lng: selected?.latLng.longitude ?? fit?.lng ?? _searchAnchor.longitude,
       locationName: _selectedPlaceName,
       height: height,
       hideActions: true,
       markers: markers,
       selectedMarkerId: selectedId,
-      zoomLevel: fit.level,
+      zoomLevel: fit?.level ?? 4,
       compactMarkers: true,
       onMarkerTap: (id, _) {
         final i = id.startsWith('r') ? int.tryParse(id.substring(1)) : null;
