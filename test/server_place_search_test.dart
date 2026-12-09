@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -188,6 +189,51 @@ void main() {
           idToken: () async => 't',
           baseUrl: 'https://s'),
       throwsA(isA<ServerPlaceSearchException>()),
+    );
+  });
+
+  // #17: 한 검색이 시간 초과(8초)·연결 끊김으로 실패했을 때 예외 종류가 ServerPlaceSearchException 이
+  // 아니라서 그대로 위로 올라갔고, 화면이 이미 보여 준 목록까지 비웠다("목록이 떴다가 사라짐").
+  test('searchPlacesNearby: 한 검색이 시간 초과·연결 끊김으로 실패해도 다른 검색 결과를 쓴다', () async {
+    final client = MockClient((req) async {
+      final q = req.url.queryParameters['q']!;
+      if (q == '광진구 화양동 스타벅스') throw TimeoutException('8초 안에 응답 없음');
+      if (q == '광진구 스타벅스') throw http.ClientException('연결이 끊겼어요');
+      return http.Response(
+          jsonEncode({
+            'places': [
+              {'name': '건대 스타벅스', 'address': '서울 광진구', 'lat': 37.54, 'lng': 127.07},
+            ]
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    final list = await searchPlacesNearby('스타벅스',
+        city: '광진구',
+        dong: '화양동',
+        lat: 37.5405,
+        lng: 127.0692,
+        client: client,
+        idToken: () async => 't',
+        baseUrl: 'https://s');
+    expect(list.map((e) => e.name), ['건대 스타벅스'],
+        reason: '두 검색이 예외로 끝나도 성공한 검색의 결과는 남는다');
+  });
+
+  test('searchPlacesNearby: 모두 시간 초과면 ServerPlaceSearchException 으로 알린다(모르는 예외로 새지 않는다)',
+      () async {
+    final client =
+        MockClient((req) async => throw TimeoutException('8초 안에 응답 없음'));
+    await expectLater(
+      searchPlacesNearby('카페',
+          city: '광진구',
+          lat: 37.5,
+          lng: 127.0,
+          client: client,
+          idToken: () async => 't',
+          baseUrl: 'https://s'),
+      throwsA(isA<ServerPlaceSearchException>()
+          .having((e) => e.code, 'code', 'NETWORK')),
     );
   });
 
