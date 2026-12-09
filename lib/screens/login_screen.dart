@@ -585,14 +585,7 @@ class _LoginScreenState extends State<LoginScreen>
   // 3. 카카오 로그인 (1초 즉시 시작 & 공식 OAuth 연동)
   Future<void> _handleKakaoLogin() async {
     if (_isLoading) return;
-    // 체크리스트 C7: 설정(app_config/kakao) 조회가 끝나야 선택 창이 떠서, 조회가 느리면 버튼이 무반응처럼 보였다.
-    // 선택 창은 바로 열고, 조회는 시간 제한을 두고 병행한다. 실패하면 누를 때 안내한다.
-    final configLoad = authService
-        .loadKakaoConfig()
-        .timeout(const Duration(seconds: 4))
-        .catchError((Object err) {
-      debugPrint('[카카오 설정 조회 실패] $err');
-    });
+    await authService.loadKakaoConfig();
     if (!mounted) return;
 
     showModalBottomSheet(
@@ -690,7 +683,6 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await configLoad;
                     if (authService.kakaoOAuthClientId.trim().isEmpty) {
                       _showToast('카카오 로그인 설정 키를 확인해 주세요.');
                       return;
