@@ -674,6 +674,10 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                 controller: _searchController,
                 focusNode: _searchFocus,
                 textInputAction: TextInputAction.search,
+                // 모바일 웹은 입력창 밖에 손가락이 닿는 순간 포커스를 풀어 키보드를 닫는다. 목록을 끌려고 닿을
+                // 때마다 시트 높이·아래 확정 영역이 바뀌어 스크롤이 끊기므로, 닿는 것만으로는 닫지 않는다.
+                // 키보드는 장소를 고를 때·검색 버튼·지도 탭에서 내려간다.
+                onTapOutside: (_) {},
                 style: const TextStyle(
                     fontSize: OomuTokens.fs15,
                     fontWeight: FontWeight.w600,
@@ -779,8 +783,10 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              // 목록을 끌어내리면 키보드가 내려가서 아래 줄까지 볼 수 있다.
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              // 끌기로 키보드를 내리지 않는다. 끌기 시작과 함께 키보드가 닫히면 시트 높이·아래 확정 영역이
+              // 손가락 아래에서 바뀌어 스크롤이 턱턱 끊긴다. 목록은 5곳이라 키보드가 올라와 있어도 거의 다 보이고,
+              // 키보드는 장소를 고를 때·검색 버튼·지도 탭에서 내려간다.
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.manual,
               itemCount: _searchResults.isEmpty
                   ? 1
                   : _searchResults.length + (_searching ? 1 : 0),
