@@ -8,6 +8,17 @@
   <script type="text/javascript">
     window.__naverAuthFailed = false;
     window.navermap_authFailure = function () {
+      // 네이버 인증 서버가 가끔 일시 오류(500, "잠시 후에 다시 요청")를 돌려준다.
+      // 한 번 실패로 바로 안내 화면에 고정하지 않고, 잠시 뒤 지도 창을 다시 연다(최대 3회).
+      var q = new URLSearchParams(window.location.search);
+      var n = parseInt(q.get('authRetry') || '0', 10);
+      if (n < 3) {
+        setTimeout(function () {
+          q.set('authRetry', String(n + 1));
+          window.location.replace(window.location.pathname + '?' + q.toString());
+        }, 1200 + n * 1500);
+        return;
+      }
       window.__naverAuthFailed = true;
       if (typeof window.__showNaverUnavailable === 'function') {
         window.__showNaverUnavailable();
