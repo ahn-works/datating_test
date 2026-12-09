@@ -531,7 +531,7 @@
             if (rm) { var pl = JSON.parse(decodeURIComponent(rm)); if (Array.isArray(pl)) lm = pl; }
           } catch (e) { }
 
-          if (lm.length === 0) {
+          if (lm.length === 0 && params.get('compact') !== 'true') {
             var centerMarker = new naver.maps.Marker({
               position: centerPos,
               map: naverMap,
@@ -637,6 +637,7 @@
               }
             };
             cRender(lm, selectedId);
+            // 마커는 앱이 메시지로 보낸다(oomu_map_ready 뒤). 먼저 도착한 것이 있으면 바로 적용한다.
             if (window.__oomuPending) { window.__oomuApplyUpdate(window.__oomuPending); window.__oomuPending = null; }
           } else {
             lm.forEach(function (m) {

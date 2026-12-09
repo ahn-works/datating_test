@@ -128,7 +128,7 @@ void main() {
     expect(placeQueryVariants('화장동 국밥', '여수시', dong: '화장동'),
         ['여수시 화장동 국밥', '화장동 국밥']);
     // 구 이름이 이미 있으면 그대로만.
-    expect(placeQueryVariants('여수 국밥', '여수시', dong: '화장동'), ['여수 국밥']);
+    expect(placeQueryVariants('여수 국밥', '여수시', dong: '화장동'), ['여수 국밥', '화장동 여수 국밥']);
     // 동네를 모르면 예전과 같다.
     expect(placeQueryVariants('국밥', '여수시'), ['여수시 국밥', '국밥']);
   });

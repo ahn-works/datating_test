@@ -135,7 +135,10 @@ List<String> placeQueryVariants(String query, String city, {String dong = ''}) {
   final d = dong.trim();
   if (c.isEmpty) return [q];
   final short = c.replaceFirst(RegExp(r'(시|군|구)$'), '');
-  if (q.contains(c) || (short.isNotEmpty && q.contains(short))) return [q];
+  // 네이버 지역 검색은 한 번에 5곳뿐이라, 검색어를 바꿔 여러 번 물어야 목록이 채워진다.
+  if (q.contains(c) || (short.isNotEmpty && q.contains(short))) {
+    return [q, if (d.isNotEmpty && !q.contains(d)) '$d $q'];
+  }
   if (d.isNotEmpty && q.contains(d)) return ['$c $q', q];
   return [
     if (d.isNotEmpty) '$c $d $q',

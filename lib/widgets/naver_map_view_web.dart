@@ -203,6 +203,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       } catch (_) {}
     }
 
+    // 점 모드는 마커·선택을 URL에 넣지 않는다(네이버 인증이 긴 URL에서 500). 로드 뒤 메시지로 보낸다.
     final selectedQuery = (widget.selectedMarkerId != null &&
             widget.selectedMarkerId!.isNotEmpty)
         ? '&selectedId=${Uri.encodeComponent(widget.selectedMarkerId!)}'
@@ -216,7 +217,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
         final iframe = html.IFrameElement()
           ..src =
-              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true' : ''}$naverQuery$selectedQuery$markersQuery'
+              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true' : ''}$naverQuery${_isCompact ? '' : '$selectedQuery$markersQuery'}'
           ..style.border = 'none'
           ..style.width = '100%'
           ..style.height = '100%'
