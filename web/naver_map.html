@@ -228,14 +228,30 @@
 
     /* 검색 결과 지도: 선택 전에는 작은 점만 찍어 서로 겹치지 않게 한다 */
     .mk-dot-wrap {
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
 
+    /* 종류 아이콘 핀 (네이버 방식): 코랄 원 + 흰 아이콘. 선택하면 커지고 이름이 붙는다 */
+    .mk-pin-wrap { position: relative; width: 36px; height: 36px; cursor: pointer; }
+    .mk-pin {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #FF5A5F; border: 2px solid #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      display: grid; place-items: center;
+    }
+    .mk-pin svg { width: 14px; height: 14px; fill: #FFFFFF; }
+    .mk-pin-wrap.on .mk-pin { width: 34px; height: 34px; }
+    .mk-pin-wrap.on .mk-pin svg { width: 16px; height: 16px; }
+    .mk-name-on {
+      position: absolute; left: 50%; top: 40px; transform: translate(-50%, 0);
+      background: #FF5A5F; color: #FFFFFF; font: 700 11px/1.2 -apple-system, sans-serif;
+      padding: 3px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
     .mk-dot {
       width: 14px;
       height: 14px;
@@ -543,16 +559,31 @@
             var cMarkers = [];
             var cSelected = selectedId;
             var lastZoom = zoom;
+            // 종류 아이콘(카페·음식점·기타). 글자 종류는 장소 분류 문자열에서 고른다.
+            var ICON_CUP = '<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zm13 1h2a2 2 0 0 1 0 4h-2z"/></svg>';
+            var ICON_FORK = '<svg viewBox="0 0 24 24"><path d="M6 3h2v6a1 1 0 0 0 2 0V3h2v6a3 3 0 0 1-2 2.8V21H8v-9.2A3 3 0 0 1 6 9zm11 0c1.7 0 3 1.6 3 4.5 0 1.9-.8 3.1-2 3.5V21h-2V3z"/></svg>';
+            var ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+            var iconFor = function (cat) {
+              var c = String(cat || '');
+              if (/카페|커피/.test(c)) return ICON_CUP;
+              if (/음식|맛집|식당|피자|국밥|고기|분식|치킨|디저트|베이커리/.test(c)) return ICON_FORK;
+              return ICON_PIN;
+            };
             var cIcon = function (m, isSel) {
               var t = String(m.title || m.name || '').replace(/[<>&"]/g, '');
-              if (t.length > 10) t = t.substring(0, 9) + '..';
+              if (t.length > 12) t = t.substring(0, 11) + '..';
+              var glyph = iconFor(m.category);
+              var zoomNow = naverMap.getZoom();
               if (isSel) {
-                return { content: '<div class="custom-marker is-selected"><span>' + t + '</span></div>', anchor: new naver.maps.Point(32, 14) };
+                // 고른 곳: 핀이 커지고 이름이 붙는다. 점이 된 곳이어도 고른 곳은 항상 핀으로 보인다.
+                return { content: '<div class="mk-pin-wrap on"><div class="mk-pin">' + glyph + '</div><div class="mk-name-on">' + t + '</div></div>', anchor: new naver.maps.Point(18, 18) };
               }
-              if (naverMap.getZoom() >= 17) {
-                return { content: '<div class="custom-marker"><span>' + t + '</span></div>', anchor: new naver.maps.Point(32, 14) };
+              if (zoomNow >= 15) {
+                // 확대하면 종류 아이콘 핀
+                return { content: '<div class="mk-pin-wrap"><div class="mk-pin">' + glyph + '</div></div>', anchor: new naver.maps.Point(18, 18) };
               }
-              return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(16, 16) };
+              // 멀리서 보면 밀집한 곳은 점으로 줄인다
+              return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(14, 14) };
             };
             var cRender = function (list, selId) {
               cMarkers.forEach(function (o) { o.mk.setMap(null); });

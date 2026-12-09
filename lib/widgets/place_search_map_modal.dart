@@ -302,7 +302,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     final selected = _selectedResult;
     String? selectedId;
     final markers = <Map<String, dynamic>>[];
-    for (final i in fit.indices) {
+    // 결과 전체를 찍는다(목록과 같은 13곳). 밀집 구간은 지도 쪽에서 점으로 줄인다.
+    for (var i = 0; i < _searchResults.length; i++) {
       final r = _searchResults[i];
       markers.add({
         'id': 'r$i',
@@ -331,6 +332,47 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         _selectLocation(item.latLng, item.name, item.address,
             verifiedResult: item);
       },
+    );
+  }
+
+  /// 지도 위에 뜨는 선택 장소 카드(이름·주소·거리).
+  Widget _buildSelectedMapCard(PlaceSearchResult item) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(OomuTokens.r12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            item.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: OomuTokens.fs14,
+                fontWeight: FontWeight.w700,
+                color: OomuTokens.textPrimary),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${item.address} · ${NaverMapService.formatDistanceFromNeighborhood(item.latLng.latitude, item.latLng.longitude)}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontSize: OomuTokens.fs12, color: OomuTokens.textSecondary),
+          ),
+        ],
+      ),
     );
   }
 
@@ -608,10 +650,24 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(OomuTokens.r16),
                   child: LayoutBuilder(
-                    builder: (context, constraints) =>
-                        (_selectedResult == null && _searchResults.isEmpty)
-                            ? _mapPlaceholder()
-                            : _buildResultsMap(height: constraints.maxHeight),
+                    builder: (context, constraints) => Stack(
+                      children: [
+                        Positioned.fill(
+                          child: (_selectedResult == null &&
+                                  _searchResults.isEmpty)
+                              ? _mapPlaceholder()
+                              : _buildResultsMap(height: constraints.maxHeight),
+                        ),
+                        // 핀을 고르면 지도 위에 장소 카드가 떠서 지도와 목록이 같은 곳을 가리킨다.
+                        if (_selectedResult != null)
+                          Positioned(
+                            left: 10,
+                            right: 10,
+                            bottom: 10,
+                            child: _buildSelectedMapCard(_selectedResult!),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
