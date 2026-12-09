@@ -14,6 +14,7 @@ import 'user_profile_screen.dart';
 import '../ui/oomu_tokens.dart';
 import '../ui/oomu_button.dart';
 import '../constants/profile_options.dart';
+import '../utils/oomu_nav.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -814,6 +815,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: IconThemeData(color: textPrimary),
+        // 딥링크로 열려 루트 화면이면 자동 뒤로가기가 없으므로 직접 둔다(pop 할 곳 없으면 홈).
+        leading: IconButton(
+          tooltip: '뒤로가기',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+          onPressed: () => oomuBack(context, homeTab: 3),
+        ),
         title: Text('내 프로필 수정',
             style: TextStyle(
                 color: textPrimary, fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
