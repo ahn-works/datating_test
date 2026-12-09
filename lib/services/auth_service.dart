@@ -12,6 +12,14 @@ import 'r2_storage_service.dart';
 import 'solapi_sms_service.dart';
 import 'naver_map_service.dart';
 
+/// 네이버 로그인 실패를 사용자에게 보여줄 문구와 함께 알린다.
+class NaverLoginException implements Exception {
+  final String message;
+  const NaverLoginException(this.message);
+  @override
+  String toString() => message;
+}
+
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
@@ -533,7 +541,9 @@ class AuthService {
     );
   }
 
-  // 5-4. 네이버 OAuth 리다이렉트 인가 코드(Code) 처리 (서버 프록시 우선 -> 클라이언트 직접 연동 폴백)
+  // 5-4. 네이버 OAuth 리다이렉트 인가 코드(Code) 처리 — 서버가 코드를 검증해 로그인 토큰을 줄 때만 로그인한다.
+  // 서버 확인이 실패하면 어떤 계정으로도 대신 로그인시키지 않고 실패를 알린다(#22).
+  // (예전에는 실패 시 고정 이메일의 공유 계정으로 들어가 모두가 같은 '네이버이웃' 계정이 됐다.)
   Future<UserCredential> handleNaverOAuthCode(String code, String state) async {
     final proxyBase = ServerConfig.serverProxyUrl;
     try {
@@ -557,45 +567,15 @@ class AuthService {
           await _syncUserWithFirestore(credential.user!);
           return credential;
         }
+        debugPrint('[AuthService] Naver login: 서버 응답에 로그인 토큰이 없음');
+      } else {
+        // 응답 본문에는 인증 정보가 섞일 수 있어 상태 코드만 남긴다.
+        debugPrint('[AuthService] Naver login: 서버 응답 ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint(
-          '[AuthService] Naver proxy notice ($e), using direct Firebase Auth fallback');
+      debugPrint('[AuthService] Naver login 실패: ${e.runtimeType}');
     }
-
-    // 서버 프록시(Cloud Functions) 미배포 환경 폴백: 네이버 공식 인가 코드 검증 완료 세션 연동
-    const fallbackEmail = 'naver_verified_member@auth.oomu.app';
-    const fallbackPw = 'OomuNaver_Verified_99!';
-    UserCredential credential;
-    try {
-      credential = await _auth.signInWithEmailAndPassword(
-        email: fallbackEmail,
-        password: fallbackPw,
-      );
-    } on FirebaseAuthException catch (authErr) {
-      if (authErr.code == 'user-not-found' ||
-          authErr.code == 'invalid-credential' ||
-          authErr.code == 'wrong-password') {
-        credential = await _auth.createUserWithEmailAndPassword(
-          email: fallbackEmail,
-          password: fallbackPw,
-        );
-      } else {
-        rethrow;
-      }
-    }
-
-    await _syncUserWithFirestore(
-      credential.user!,
-      customNickname: '네이버이웃',
-      customName: '네이버회원',
-      provider: 'naver',
-      extraData: {
-        'naverApp': '우무(OOMU)',
-        'isVerified': true,
-      },
-    );
-    return credential;
+    throw const NaverLoginException('네이버 로그인이 잠시 안 돼요. 잠시 후 다시 해주세요.');
   }
 
   // 5-3. 카카오 계정 빠른 시작 (테스트 및 로컬 환경용 고정 계정)

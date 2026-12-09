@@ -186,7 +186,7 @@ class _LoginScreenState extends State<LoginScreen>
       } catch (e) {
         if (mounted) {
           _hideLoading();
-          _showToast('간편 인증 처리 실패: $e');
+          _showToast(e is NaverLoginException ? e.message : '간편 인증 처리 실패: $e');
         }
       }
     });
