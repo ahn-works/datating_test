@@ -171,22 +171,23 @@ Future<List<ServerPlace>> searchPlacesNearby(
   http.Client? client,
   Future<String?> Function()? idToken,
   String? baseUrl,
+  void Function(List<ServerPlace> sofar)? onPartial,
 }) async {
   final variants = placeQueryVariants(query, city);
   ServerPlaceSearchException? firstError;
-  final all = <ServerPlace>[];
-  final results = await Future.wait(variants.map((v) async {
+  final merged = <ServerPlace>[];
+  await Future.wait(variants.map((v) async {
     try {
-      return await searchPlacesOnServer(v,
+      final r = await searchPlacesOnServer(v,
           client: client, idToken: idToken, baseUrl: baseUrl);
+      if (r.isEmpty) return;
+      merged.addAll(r);
+      // 느린 쪽을 기다리지 않고, 먼저 온 결과부터 화면에 보여준다.
+      onPartial?.call(dedupeNearestFirst(merged, lat, lng));
     } on ServerPlaceSearchException catch (e) {
       firstError ??= e;
-      return <ServerPlace>[];
     }
   }));
-  for (final r in results) {
-    all.addAll(r);
-  }
-  if (all.isEmpty && firstError != null) throw firstError!;
-  return dedupeNearestFirst(all, lat, lng);
+  if (merged.isEmpty && firstError != null) throw firstError!;
+  return dedupeNearestFirst(merged, lat, lng);
 }

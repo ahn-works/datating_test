@@ -178,4 +178,42 @@ void main() {
       throwsA(isA<ServerPlaceSearchException>()),
     );
   });
+
+  test('searchPlacesNearby: 느린 검색을 기다리지 않고 먼저 온 결과부터 onPartial 로 알린다', () async {
+    final partials = <List<String>>[];
+    final client = MockClient((req) async {
+      final q = req.url.queryParameters['q']!;
+      if (!q.startsWith('광진구')) {
+        // 검색어 그대로(전국) 쪽은 느리다
+        await Future<void>.delayed(const Duration(milliseconds: 80));
+        return http.Response(
+            jsonEncode({
+              'places': [
+                {'name': '부산 스타벅스', 'address': '부산', 'lat': 35.1, 'lng': 129.0},
+              ]
+            }),
+            200,
+            headers: {'content-type': 'application/json; charset=utf-8'});
+      }
+      return http.Response(
+          jsonEncode({
+            'places': [
+              {'name': '건대 스타벅스', 'address': '서울 광진구', 'lat': 37.54, 'lng': 127.07},
+            ]
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    final done = await searchPlacesNearby('스타벅스',
+        city: '광진구',
+        lat: 37.5405,
+        lng: 127.0692,
+        client: client,
+        idToken: () async => 't',
+        baseUrl: 'https://s',
+        onPartial: (l) => partials.add(l.map((e) => e.name).toList()));
+    expect(partials.first, ['건대 스타벅스'], reason: '빠른 쪽이 먼저 화면에 간다');
+    expect(partials.last, ['건대 스타벅스', '부산 스타벅스']);
+    expect(done.map((e) => e.name), ['건대 스타벅스', '부산 스타벅스']);
+  });
 }

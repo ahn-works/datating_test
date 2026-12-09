@@ -82,7 +82,14 @@ function coordinate(value, min, max) {
 //   4) Firestore config/api_keys 의 naverApihubClientId/Secret, naverClientId/Secret, naverMapClientId/Secret
 const NAVER_APIHUB_LOCAL_URL = 'https://naverapihub.apigw.ntruss.com/search/v1/local';
 
+// 키 후보는 5분 동안 기억한다(검색마다 Firestore 를 읽으면 그만큼 느려진다). 전부 거절되면 바로 버린다.
+let naverCandidatesCache = { at: 0, list: [] };
+const NAVER_CANDIDATES_TTL_MS = 5 * 60 * 1000;
+
 async function naverSearchCandidates() {
+  if (naverCandidatesCache.list.length && Date.now() - naverCandidatesCache.at < NAVER_CANDIDATES_TTL_MS) {
+    return naverCandidatesCache.list;
+  }
   const list = [];
   const add = (source, id, secret) => {
     id = String(id || '').trim();
@@ -104,6 +111,7 @@ async function naverSearchCandidates() {
       }
     }
   } catch (_) {}
+  if (list.length) naverCandidatesCache = { at: Date.now(), list };
   return list;
 }
 
@@ -150,6 +158,7 @@ app.get('/api/naver/places', async (req, res) => {
   try {
     ({ data, attempts } = await searchNaverLocal(query, candidates));
     if (!data) {
+      naverCandidatesCache = { at: 0, list: [] }; // 키가 바뀌었을 수 있으니 다음 검색에서 다시 읽는다
       const last = attempts[attempts.length - 1] || {};
       console.error('[Naver Places] upstream failed', JSON.stringify(attempts));
       return res.status(502).json({

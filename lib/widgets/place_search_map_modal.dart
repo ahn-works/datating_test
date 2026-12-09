@@ -2,6 +2,7 @@ import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
+import '../utils/place_map_fit.dart';
 import '../utils/server_place_search.dart';
 import 'naver_map_view.dart';
 import 'package:flutter/material.dart';
@@ -46,6 +47,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   String _selectedAddress = '';
   PlaceSearchResult? _selectedResult;
   int _searchGeneration = 0;
+  bool _searching = false;
   bool _isLoading = false;
   String _selectedCategoryFilter = '전체';
 
@@ -74,10 +76,6 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
 
   void _filterPlaces(String query) {
     final clean = query.trim();
-    setState(() {
-      _searchResults = [];
-      _selectedResult = null;
-    });
     final dong =
         globalData.userLocation.value.trim().split(RegExp(r'\s+')).last;
     final search = clean.isNotEmpty
@@ -85,11 +83,19 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         : (dong.isNotEmpty && _selectedCategoryFilter != '전체'
             ? '$dong $_selectedCategoryFilter'
             : '');
+    // 검색어가 짧아지면 아직 돌고 있는 이전 검색의 결과가 늦게 와서 덮어쓰지 않게 한다.
+    if (search.length < 2) _searchGeneration++;
+    setState(() {
+      _searchResults = [];
+      _selectedResult = null;
+      _searching = search.length >= 2;
+    });
     if (search.length >= 2) _searchOnlineNaver(search);
   }
 
   Future<void> _searchOnlineNaver(String query) async {
     final generation = ++_searchGeneration;
+    if (mounted && !_searching) setState(() => _searching = true);
     try {
       final places = await NaverMapService.searchKeyword(
         query,
@@ -134,11 +140,15 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             .toList());
 
         // 앱 내장·크롤링 목록에 없는 장소는 서버(네이버 지역 검색)에서 더 찾아 합친다(#17).
-        _mergeServerPlaces(query, generation, city);
+        await _mergeServerPlaces(query, generation, city);
       }
     } catch (_) {
       if (mounted && generation == _searchGeneration) {
         setState(() => _searchResults = []);
+      }
+    } finally {
+      if (mounted && generation == _searchGeneration && _searching) {
+        setState(() => _searching = false);
       }
     }
   }
@@ -149,34 +159,39 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       String query, int generation, String city) async {
     if (query.trim().length < 2) return;
     try {
+      // 앞서 보여준 내장·크롤링 목록(기준)에 서버 결과를 붙인다. 먼저 온 결과부터 바로 그린다.
+      final base = List<PlaceSearchResult>.of(_searchResults);
+      void show(List<ServerPlace> found) {
+        if (!mounted || generation != _searchGeneration) return;
+        final seen = {for (final r in base) placeKey(r.name, r.address)};
+        final added = <PlaceSearchResult>[];
+        for (final p in found) {
+          if (!seen.add(placeKey(p.name, p.address))) continue;
+          final category = p.category.isNotEmpty ? p.category : '네이버 지도 검색';
+          if (_selectedCategoryFilter != '전체' &&
+              !category.contains(_selectedCategoryFilter)) {
+            continue;
+          }
+          added.add(PlaceSearchResult(
+            name: p.name,
+            address: p.address,
+            category: category,
+            latLng: LatLng(p.lat, p.lng),
+          ));
+        }
+        if (added.isNotEmpty) {
+          setState(() => _searchResults = [...base, ...added]);
+        }
+      }
+
       final extra = await searchPlacesNearby(
         query,
         city: city,
         lat: _selectedLatLng.latitude,
         lng: _selectedLatLng.longitude,
+        onPartial: show,
       );
-      if (!mounted || generation != _searchGeneration) return;
-      final seen = {
-        for (final r in _searchResults) placeKey(r.name, r.address)
-      };
-      final added = <PlaceSearchResult>[];
-      for (final p in extra) {
-        if (!seen.add(placeKey(p.name, p.address))) continue;
-        final category = p.category.isNotEmpty ? p.category : '네이버 지도 검색';
-        if (_selectedCategoryFilter != '전체' &&
-            !category.contains(_selectedCategoryFilter)) {
-          continue;
-        }
-        added.add(PlaceSearchResult(
-          name: p.name,
-          address: p.address,
-          category: category,
-          latLng: LatLng(p.lat, p.lng),
-        ));
-      }
-      if (added.isNotEmpty) {
-        setState(() => _searchResults = [..._searchResults, ...added]);
-      }
+      show(extra);
     } on ServerPlaceSearchException catch (e) {
       // 조용히 삼키지 않는다: 개발자는 로그로, 사용자는 목록이 비었을 때 안내로 안다.
       debugPrint('[장소검색] 서버 검색 실패: $e');
@@ -188,6 +203,100 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         );
       }
     }
+  }
+
+  /// 검색 결과를 지도에 마커로 찍는다. 마커를 누르면 목록에서 고른 것과 같게 선택된다.
+  Widget _buildResultsMap() {
+    final fit = fitPlacesForMap(
+      [
+        for (final r in _searchResults)
+          MapPoint(r.latLng.latitude, r.latLng.longitude)
+      ],
+      anchorLat: _selectedLatLng.latitude,
+      anchorLng: _selectedLatLng.longitude,
+    );
+    if (fit == null) {
+      return NaverMapView(
+        lat: _selectedLatLng.latitude,
+        lng: _selectedLatLng.longitude,
+        locationName: _selectedPlaceName,
+        height: 200,
+        hideActions: true,
+      );
+    }
+    final selected = _selectedResult;
+    String? selectedId;
+    final markers = <Map<String, dynamic>>[];
+    for (final i in fit.indices) {
+      final r = _searchResults[i];
+      markers.add({
+        'id': 'r$i',
+        'lat': r.latLng.latitude,
+        'lng': r.latLng.longitude,
+        'title': r.name,
+        'category': r.category,
+      });
+      if (selected != null && r.name == selected.name) selectedId = 'r$i';
+    }
+    return NaverMapView(
+      // 고른 곳이 있으면 그곳이 중심, 없으면 결과 전체가 보이는 중심.
+      lat: selected?.latLng.latitude ?? fit.lat,
+      lng: selected?.latLng.longitude ?? fit.lng,
+      locationName: _selectedPlaceName,
+      height: 200,
+      hideActions: true,
+      markers: markers,
+      selectedMarkerId: selectedId,
+      zoomLevel: fit.level,
+      onMarkerTap: (id, _) {
+        final i = id.startsWith('r') ? int.tryParse(id.substring(1)) : null;
+        if (i == null || i < 0 || i >= _searchResults.length) return;
+        final item = _searchResults[i];
+        _selectLocation(item.latLng, item.name, item.address,
+            verifiedResult: item);
+      },
+    );
+  }
+
+  /// 검색 중에 목록 자리에 보여주는 뼈대(스피너 대신).
+  Widget _buildResultSkeleton() {
+    Widget bar(double w, double h) => Container(
+          width: w,
+          height: h,
+          decoration: BoxDecoration(
+            color: OomuTokens.surfaceMuted,
+            borderRadius: BorderRadius.circular(OomuTokens.r6),
+          ),
+        );
+    return Column(
+      children: [
+        for (var i = 0; i < 4; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                      color: OomuTokens.surfaceMuted, shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bar(140, 14),
+                      const SizedBox(height: 8),
+                      bar(220, 12),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 
   Future<void> _moveToCurrentGpsLocation() async {
@@ -407,15 +516,18 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             height: 200,
             child: ClipRRect(
               borderRadius: BorderRadius.circular(OomuTokens.r16),
-              child: _selectedResult == null
-                  ? const Center(child: Text('네이버에서 장소를 검색해 선택해 주세요.'))
-                  : NaverMapView(
-                      lat: _selectedLatLng.latitude,
-                      lng: _selectedLatLng.longitude,
-                      locationName: _selectedPlaceName,
-                      height: 200,
-                      hideActions: true,
-                    ),
+              child: (_selectedResult == null && _searchResults.isEmpty)
+                  ? Container(
+                      color: OomuTokens.surfaceMuted,
+                      alignment: Alignment.center,
+                      child: Text(
+                        _searching ? '찾는 중이에요' : '네이버에서 장소를 검색해 선택해 주세요.',
+                        style: const TextStyle(
+                            fontSize: OomuTokens.fs13,
+                            color: OomuTokens.textSecondary),
+                      ),
+                    )
+                  : _buildResultsMap(),
             ),
           ),
 
@@ -423,10 +535,27 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-              itemCount: _searchResults.isEmpty ? 1 : _searchResults.length,
+              itemCount: _searchResults.isEmpty
+                  ? 1
+                  : _searchResults.length + (_searching ? 1 : 0),
               separatorBuilder: (_, __) =>
                   const Divider(height: 1, color: OomuTokens.surfaceMuted),
               itemBuilder: (context, index) {
+                if (_searchResults.isEmpty && _searching) {
+                  return _buildResultSkeleton();
+                }
+                if (_searchResults.isNotEmpty &&
+                    index == _searchResults.length) {
+                  return const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: Text('더 찾는 중이에요',
+                          style: TextStyle(
+                              fontSize: OomuTokens.fs12,
+                              color: OomuTokens.textSecondary)),
+                    ),
+                  );
+                }
                 if (_searchResults.isEmpty) {
                   final typed = _searchController.text.trim();
                   if (typed.length >= 2) {
