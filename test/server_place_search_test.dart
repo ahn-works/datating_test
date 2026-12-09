@@ -274,4 +274,130 @@ void main() {
     expect(partials.last, ['건대 스타벅스', '부산 스타벅스']);
     expect(done.map((e) => e.name), ['건대 스타벅스', '부산 스타벅스']);
   });
+
+  // ── #17 한 번에 5곳 고정 ────────────────────────────────────────────
+  // 네이버 지역 검색은 한 번에 5곳을 준다. 변형 검색어 3개 + 앱 내장 목록을 합치면 15~25곳이 되어
+  // 개수가 들쭉날쭉했다. 한 번의 검색이 보여 주는 장소는 5곳으로 고정한다.
+
+  ServerPlace spc(String name, double lat, double lng,
+          {String addr = '주소', String cat = ''}) =>
+      ServerPlace(name: name, address: addr, category: cat, lat: lat, lng: lng);
+
+  ({String name, String category, String address, double lat, double lng})
+      readSp(ServerPlace p) => (
+            name: p.name,
+            category: p.category,
+            address: p.address,
+            lat: p.lat,
+            lng: p.lng
+          );
+
+  test('kPlaceSearchLimit 은 5', () {
+    expect(kPlaceSearchLimit, 5);
+  });
+
+  test('placeMatchTier: 검색어의 모든 낱말이 이름·분류·주소에 있으면 0, 아니면 1', () {
+    expect(placeMatchTier('스타벅스', name: '스타벅스 건대점'), 0);
+    expect(placeMatchTier('스타벅스 건대', name: '스타벅스 건대입구역점'), 0);
+    expect(
+        placeMatchTier('스타벅스 건대',
+            name: '스타벅스 화양점', address: '서울 광진구 화양동'),
+        1);
+    expect(placeMatchTier('국밥', name: '할매집', category: '음식점>한식>국밥'), 0,
+        reason: '분류에 검색어가 있으면 맞는 곳');
+    expect(
+        placeMatchTier('화양동 카페',
+            name: '블루보틀', category: '카페', address: '서울 광진구 화양동'),
+        0);
+    expect(placeMatchTier('starbucks', name: 'Starbucks 강남'), 0,
+        reason: '대소문자는 구분하지 않는다');
+  });
+
+  test('pickTopPlaces: 후보가 많아도 5곳만 돌려준다', () {
+    final cands = [
+      for (var i = 0; i < 12; i++) spc('스타벅스 $i호점', 37.54 + i * 0.001, 127.07),
+    ];
+    final r = pickTopPlaces(cands, '스타벅스',
+        lat: 37.54, lng: 127.07, read: readSp);
+    expect(r.length, 5);
+    expect(r.map((e) => e.name),
+        ['스타벅스 0호점', '스타벅스 1호점', '스타벅스 2호점', '스타벅스 3호점', '스타벅스 4호점'],
+        reason: '같은 단계에서는 가까운 순');
+  });
+
+  test('pickTopPlaces: 이름이 정확히 맞는 먼 곳이, 가깝지만 안 맞는 곳보다 먼저 나온다', () {
+    final cands = [
+      for (var i = 0; i < 6; i++) spc('카페${String.fromCharCode(65 + i)}', 37.54 + i * 0.001, 127.07),
+      spc('스타벅스 여수죽림점', 34.8, 127.7, addr: '전남 여수시'),
+    ];
+    final r = pickTopPlaces(cands, '스타벅스 여수죽림점',
+        lat: 37.54, lng: 127.07, read: readSp);
+    expect(r.length, 5);
+    expect(r.first.name, '스타벅스 여수죽림점');
+    expect(r.skip(1).map((e) => e.name), ['카페A', '카페B', '카페C', '카페D']);
+  });
+
+  test('pickTopPlaces: 같은 장소(이름+주소)는 한 번만, 5곳보다 적으면 있는 만큼', () {
+    final r = pickTopPlaces([
+      spc('건대점', 37.54, 127.07, addr: '서울 광진구'),
+      spc('건대점', 37.54, 127.07, addr: '서울  광진구'),
+      spc('강남점', 37.50, 127.03),
+    ], '점', lat: 37.54, lng: 127.07, read: readSp);
+    expect(r.map((e) => e.name), ['건대점', '강남점']);
+  });
+
+  Map<String, dynamic> place(String name, double lat) =>
+      {'name': name, 'address': '서울 광진구 $name', 'lat': lat, 'lng': 127.07};
+
+  http.Response json200(List<Map<String, dynamic>> places) =>
+      http.Response(jsonEncode({'places': places}), 200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+
+  test('searchPlacesNearby: 변형 검색어 3개가 5곳씩 줘도 화면에는 5곳만 간다(중간 결과도 5곳 이하)', () async {
+    final partialSizes = <int>[];
+    final client = MockClient((req) async {
+      final q = req.url.queryParameters['q']!;
+      final base = q.startsWith('광진구 화양동') ? 37.540 : (q.startsWith('광진구') ? 37.550 : 37.560);
+      return json200([
+        for (var i = 0; i < 5; i++) place('스타벅스 ${q.hashCode % 97}-$i', base + i * 0.0001),
+      ]);
+    });
+    final list = await searchPlacesNearby('스타벅스',
+        city: '광진구',
+        dong: '화양동',
+        lat: 37.5405,
+        lng: 127.0692,
+        client: client,
+        idToken: () async => 't',
+        baseUrl: 'https://s',
+        onPartial: (l) => partialSizes.add(l.length));
+    expect(list.length, 5);
+    expect(partialSizes, isNotEmpty);
+    expect(partialSizes.every((n) => n <= 5), isTrue,
+        reason: '먼저 온 결과를 보여 주는 중에도 5곳을 넘지 않는다: $partialSizes');
+  });
+
+  test('searchPlacesNearby: 이름이 정확히 맞는 곳(검색어 그대로 쪽 결과)이 가까운 다른 곳에 밀려 잘리지 않는다', () async {
+    final client = MockClient((req) async {
+      final q = req.url.queryParameters['q']!;
+      if (q == '스타벅스 여수죽림점') {
+        return json200([
+          {'name': '스타벅스 여수죽림점', 'address': '전남 여수시', 'lat': 34.80, 'lng': 127.70},
+        ]);
+      }
+      return json200([
+        for (var i = 0; i < 5; i++) place('스타벅스 건대${q.length}-$i', 37.540 + i * 0.0002),
+      ]);
+    });
+    final list = await searchPlacesNearby('스타벅스 여수죽림점',
+        city: '광진구',
+        dong: '화양동',
+        lat: 37.5405,
+        lng: 127.0692,
+        client: client,
+        idToken: () async => 't',
+        baseUrl: 'https://s');
+    expect(list.length, 5);
+    expect(list.first.name, '스타벅스 여수죽림점');
+  });
 }
