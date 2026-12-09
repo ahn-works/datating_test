@@ -227,7 +227,7 @@
       z-index: 10;
     }
 
-    /* 검색 결과 지도: 선택 전에는 작은 점만 찍어 서로 겹치지 않게 한다 */
+    /* 검색 결과 지도: 핀끼리 겹치는 곳만 작은 점으로 줄인다 */
     .mk-dot-wrap {
       width: 28px;
       height: 28px;
@@ -254,12 +254,12 @@
       padding: 3px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.2);
     }
     .mk-dot {
-      width: 14px;
-      height: 14px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      background: #FFFFFF;
-      border: 3px solid #FF5A5F;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+      background: #FF5A5F;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
     }
 
     .map-notice {
@@ -570,27 +570,64 @@
               if (/음식|맛집|식당|피자|국밥|고기|분식|치킨|디저트|베이커리/.test(c)) return ICON_FORK;
               return ICON_PIN;
             };
-            var cIcon = function (m, isSel) {
+            var cIcon = function (m, isSel, asDot) {
               var t = String(m.title || m.name || '').replace(/[<>&"]/g, '');
               if (t.length > 12) t = t.substring(0, 11) + '..';
               var glyph = iconFor(m.category);
-              var zoomNow = naverMap.getZoom();
               if (isSel) {
-                // 고른 곳: 핀이 커지고 이름이 붙는다. 점이 된 곳이어도 고른 곳은 항상 핀으로 보인다.
+                // 고른 곳: 핀이 커지고 이름이 붙는다. 겹쳐서 점이 된 곳이어도 고른 곳은 항상 핀으로 보인다.
                 return { content: '<div class="mk-pin-wrap on"><div class="mk-pin">' + glyph + '</div><div class="mk-name-on">' + t + '</div></div>', anchor: new naver.maps.Point(18, 18) };
               }
-              if (zoomNow >= 15) {
-                // 확대하면 종류 아이콘 핀
-                return { content: '<div class="mk-pin-wrap"><div class="mk-pin">' + glyph + '</div></div>', anchor: new naver.maps.Point(18, 18) };
+              if (asDot) {
+                // 핀끼리 겹치는 곳은 작은 점으로 줄인다
+                return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(14, 14) };
               }
-              // 멀리서 보면 밀집한 곳은 점으로 줄인다
-              return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(14, 14) };
+              // 평소에는 종류 아이콘 핀
+              return { content: '<div class="mk-pin-wrap"><div class="mk-pin">' + glyph + '</div></div>', anchor: new naver.maps.Point(18, 18) };
+            };
+            // 화면 위치(px). 지도가 아직 그려지기 전이면 null.
+            var cOffset = function (pos) {
+              try {
+                var pt = naverMap.getProjection().fromCoordToOffset(pos);
+                if (pt && isFinite(pt.x) && isFinite(pt.y)) return { x: pt.x, y: pt.y };
+              } catch (e) { }
+              return null;
+            };
+            // 고른 곳 → 목록 앞쪽 순서로 자리를 잡고, 이미 자리 잡은 핀과 겹치는 곳(32px 안)은 점으로 줄인다.
+            var PIN_GAP = 32;
+            var cLayout = function () {
+              var order = cMarkers.slice().sort(function (a, b) {
+                var as = a.id !== '' && a.id === cSelected ? 0 : 1;
+                var bs = b.id !== '' && b.id === cSelected ? 0 : 1;
+                return as - bs || a.idx - b.idx;
+              });
+              var placed = [];
+              order.forEach(function (o) {
+                var sel = o.id !== '' && o.id === cSelected;
+                var p = cOffset(o.mk.getPosition());
+                var crowded = false;
+                if (p) {
+                  for (var i = 0; i < placed.length; i++) {
+                    if (Math.abs(p.x - placed[i].x) < PIN_GAP && Math.abs(p.y - placed[i].y) < PIN_GAP) { crowded = true; break; }
+                  }
+                } else {
+                  // 위치를 못 구하면 예전 기준(멀리서 보면 점)으로 대신한다.
+                  crowded = naverMap.getZoom() < 13;
+                }
+                if (p && !crowded) placed.push(p);
+                var asDot = crowded && !sel;
+                if (o.dot !== asDot || o.sel !== sel) {
+                  o.dot = asDot; o.sel = sel;
+                  o.mk.setIcon(cIcon(o.m, sel, asDot));
+                  o.mk.setZIndex(sel ? 100 : 10);
+                }
+              });
             };
             var cRender = function (list, selId) {
               cMarkers.forEach(function (o) { o.mk.setMap(null); });
               cMarkers = [];
               cSelected = selId || '';
-              list.forEach(function (m) {
+              list.forEach(function (m, idx) {
                 var a = parseFloat(m.lat), b = parseFloat(m.lng);
                 if (isNaN(a) || isNaN(b)) return;
                 var id = String(m.id || '');
@@ -599,7 +636,7 @@
                   position: new naver.maps.LatLng(a, b),
                   map: naverMap,
                   title: m.title || m.name || '',
-                  icon: cIcon(m, sel),
+                  icon: cIcon(m, sel, false),
                   zIndex: sel ? 100 : 10
                 });
                 naver.maps.Event.addListener(mk, 'click', function () {
@@ -614,15 +651,13 @@
                     }), '*');
                   } catch (e) { }
                 });
-                cMarkers.push({ id: id, m: m, mk: mk });
+                cMarkers.push({ id: id, m: m, mk: mk, idx: idx, dot: false, sel: sel });
               });
+              cLayout();
             };
-            naver.maps.Event.addListener(naverMap, 'zoom_changed', function () {
-              cMarkers.forEach(function (o) {
-                var sel = o.id !== '' && o.id === cSelected;
-                o.mk.setIcon(cIcon(o.m, sel));
-              });
-            });
+            // 확대·축소하면 겹침이 달라지므로 다시 정한다.
+            naver.maps.Event.addListener(naverMap, 'zoom_changed', cLayout);
+            naver.maps.Event.addListener(naverMap, 'idle', cLayout);
             window.__oomuApplyUpdate = function (d) {
               cRender(Array.isArray(d.markers) ? d.markers : [], String(d.selectedId || ''));
               var la = parseFloat(d.lat), ln = parseFloat(d.lng), lv = parseInt(d.level, 10);
