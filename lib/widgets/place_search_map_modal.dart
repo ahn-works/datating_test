@@ -43,6 +43,11 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   final TextEditingController _searchController = TextEditingController();
 
   late LatLng _selectedLatLng;
+  // 검색의 기준(내 동네·현재 위치). 결과를 골라도 이 기준은 움직이지 않는다.
+  // (고른 장소를 기준으로 삼으면 다음 검색이 그 장소 주변으로 쏠린다.)
+  late LatLng _searchAnchor;
+  String _searchCity = '';
+  String _searchDong = '';
   String _selectedPlaceName = '';
   String _selectedAddress = '';
   PlaceSearchResult? _selectedResult;
@@ -66,12 +71,22 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         (userCoords != null
             ? LatLng(userCoords['lat']!, userCoords['lng']!)
             : const LatLng(37.5665, 126.9780));
+    _searchAnchor = _selectedLatLng;
+    _setSearchRegion(userLoc);
     if (widget.initialQuery != null && widget.initialQuery!.isNotEmpty) {
       _searchController.text = widget.initialQuery!;
       _searchOnlineNaver(widget.initialQuery!);
     } else if (dongToken.isNotEmpty) {
       _searchOnlineNaver('$dongToken 카페');
     }
+  }
+
+  /// "구(시) 동" 형태의 문자열에서 검색에 붙일 시·구와 동네를 나눠 둔다.
+  void _setSearchRegion(String region) {
+    final parts =
+        region.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+    _searchDong = parts.isNotEmpty ? parts.last : '';
+    _searchCity = parts.length >= 2 ? parts[parts.length - 2] : '';
   }
 
   void _filterPlaces(String query) {
@@ -99,18 +114,12 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     try {
       final places = await NaverMapService.searchKeyword(
         query,
-        lat: _selectedLatLng.latitude,
-        lng: _selectedLatLng.longitude,
+        lat: _searchAnchor.latitude,
+        lng: _searchAnchor.longitude,
         size: 10,
       );
       if (mounted && generation == _searchGeneration) {
-        final regionParts = globalData.userLocation.value
-            .trim()
-            .split(RegExp(r'\s+'))
-            .where((part) => part.isNotEmpty)
-            .toList();
-        final city =
-            regionParts.length >= 2 ? regionParts[regionParts.length - 2] : '';
+        final city = _searchCity;
         // A venue in another city must not be offered as this neighborhood's
         // meeting place. Users can change their neighborhood before searching.
         final localPlaces = city.isEmpty
@@ -187,8 +196,9 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       final extra = await searchPlacesNearby(
         query,
         city: city,
-        lat: _selectedLatLng.latitude,
-        lng: _selectedLatLng.longitude,
+        dong: _searchDong,
+        lat: _searchAnchor.latitude,
+        lng: _searchAnchor.longitude,
         onPartial: show,
       );
       show(extra);
@@ -212,8 +222,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         for (final r in _searchResults)
           MapPoint(r.latLng.latitude, r.latLng.longitude)
       ],
-      anchorLat: _selectedLatLng.latitude,
-      anchorLng: _selectedLatLng.longitude,
+      anchorLat: _searchAnchor.latitude,
+      anchorLng: _searchAnchor.longitude,
     );
     if (fit == null) {
       return NaverMapView(
@@ -248,6 +258,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       markers: markers,
       selectedMarkerId: selectedId,
       zoomLevel: fit.level,
+      compactMarkers: true,
       onMarkerTap: (id, _) {
         final i = id.startsWith('r') ? int.tryParse(id.substring(1)) : null;
         if (i == null || i < 0 || i >= _searchResults.length) return;
@@ -330,10 +341,22 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
 
       final newLatLng = LatLng(position.latitude, position.longitude);
       _selectedLatLng = newLatLng;
+      _searchAnchor = newLatLng;
       final region = await NaverMapService.coordToRegionName(
           position.latitude, position.longitude);
       if (!mounted) return;
-      if (region != null) {
+      // 동네 이름을 못 찾았으면 예전 동네(다른 곳일 수 있음)를 붙이지 않는다.
+      _setSearchRegion(region ?? '');
+      final typed = _searchController.text.trim();
+      if (typed.length >= 2) {
+        // 찾던 검색어는 그대로 두고, 현재 위치 기준으로 다시 찾는다.
+        if (region == null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('현재 동네 이름을 못 찾아서 검색어만으로 찾아요.')),
+          );
+        }
+        _filterPlaces(typed);
+      } else if (region != null) {
         _searchController.text = '$region 카페';
         _filterPlaces(_searchController.text);
       } else {

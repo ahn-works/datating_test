@@ -121,6 +121,18 @@ void main() {
     expect(placeQueryVariants('스타벅스', ''), ['스타벅스']);
   });
 
+  test('placeQueryVariants: 동네를 알면 "구 동네 검색어"를 가장 먼저 묻는다(가까운 곳이 먼저 잡히게)', () {
+    expect(placeQueryVariants('국밥', '여수시', dong: '화장동'),
+        ['여수시 화장동 국밥', '여수시 국밥', '국밥']);
+    // 검색어에 동네가 이미 있으면 동네를 또 붙이지 않는다.
+    expect(placeQueryVariants('화장동 국밥', '여수시', dong: '화장동'),
+        ['여수시 화장동 국밥', '화장동 국밥']);
+    // 구 이름이 이미 있으면 그대로만.
+    expect(placeQueryVariants('여수 국밥', '여수시', dong: '화장동'), ['여수 국밥']);
+    // 동네를 모르면 예전과 같다.
+    expect(placeQueryVariants('국밥', '여수시'), ['여수시 국밥', '국밥']);
+  });
+
   ServerPlace sp(String name, double lat, double lng, [String addr = '주소']) =>
       ServerPlace(
           name: name, address: addr, category: '', lat: lat, lng: lng);

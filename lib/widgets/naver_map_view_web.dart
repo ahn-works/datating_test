@@ -21,6 +21,7 @@ Widget buildNaverMapWidget({
   String? selectedMarkerId,
   int zoomLevel = 3,
   void Function(String markerId, bool shouldOpenDetail)? onMarkerTap,
+  bool compactMarkers = false,
 }) {
   return _NaverMapWebView(
     lat: lat,
@@ -33,6 +34,7 @@ Widget buildNaverMapWidget({
     selectedMarkerId: selectedMarkerId,
     zoomLevel: zoomLevel,
     onMarkerTap: onMarkerTap,
+    compactMarkers: compactMarkers,
   );
 }
 
@@ -50,6 +52,7 @@ class _NaverMapWebView extends StatefulWidget {
   final String? selectedMarkerId;
   final int zoomLevel;
   final void Function(String markerId, bool shouldOpenDetail)? onMarkerTap;
+  final bool compactMarkers;
 
   const _NaverMapWebView({
     required this.lat,
@@ -62,6 +65,7 @@ class _NaverMapWebView extends StatefulWidget {
     this.selectedMarkerId,
     required this.zoomLevel,
     this.onMarkerTap,
+    this.compactMarkers = false,
   });
 
   @override
@@ -72,6 +76,10 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
   StreamSubscription<html.MessageEvent>? _msgSub;
   bool _keysReady = NaverMapService.ncpKeyId.isNotEmpty ||
       NaverMapService.naverClientId.isNotEmpty;
+
+  /// 점 마커 모드: 지도 창(iframe)을 한 번만 열고, 마커·선택·중심은 메시지로 갱신한다.
+  html.IFrameElement? _compactFrame;
+  bool _compactReady = false;
 
   @override
   void initState() {
@@ -84,6 +92,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       }
     });
     _msgSub = html.window.onMessage.listen((event) {
+      _handleCompactReady(event);
       if (widget.onMarkerTap == null) return;
       try {
         final raw = event.data;
@@ -99,6 +108,58 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
         }
       } catch (_) {}
     });
+  }
+
+  bool get _isCompact =>
+      widget.compactMarkers &&
+      widget.markers != null &&
+      widget.markers!.isNotEmpty;
+
+  List<Map<String, dynamic>> _markerPayload() => [
+        for (final m in widget.markers ?? const <Map<String, dynamic>>[])
+          if (m['lat'] != null && m['lng'] != null)
+            {
+              'lat': m['lat'],
+              'lng': m['lng'],
+              'title': m['title'] ?? '',
+              'category': m['category'] ?? '',
+              'id': m['id'] ?? m['_id'] ?? '',
+            }
+      ];
+
+  void _handleCompactReady(html.MessageEvent event) {
+    final frame = _compactFrame;
+    if (frame == null || event.source != frame.contentWindow) return;
+    try {
+      final raw = event.data;
+      final decoded = raw is String ? jsonDecode(raw) : raw;
+      if (decoded is Map && decoded['type'] == 'oomu_map_ready') {
+        _compactReady = true;
+        _postCompactUpdate();
+      }
+    } catch (_) {}
+  }
+
+  void _postCompactUpdate() {
+    final frame = _compactFrame;
+    if (frame == null || !_compactReady || !_isCompact) return;
+    frame.contentWindow?.postMessage(
+      jsonEncode({
+        'type': 'oomu_update',
+        'markers': _markerPayload(),
+        'selectedId': widget.selectedMarkerId ?? '',
+        'lat': widget.lat,
+        'lng': widget.lng,
+        'level': widget.zoomLevel,
+      }),
+      '*',
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _NaverMapWebView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_isCompact) _postCompactUpdate();
   }
 
   @override
@@ -120,8 +181,10 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
         : (NaverMapService.naverClientId.isNotEmpty
             ? NaverMapService.naverClientId
             : 'p91m5d3qax');
-    final viewType =
-        'naver-map-v3-${widget.lat.toStringAsFixed(4)}-${widget.lng.toStringAsFixed(4)}-$cleanName$actionSuffix-m$markersCount-s$selId-z${widget.zoomLevel}-k$naverId-${_keysReady ? 1 : 0}';
+    // 점 마커 모드에서는 마커 수·선택·확대가 바뀌어도 같은 지도 창을 쓴다(다시 열면 지도가 깜박이고 느려진다).
+    final viewType = _isCompact
+        ? 'naver-map-c-${identityHashCode(this)}$actionSuffix-k$naverId-${_keysReady ? 1 : 0}'
+        : 'naver-map-v3-${widget.lat.toStringAsFixed(4)}-${widget.lng.toStringAsFixed(4)}-$cleanName$actionSuffix-m$markersCount-s$selId-z${widget.zoomLevel}-k$naverId-${_keysReady ? 1 : 0}';
 
     String markersQuery = '';
     if (widget.markers != null && widget.markers!.isNotEmpty) {
@@ -153,11 +216,15 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
         final iframe = html.IFrameElement()
           ..src =
-              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}$naverQuery$selectedQuery$markersQuery'
+              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true' : ''}$naverQuery$selectedQuery$markersQuery'
           ..style.border = 'none'
           ..style.width = '100%'
           ..style.height = '100%'
           ..style.borderRadius = '16px';
+        if (_isCompact) {
+          _compactFrame = iframe;
+          _compactReady = false;
+        }
         return iframe;
       });
     }

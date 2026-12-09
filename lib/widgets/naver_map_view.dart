@@ -14,6 +14,9 @@ class NaverMapView extends StatelessWidget {
   final int zoomLevel;
   final void Function(String markerId, bool shouldOpenDetail)? onMarkerTap;
 
+  /// true 면 마커를 점으로 찍고 고른 곳만 이름표를 단다(검색 결과 지도). 지도를 다시 열지 않고 갱신한다.
+  final bool compactMarkers;
+
   const NaverMapView({
     super.key,
     required this.lat,
@@ -26,6 +29,7 @@ class NaverMapView extends StatelessWidget {
     this.selectedMarkerId,
     this.zoomLevel = 3,
     this.onMarkerTap,
+    this.compactMarkers = false,
   });
 
   @override
@@ -41,6 +45,7 @@ class NaverMapView extends StatelessWidget {
       selectedMarkerId: selectedMarkerId,
       zoomLevel: zoomLevel,
       onMarkerTap: onMarkerTap,
+      compactMarkers: compactMarkers,
     );
   }
 }

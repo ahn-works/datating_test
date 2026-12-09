@@ -126,15 +126,22 @@ Future<List<ServerPlace>> searchPlacesOnServer(
   }
 }
 
-/// 검색어에 이미 지역이 들어 있으면 그대로, 아니면 "내 구 + 검색어"를 먼저 묻고
-/// 검색어 그대로도 묻는다(가까운 곳이 먼저 잡히되, 어느 지역 장소든 검색된다).
-List<String> placeQueryVariants(String query, String city) {
+/// 검색어에 이미 지역이 들어 있으면 그대로, 아니면 "내 동네 + 검색어" → "내 구 + 검색어" → 검색어 그대로
+/// 순서로 묻는다. 네이버는 한 번에 5곳만 주고 좌표 검색이 없어서, 동네 이름을 붙여야 가까운 곳이
+/// 잡히고, 검색어 그대로도 물어야 어느 지역 장소든 검색된다.
+List<String> placeQueryVariants(String query, String city, {String dong = ''}) {
   final q = query.trim();
   final c = city.trim();
+  final d = dong.trim();
   if (c.isEmpty) return [q];
   final short = c.replaceFirst(RegExp(r'(시|군|구)$'), '');
   if (q.contains(c) || (short.isNotEmpty && q.contains(short))) return [q];
-  return ['$c $q', q];
+  if (d.isNotEmpty && q.contains(d)) return ['$c $q', q];
+  return [
+    if (d.isNotEmpty) '$c $d $q',
+    '$c $q',
+    q,
+  ];
 }
 
 double _meters(double lat1, double lng1, double lat2, double lng2) {
@@ -166,6 +173,7 @@ List<ServerPlace> dedupeNearestFirst(
 Future<List<ServerPlace>> searchPlacesNearby(
   String query, {
   required String city,
+  String dong = '',
   required double lat,
   required double lng,
   http.Client? client,
@@ -173,7 +181,7 @@ Future<List<ServerPlace>> searchPlacesNearby(
   String? baseUrl,
   void Function(List<ServerPlace> sofar)? onPartial,
 }) async {
-  final variants = placeQueryVariants(query, city);
+  final variants = placeQueryVariants(query, city, dong: dong);
   ServerPlaceSearchException? firstError;
   final merged = <ServerPlace>[];
   await Future.wait(variants.map((v) async {
