@@ -113,4 +113,69 @@ void main() {
         placeKey('건대입구역2호선', '서울  광진구'));
     expect(placeKey('스타벅스', '서울 광진구'), isNot(placeKey('스타벅스', '서울 마포구')));
   });
+
+  // 이슈 #17(추가): 어느 지역의 장소든 검색되고, 가까운 곳이 먼저 나온다.
+  test('placeQueryVariants: 지역이 없으면 "내 구 + 검색어"와 검색어 그대로 둘 다 묻는다', () {
+    expect(placeQueryVariants('스타벅스', '광진구'), ['광진구 스타벅스', '스타벅스']);
+    expect(placeQueryVariants('광진 스타벅스', '광진구'), ['광진 스타벅스']);
+    expect(placeQueryVariants('스타벅스', ''), ['스타벅스']);
+  });
+
+  ServerPlace sp(String name, double lat, double lng, [String addr = '주소']) =>
+      ServerPlace(
+          name: name, address: addr, category: '', lat: lat, lng: lng);
+
+  test('dedupeNearestFirst: 같은 장소는 한 번만, 기준점에서 가까운 순', () {
+    final list = dedupeNearestFirst([
+      sp('부산점', 35.1, 129.0),
+      sp('건대점', 37.54, 127.07, '서울 광진구'),
+      sp('건대점', 37.54, 127.07, '서울  광진구'), // 공백만 다른 중복
+      sp('강남점', 37.50, 127.03),
+    ], 37.5405, 127.0692);
+    expect(list.map((e) => e.name), ['건대점', '강남점', '부산점']);
+  });
+
+  test('searchPlacesNearby: 다른 구 장소도 남기고, 한쪽 검색이 실패해도 다른 쪽 결과를 쓴다', () async {
+    final seenQueries = <String>[];
+    final client = MockClient((req) async {
+      final q = req.url.queryParameters['q']!;
+      seenQueries.add(q);
+      if (q.startsWith('광진구')) {
+        return http.Response(jsonEncode({'error': 'x', 'code': 'NAVER_SEARCH_UPSTREAM'}), 502);
+      }
+      return http.Response(
+          jsonEncode({
+            'places': [
+              {'name': '부산 스타벅스', 'address': '부산', 'lat': 35.1, 'lng': 129.0},
+              {'name': '건대 스타벅스', 'address': '서울 광진구', 'lat': 37.54, 'lng': 127.07},
+            ]
+          }),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    final list = await searchPlacesNearby('스타벅스',
+        city: '광진구',
+        lat: 37.5405,
+        lng: 127.0692,
+        client: client,
+        idToken: () async => 't',
+        baseUrl: 'https://s');
+    expect(seenQueries.toSet(), {'광진구 스타벅스', '스타벅스'});
+    expect(list.map((e) => e.name), ['건대 스타벅스', '부산 스타벅스'],
+        reason: '다른 지역 장소도 버리지 않고, 가까운 순');
+  });
+
+  test('searchPlacesNearby: 두 검색이 모두 실패하면 오류를 던진다(조용히 빈 목록 아님)', () async {
+    final client = MockClient((req) async => http.Response('{}', 502));
+    await expectLater(
+      searchPlacesNearby('카페',
+          city: '광진구',
+          lat: 37.5,
+          lng: 127.0,
+          client: client,
+          idToken: () async => 't',
+          baseUrl: 'https://s'),
+      throwsA(isA<ServerPlaceSearchException>()),
+    );
+  });
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
@@ -123,4 +124,69 @@ Future<List<ServerPlace>> searchPlacesOnServer(
   } finally {
     if (client == null) c.close();
   }
+}
+
+/// 검색어에 이미 지역이 들어 있으면 그대로, 아니면 "내 구 + 검색어"를 먼저 묻고
+/// 검색어 그대로도 묻는다(가까운 곳이 먼저 잡히되, 어느 지역 장소든 검색된다).
+List<String> placeQueryVariants(String query, String city) {
+  final q = query.trim();
+  final c = city.trim();
+  if (c.isEmpty) return [q];
+  final short = c.replaceFirst(RegExp(r'(시|군|구)$'), '');
+  if (q.contains(c) || (short.isNotEmpty && q.contains(short))) return [q];
+  return ['$c $q', q];
+}
+
+double _meters(double lat1, double lng1, double lat2, double lng2) {
+  const r = 6371000.0;
+  double rad(double d) => d * math.pi / 180;
+  final dLat = rad(lat2 - lat1);
+  final dLng = rad(lng2 - lng1);
+  final a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+      math.cos(rad(lat1)) * math.cos(rad(lat2)) *
+          math.sin(dLng / 2) * math.sin(dLng / 2);
+  return 2 * r * math.asin(math.min(1, math.sqrt(a)));
+}
+
+/// 같은 장소(이름+주소)를 한 번만 남기고 기준 좌표에서 가까운 순으로 정렬한다.
+List<ServerPlace> dedupeNearestFirst(
+    List<ServerPlace> places, double lat, double lng) {
+  final seen = <String>{};
+  final out = <ServerPlace>[
+    for (final p in places)
+      if (seen.add(placeKey(p.name, p.address))) p,
+  ];
+  out.sort((a, b) => _meters(lat, lng, a.lat, a.lng)
+      .compareTo(_meters(lat, lng, b.lat, b.lng)));
+  return out;
+}
+
+/// 어느 지역의 장소든 검색한다. 변형 검색어를 함께 묻고(한쪽이 실패해도 다른 쪽 결과를 쓴다),
+/// 내 위치에서 가까운 순으로 돌려준다. 전부 실패하면 첫 오류를 던진다.
+Future<List<ServerPlace>> searchPlacesNearby(
+  String query, {
+  required String city,
+  required double lat,
+  required double lng,
+  http.Client? client,
+  Future<String?> Function()? idToken,
+  String? baseUrl,
+}) async {
+  final variants = placeQueryVariants(query, city);
+  ServerPlaceSearchException? firstError;
+  final all = <ServerPlace>[];
+  final results = await Future.wait(variants.map((v) async {
+    try {
+      return await searchPlacesOnServer(v,
+          client: client, idToken: idToken, baseUrl: baseUrl);
+    } on ServerPlaceSearchException catch (e) {
+      firstError ??= e;
+      return <ServerPlace>[];
+    }
+  }));
+  for (final r in results) {
+    all.addAll(r);
+  }
+  if (all.isEmpty && firstError != null) throw firstError!;
+  return dedupeNearestFirst(all, lat, lng);
 }

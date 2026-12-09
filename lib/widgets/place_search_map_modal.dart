@@ -144,19 +144,18 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   }
 
   /// 서버 검색 결과를 현재 목록 뒤에 합친다. 같은 장소(이름+주소)는 한 번만.
-  /// 다른 동네 장소를 내 동네 모임 장소로 내밀지 않는 기존 규칙(city)을 그대로 적용한다.
+  /// 어느 지역의 장소든 검색되게 구 필터는 걸지 않고, 내 위치에서 가까운 순으로 정렬한다(#17).
   Future<void> _mergeServerPlaces(
       String query, int generation, String city) async {
     if (query.trim().length < 2) return;
     try {
-      final found = await searchPlacesOnServer(query);
+      final extra = await searchPlacesNearby(
+        query,
+        city: city,
+        lat: _selectedLatLng.latitude,
+        lng: _selectedLatLng.longitude,
+      );
       if (!mounted || generation != _searchGeneration) return;
-      final cityShort = city.replaceFirst(RegExp(r'(시|군|구)$'), '');
-      final extra = found.where((p) {
-        if (city.isEmpty) return true;
-        return p.address.contains(city) ||
-            (cityShort.isNotEmpty && p.address.contains(cityShort));
-      });
       final seen = {
         for (final r in _searchResults) placeKey(r.name, r.address)
       };
