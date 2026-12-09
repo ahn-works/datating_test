@@ -35,7 +35,7 @@
 > 전부 **코드상 확인**. 화면·DB 실측은 `UNVERIFIED(폰)`. `(보호구역)` 표시는 읽기만 가능, 대표 승인 `[approved]` 필요. `(FREEZE)` 는 사진 기능 고정 → 해제 승인 필요.
 
 ### E-P1. 사용자에게 틀린 안내를 하거나 기능이 막히는 것
-- [ ] 모임 개설 `deadline` = 일시 −1일 자동 → 24시간 안 모임(오늘 번개)이 열자마자 "모집 마감". `oomu_host_screen` `_submitMeetup`, `MeetupMemberHelper.isClosed`
+- [ ] 모임 개설 `deadline` = 일시 −1일 자동 → 24시간 안 모임(오늘 번개)이 열자마자 "모집 마감". **폰 재현됨(12/09 대표님: 12/10 오전 3:16 모임이 MY>내가 연 모임에 '마감'·1/4명)**, deadline 값 확인 대기. `oomu_host_screen` `_submitMeetup`, `MeetupMemberHelper.isClosed`
 - [ ] 모임 상세 신고가 저장되지 않는데 "접수됐어요" 표시. `oomu_detail_screen` `_showReportReasonDialog` (→ `globalData.submitReport` 연결). 상세 '신고·차단' 시트에 차단 없음 → 차단 추가
 - [ ] 지도 탐색 "현재 위치" 버튼이 좌표 하드코딩 + "정밀 동기화 완료". 좌표 없는 모임에 가짜 거리(도보 400m·310km). `explore_map_screen` `_moveToCurrentGps`, `_getFilteredMeetups`
 - [ ] 아는 사람 만나지 않기: 번호 평문 저장 + 가짜 3명 일괄 등록 + 차단 미적용. 화면 숨김 또는 UID 차단으로 대체 검토. `my_page_sub_screens` `BlockManageScreen`
