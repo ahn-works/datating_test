@@ -130,7 +130,7 @@
 | M3 | 찜한 모임 | 검수 | **정상 확인(코드+Antigravity 실측)** — 찜 토글 시 `0 → 1`(모임 표시) → 해제 시 `0` | Claude 화면은 0이라 미확인, Antigravity가 실측 완료 |
 | M4 | 내가 쓴 글 | 기록됨 | `3` (양쪽 화면 일치) | 화면(양쪽): 커뮤니티 목록에는 1건(동네 필터 여부 미확인) |
 | M5 | 받은 후기 (테스트로 넣고 봐야 함) | 검수+테스트 안내 | `0`, 작성 경로 없음 | 코드만: 읽기 규칙 없음(`users/{uid}/reviews`), `reviewCount` 쓰는 곳 없음. 테스트 데이터 형식은 리포트 §4-9 |
-| M6 | 아는 사람 만나지 않기 작동 여부·개선 | 검수+to-do | UI 있음, **실제 차단은 전혀 적용되지 않음(3자 일치)** | 코드 확정: `user_states/{uid}.blockedPhones` 평문 저장(개인정보 위험), 일괄 불러오기가 가짜 3명(`010-0000-0101~0303`) 등록(`my_page_sub_screens.dart:99-115`), `isPhoneBlocked()`·`/api/contacts/resolve-for-block` 호출 0건 / 화면(Claude): 해제 버튼 17px |
+| M6 | 아는 사람 만나지 않기 작동 여부·개선 | 검수+to-do | UI 있음, **실제 차단은 전혀 적용되지 않음(3자 일치)** | 코드 확정: `user_states/{uid}.blockedPhones` 평문 저장(개인정보 위험), 일괄 불러오기가 가짜 3명(코드에 박힌 예시 번호 3개) 등록(`my_page_sub_screens.dart:99-115`), `isPhoneBlocked()`·`/api/contacts/resolve-for-block` 호출 0건 / 화면(Claude): 해제 버튼 17px |
 | M7 | 안전센터 | 검수 | 신고 내역 화면 하나뿐, 내역 없음 상태(3자 일치) | 코드만: 내역이 메모리(`reportHistory`)뿐, 서버 로드·긴급연락 없음 |
 | M8 | 알림설정 UI 개선(MY ≠ 설정 안) | 개선 | **MY 5개(미구현 2개 포함) vs 설정 3개로 서로 다르고, 둘 다 DB/로컬 저장 안 됨(3자 일치)** | 코드 확정: `global_data.dart:778-782`(메모리만) vs `settings_screen.dart:21-23`(지역 bool만), 발송 로직도 미참조, `firebase_messaging` 없음 / 화면(Antigravity): MY 시트 5번째 부제 잘림·MY 메뉴 행 하단 탭바 가림 |
 | M9 | 설정·알림설정 추가할 것·추천·디자인 | 추천 | 설정 항목 확인 → 단일 화면 통합안·방해금지·리마인더·추가 항목 제안 | 일치: 버전 `v1.4.0` 하드코딩. 화면: 회원 탈퇴 노출(범위 제외) |

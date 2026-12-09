@@ -123,5 +123,5 @@ erDiagram
 
 ---
 ## 🛠️ 프로젝트 단일 지침서 (SSOT)
-- **[OOMU 공통 지침 (CLAUDE.md)](CLAUDE.md)** · **[타 에이전트용 요약 (AGENTS.md)](AGENTS.md)**: 작업 방식·보호구역·완료 기준. 디자인 수치는 [`docs/OOMU_DESIGN_SYSTEM.md`](docs/OOMU_DESIGN_SYSTEM.md), 품질 검수는 [`docs/QA_AUDIT_GUIDELINES.md`](docs/QA_AUDIT_GUIDELINES.md)
+- **[OOMU 공통 지침 (CLAUDE.md)](CLAUDE.md)** · **[타 에이전트용 요약 (AGENTS.md)](AGENTS.md)**: 작업 방식·보호구역·완료 기준. 디자인 수치는 [`docs/OOMU_DESIGN_SYSTEM.md`](docs/OOMU_DESIGN_SYSTEM.md), 검수 기준은 [`docs/OOMU_풀스택_검사기준.md`](docs/OOMU_풀스택_검사기준.md)(탭 순서), 자동화 매뉴얼은 [`docs/QA_AUDIT_GUIDELINES.md`](docs/QA_AUDIT_GUIDELINES.md)
 - **[OOMU 단일 보안 지침서 (SECURITY.md)](SECURITY.md)**: 0-Secret & 0-PII 보안 원칙, 외부 API 키 관리, 자동 사전 검증 표준
