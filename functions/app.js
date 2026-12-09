@@ -101,8 +101,6 @@ async function naverSearchCandidates() {
         add('firestore:naverApihubClientId', cfg.naverApihubClientId, cfg.naverApihubClientSecret);
         add('firestore:naverClientId', cfg.naverClientId, cfg.naverClientSecret);
         add('firestore:naverMapClientId', cfg.naverMapClientId, cfg.naverMapClientSecret);
-        // 대표님이 콘솔에 직접 넣은 NCP 계정 인증키(필드 이름에 공백이 있음). API HUB 에 통하는지 시험용 후보.
-        add('firestore:ncpAccessKey', cfg.ncpAccessKeyId, cfg['ncp_Secret Key'] || cfg.ncpSecretKey);
       }
     }
   } catch (_) {}
