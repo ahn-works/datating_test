@@ -79,6 +79,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
 
   /// 점 마커 모드: 지도 창(iframe)을 한 번만 열고, 마커·선택·중심은 메시지로 갱신한다.
   html.IFrameElement? _compactFrame;
+  final String _frameId = DateTime.now().microsecondsSinceEpoch.toString();
   bool _compactReady = false;
 
   @override
@@ -129,11 +130,14 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
 
   void _handleCompactReady(html.MessageEvent event) {
     final frame = _compactFrame;
-    if (frame == null || event.source != frame.contentWindow) return;
+    if (frame == null) return;
     try {
       final raw = event.data;
       final decoded = raw is String ? jsonDecode(raw) : raw;
-      if (decoded is Map && decoded['type'] == 'oomu_map_ready') {
+      // 창 객체끼리의 == 비교는 웹에서 믿기 어렵다. 지도 창이 실어 보낸 고유 번호(fid)로 맞춘다.
+      if (decoded is Map &&
+          decoded['type'] == 'oomu_map_ready' &&
+          decoded['fid'] == _frameId) {
         _compactReady = true;
         _postCompactUpdate();
       }
@@ -217,7 +221,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
         final iframe = html.IFrameElement()
           ..src =
-              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true' : ''}$naverQuery${_isCompact ? '' : '$selectedQuery$markersQuery'}'
+              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true&fid=$_frameId' : ''}$naverQuery${_isCompact ? '' : '$selectedQuery$markersQuery'}'
           ..style.border = 'none'
           ..style.width = '100%'
           ..style.height = '100%'
