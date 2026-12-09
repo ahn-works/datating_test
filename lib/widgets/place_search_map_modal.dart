@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
@@ -45,6 +47,11 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   static const bool _showCategoryChips = false;
 
   final TextEditingController _searchController = TextEditingController();
+  // 검색창에 커서가 있는지(= 폰에서 키보드가 올라와 있는지)를 알아서 화면 배치를 바꾼다.
+  final FocusNode _searchFocus = FocusNode();
+  // 글자를 칠 때마다 서버에 묻지 않고, 입력이 잠깐 멈추면 한 번만 묻는다.
+  Timer? _searchDebounce;
+  String? _pendingSearch;
 
   late LatLng _selectedLatLng;
   // 검색의 기준(내 동네·현재 위치). 결과를 골라도 이 기준은 움직이지 않는다.
@@ -67,6 +74,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   @override
   void initState() {
     super.initState();
+    _searchFocus.addListener(_onSearchFocusChanged);
     final userLoc = globalData.userLocation.value.trim();
     final dongToken =
         userLoc.isNotEmpty ? userLoc.split(RegExp(r'\s+')).last : '';
@@ -87,6 +95,28 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     }
   }
 
+  void _onSearchFocusChanged() {
+    // 커서가 들어오고 나가면(키보드가 올라오고 내려가면) 아래 확정 영역·시트 높이가 달라진다.
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchFocus.removeListener(_onSearchFocusChanged);
+    _searchFocus.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// 목록과 지도가 같은 기준으로 "고른 장소"를 가리키게 한다.
+  /// 이름이 같은 다른 지점이 같이 골라진 것처럼 보이지 않게 이름과 좌표를 함께 본다.
+  bool _isSelectedResult(PlaceSearchResult r) {
+    final s = _selectedResult;
+    if (s == null) return false;
+    return identical(s, r) || (s.name == r.name && s.latLng == r.latLng);
+  }
+
   /// "구(시) 동" 형태의 문자열에서 검색에 붙일 시·구와 동네를 나눠 둔다.
   void _setSearchRegion(String region) {
     final parts =
@@ -95,7 +125,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     _searchCity = parts.length >= 2 ? parts[parts.length - 2] : '';
   }
 
-  void _filterPlaces(String query) {
+  void _filterPlaces(String query, {bool immediate = false}) {
     final clean = query.trim();
     final dong =
         globalData.userLocation.value.trim().split(RegExp(r'\s+')).last;
@@ -104,14 +134,34 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         : (dong.isNotEmpty && _selectedCategoryFilter != '전체'
             ? '$dong $_selectedCategoryFilter'
             : '');
-    // 검색어가 짧아지면 아직 돌고 있는 이전 검색의 결과가 늦게 와서 덮어쓰지 않게 한다.
-    if (search.length < 2) _searchGeneration++;
+    // 검색어가 바뀌면(짧아졌든 길어졌든) 아직 돌고 있는 이전 검색의 결과가 늦게 와서 덮어쓰지 않게 한다.
+    _searchGeneration++;
+    _searchDebounce?.cancel();
+    _pendingSearch = null;
     setState(() {
       _searchResults = [];
       _selectedResult = null;
+      // 목록이 새로 바뀌면 고른 장소도 해제한다. 아래 확정 영역과 목록 표시가 서로 어긋나지 않게.
+      _selectedPlaceName = '';
+      _selectedAddress = '';
       _searching = search.length >= 2;
     });
-    if (search.length >= 2) _searchOnlineNaver(search);
+    if (search.length < 2) return;
+    if (immediate) {
+      _searchOnlineNaver(search);
+      return;
+    }
+    _pendingSearch = search;
+    _searchDebounce =
+        Timer(const Duration(milliseconds: 350), _runPendingSearch);
+  }
+
+  /// 기다리던 검색이 있으면 바로 실행한다(입력이 멈춘 뒤 타이머, 키보드의 검색 버튼).
+  void _runPendingSearch() {
+    final pending = _pendingSearch;
+    _searchDebounce?.cancel();
+    _pendingSearch = null;
+    if (pending != null && mounted) _searchOnlineNaver(pending);
   }
 
   Future<void> _searchOnlineNaver(String query) async {
@@ -157,10 +207,10 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         // 앱 내장·크롤링 목록에 없는 장소는 서버(네이버 지역 검색)에서 더 찾아 합친다(#17).
         await _mergeServerPlaces(query, generation, city);
       }
-    } catch (_) {
-      if (mounted && generation == _searchGeneration) {
-        setState(() => _searchResults = []);
-      }
+    } catch (err) {
+      // 일부 검색이 실패해도 이미 화면에 보인 목록은 지우지 않는다(예전엔 시간 초과 하나로 목록이
+      // 통째로 사라졌다). 아무것도 없을 때는 목록 자리의 안내 문구가 보인다.
+      debugPrint('[장소검색] 검색 중 오류: $err');
     } finally {
       if (mounted && generation == _searchGeneration && _searching) {
         setState(() => _searching = false);
@@ -273,7 +323,11 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           children: [
             item('목록 ${_searchResults.length}곳', !_mapMode,
                 () => setState(() => _mapMode = false)),
-            item('지도', _mapMode, () => setState(() => _mapMode = true)),
+            item('지도', _mapMode, () {
+              // 지도를 크게 보려면 키보드부터 내린다.
+              _searchFocus.unfocus();
+              setState(() => _mapMode = true);
+            }),
           ],
         ),
       ),
@@ -304,7 +358,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         'title': r.name,
         'category': r.category,
       });
-      if (selected != null && r.name == selected.name) selectedId = 'r$i';
+      if (_isSelectedResult(r)) selectedId = 'r$i';
     }
     return NaverMapView(
       // 고른 곳이 있으면 그곳이 중심, 없으면 결과 전체가 보이는 중심.
@@ -454,10 +508,10 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             const SnackBar(content: Text('현재 동네 이름을 못 찾아서 검색어만으로 찾아요.')),
           );
         }
-        _filterPlaces(typed);
+        _filterPlaces(typed, immediate: true);
       } else if (region != null) {
         _searchController.text = '$region 카페';
-        _filterPlaces(_searchController.text);
+        _filterPlaces(_searchController.text, immediate: true);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('현재 동네를 확인하지 못했어요. 장소를 직접 검색해 주세요.')),
@@ -482,11 +536,23 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       _selectedAddress = address;
       _selectedResult = verifiedResult;
     });
+    // 장소를 고르면 키보드를 내려, 아래 확정 영역(이름·버튼)이 바로 보이게 한다.
+    _searchFocus.unfocus();
   }
 
   @override
   Widget build(BuildContext context) {
-    final double modalHeight = MediaQuery.of(context).size.height * 0.88;
+    // 폰에서 키보드가 올라오면 Flutter 웹은 기기에 따라 다르게 알려 준다.
+    //  - 안드로이드: 화면 높이 자체가 줄어든다.
+    //  - iOS: 화면 높이는 그대로이고 키보드 높이가 viewInsets.bottom 으로 따로 온다.
+    // 어느 쪽이든 목록이 2~3줄로 줄거나 키보드에 가리지 않게, 시트를 키보드 위에 두고 높이를 넓게 쓴다.
+    final media = MediaQuery.of(context);
+    final double keyboardInset = media.viewInsets.bottom;
+    final bool keyboardUp = keyboardInset > 0 ||
+        (_searchFocus.hasFocus && media.size.height < 640);
+    final double usableHeight = media.size.height - keyboardInset;
+    final double modalHeight =
+        (usableHeight > 0 ? usableHeight : 0.0) * (keyboardUp ? 0.96 : 0.88);
     const Color coralAccent = OomuTokens.coral;
     const Color textPrimary = OomuTokens.textPrimary;
     const Color textSecondary = OomuTokens.textSecondary;
@@ -494,6 +560,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
 
     return Container(
       height: modalHeight,
+      margin: EdgeInsets.only(bottom: keyboardInset),
       decoration: const BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28)),
@@ -570,6 +637,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
               ),
               child: TextField(
                 controller: _searchController,
+                focusNode: _searchFocus,
+                textInputAction: TextInputAction.search,
                 style: const TextStyle(
                     fontSize: OomuTokens.fs15,
                     fontWeight: FontWeight.w600,
@@ -595,6 +664,11 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                 ),
                 onChanged: _filterPlaces,
+                onSubmitted: (_) {
+                  // 키보드의 '검색'을 누르면 기다리지 않고 바로 찾고, 키보드를 내려 목록 전체를 보게 한다.
+                  _runPendingSearch();
+                  _searchFocus.unfocus();
+                },
               ),
             ),
           ),
@@ -670,6 +744,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              // 목록을 끌어내리면 키보드가 내려가서 아래 줄까지 볼 수 있다.
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               itemCount: _searchResults.isEmpty
                   ? 1
                   : _searchResults.length + (_searching ? 1 : 0),
@@ -726,7 +802,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                   );
                 }
                 final item = _searchResults[index];
-                final isSelected = _selectedPlaceName == item.name;
+                final isSelected = _isSelectedResult(item);
 
                 return ListTile(
                   contentPadding:
@@ -777,9 +853,13 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           ),
 
           // 6. 하단 선택 확정 영역
+          // 키보드가 올라와 있고 고른 장소가 없으면 목록 자리를 위해 숨긴다(고르면 키보드가 내려가며 나타난다).
+          if (!(keyboardUp && _selectedResult == null))
           SafeArea(
+            bottom: keyboardInset == 0,
             child: Container(
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(
+                  16, keyboardUp ? 8 : 16, 16, keyboardUp ? 8 : 16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 boxShadow: [
@@ -814,7 +894,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                       ),
                     ],
                   ),
-                  if (_selectedAddress.isNotEmpty)
+                  if (_selectedAddress.isNotEmpty && !keyboardUp)
                     Padding(
                       padding: const EdgeInsets.only(left: 24, top: 2),
                       child: Text(
@@ -825,10 +905,10 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: keyboardUp ? 8 : 12),
                   SizedBox(
                     width: double.infinity,
-                    height: 52,
+                    height: keyboardUp ? 44 : 52,
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: coralAccent,

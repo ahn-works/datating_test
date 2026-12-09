@@ -197,6 +197,12 @@ Future<List<ServerPlace>> searchPlacesNearby(
       onPartial?.call(dedupeNearestFirst(merged, lat, lng));
     } on ServerPlaceSearchException catch (e) {
       firstError ??= e;
+    } on Exception catch (e) {
+      // 시간 초과(8초)·연결 끊김은 이 검색어 하나의 실패일 뿐이다. 그대로 위로 올리면
+      // 다른 검색어의 성공한 결과(이미 화면에 보인 목록 포함)까지 버려진다.
+      firstError ??= ServerPlaceSearchException(
+          '장소 검색이 잠시 안 돼요. (${e.runtimeType})',
+          code: 'NETWORK');
     }
   }));
   if (merged.isEmpty && firstError != null) throw firstError!;
