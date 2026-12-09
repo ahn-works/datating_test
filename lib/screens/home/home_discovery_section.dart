@@ -64,7 +64,7 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
           }).toList();
         });
       }
-    } catch (_) {}
+    } catch (err) { debugPrint('[home_discovery_section] 실패를 무시했음: $err'); }
   }
 
   @override

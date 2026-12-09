@@ -567,9 +567,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
         (_) => false,
       );
     } catch (e) {
+      // 체크리스트 C21: 원시 오류 문구 대신 사람이 읽을 안내를 보인다.
+      // 최근 로그인이 오래되면 Firebase 가 requires-recent-login 으로 막는다(이때 계정은 남고 프로필만 지워질 수 있음).
       if (!context.mounted) return;
+      final raw = e.toString();
+      final text = raw.contains('requires-recent-login')
+          ? '보안을 위해 다시 로그인한 뒤 탈퇴를 진행해 주세요.'
+          : '탈퇴가 완료되지 않았어요. 잠시 후 다시 시도해 주세요.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('탈퇴 처리 중 오류가 발생했어요: $e')),
+        SnackBar(content: Text(text)),
       );
     }
   }

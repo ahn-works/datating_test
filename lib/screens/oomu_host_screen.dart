@@ -140,7 +140,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           );
         });
       }
-    } catch (_) {}
+    } catch (err) { debugPrint('[oomu_host_screen] 실패를 무시했음: $err'); }
   }
 
   Timer? _placeDebounce;
@@ -740,7 +740,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     try {
       final authUid = FirebaseAuth.instance.currentUser?.uid;
       if (authUid != null && authUid.isNotEmpty) return false;
-    } catch (_) {}
+    } catch (err) { debugPrint('[oomu_host_screen] 실패를 무시했음: $err'); }
     return true;
   }
 

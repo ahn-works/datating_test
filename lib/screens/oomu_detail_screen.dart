@@ -119,7 +119,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
             _memberUserDocs[uid] = resolved.value;
           });
         }
-      } catch (_) {}
+      } catch (err) { debugPrint('[oomu_detail_screen] 실패를 무시했음: $err'); }
     }
   }
 

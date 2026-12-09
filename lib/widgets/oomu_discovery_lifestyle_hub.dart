@@ -201,7 +201,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
           });
         }
       }
-    } catch (_) {}
+    } catch (err) { debugPrint('[oomu_discovery_lifestyle_hub] 실패를 무시했음: $err'); }
   }
 
   Future<void> _loadLiveNeighborhoodFoodSpots() async {
@@ -254,7 +254,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
           _liveLocalFoodSpots = mapped;
         });
       }
-    } catch (_) {}
+    } catch (err) { debugPrint('[oomu_discovery_lifestyle_hub] 실패를 무시했음: $err'); }
   }
 
   Future<void> _loadWeatherAndRecipes() async {

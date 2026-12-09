@@ -132,7 +132,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
           unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
-        } catch (_) {}
+        } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
 
         if (mounted) {
           if (ctx.mounted) Navigator.pop(ctx);
@@ -372,7 +372,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 'photoUrl': item['path']!,
                                 'updatedAt': FieldValue.serverTimestamp(),
                               }, SetOptions(merge: true));
-                            } catch (_) {}
+                            } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
                             if (ctx.mounted) Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -492,7 +492,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 'photoUrl': url,
                                 'updatedAt': FieldValue.serverTimestamp(),
                               }, SetOptions(merge: true));
-                            } catch (_) {}
+                            } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
                             if (ctx.mounted) Navigator.pop(ctx);
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(

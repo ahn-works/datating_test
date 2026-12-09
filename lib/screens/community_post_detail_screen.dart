@@ -92,7 +92,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     try {
       _effectivePost['commentList'] = _comments;
       _effectivePost['comments'] = count ?? _comments.length;
-    } catch (_) {}
+    } catch (err) { debugPrint('[community_post_detail_screen] 실패를 무시했음: $err'); }
   }
 
   @override

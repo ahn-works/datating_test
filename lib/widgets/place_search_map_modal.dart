@@ -432,7 +432,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           const Duration(milliseconds: 400),
           onTimeout: () => null,
         );
-      } catch (_) {}
+      } catch (err) { debugPrint('[place_search_map_modal] 실패를 무시했음: $err'); }
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),

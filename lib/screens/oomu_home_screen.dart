@@ -444,7 +444,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     'location': detected,
                                     'updatedAt': FieldValue.serverTimestamp(),
                                   }, SetOptions(merge: true));
-                                } catch (_) {}
+                                } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
                                 if (!mounted) return;
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -637,7 +637,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                         'updatedAt':
                                             FieldValue.serverTimestamp(),
                                       }, SetOptions(merge: true));
-                                    } catch (_) {}
+                                    } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(

@@ -75,7 +75,7 @@ class _NotificationScreenState extends State<NotificationScreen> {
             .collection('notifications')
             .doc(docId)
             .update({'read': true});
-      } catch (_) {}
+      } catch (err) { debugPrint('[notification_screen] 실패를 무시했음: $err'); }
     }
     final meetupId = (data['meetupId'] ?? '').toString();
     if (meetupId.isNotEmpty && mounted) {

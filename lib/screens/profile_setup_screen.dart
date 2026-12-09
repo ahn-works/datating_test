@@ -209,7 +209,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               _detailAddressController.text = cData['detailAddress'].toString();
             }
           }
-        } catch (_) {}
+        } catch (err) { debugPrint('[profile_setup_screen] 실패를 무시했음: $err'); }
 
         if (_nicknameController.text.isEmpty &&
             globalData.userNickname.value.trim().isNotEmpty) {

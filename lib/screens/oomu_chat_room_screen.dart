@@ -290,7 +290,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           const Duration(milliseconds: 400),
           onTimeout: () => null,
         );
-      } catch (_) {}
+      } catch (err) { debugPrint('[oomu_chat_room_screen] 실패를 무시했음: $err'); }
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),
@@ -735,7 +735,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         if (msgId.isNotEmpty) {
           try {
             await _repo.deleteMessage(widget.chatRoomId, msgId);
-          } catch (_) {}
+          } catch (err) { debugPrint('[oomu_chat_room_screen] 실패를 무시했음: $err'); }
         }
         if (mounted) setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(

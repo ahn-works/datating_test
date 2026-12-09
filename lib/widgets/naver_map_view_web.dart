@@ -106,7 +106,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
             widget.onMarkerTap!(id, action == 'open');
           }
         }
-      } catch (_) {}
+      } catch (err) { debugPrint('[naver_map_view_web] 실패를 무시했음: $err'); }
     });
   }
 
@@ -137,7 +137,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
         _compactReady = true;
         _postCompactUpdate();
       }
-    } catch (_) {}
+    } catch (err) { debugPrint('[naver_map_view_web] 실패를 무시했음: $err'); }
   }
 
   void _postCompactUpdate() {
@@ -200,7 +200,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
                 })
             .toList());
         markersQuery = '&markers=${Uri.encodeComponent(jsonStr)}';
-      } catch (_) {}
+      } catch (err) { debugPrint('[naver_map_view_web] 실패를 무시했음: $err'); }
     }
 
     // 점 모드는 마커·선택을 URL에 넣지 않는다(네이버 인증이 긴 URL에서 500). 로드 뒤 메시지로 보낸다.

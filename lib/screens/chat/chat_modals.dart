@@ -34,7 +34,7 @@ class ChatModals {
           }
         }
       }).catchError((_) {});
-    } catch (_) {}
+    } catch (err) { debugPrint('[chat_modals] 실패를 무시했음: $err'); }
   }
 
   static final List<Map<String, dynamic>> _fallbackStickers = [
