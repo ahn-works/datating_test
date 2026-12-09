@@ -88,3 +88,24 @@ PlaceMapFit? fitPlacesForMap(
   }
   return PlaceMapFit(lat: cLat, lng: cLng, level: 19 - zoom, indices: idx);
 }
+
+/// 지도 중심을 정한다.
+/// - 고른 곳이 한 화면에 담긴 점들([PlaceMapFit.indices]) 안이면 화면을 그대로 둔다. 고른 곳으로 지도를 옮기면
+///   반대쪽 핀이 화면 밖으로 밀려 "5곳이 다 보이는" 화면이 깨진다.
+/// - 담긴 점 밖(너무 멀리 있는 곳)을 골랐으면 그곳으로 옮긴다. 고른 게 없으면 담긴 점들의 중심.
+/// - 점이 하나도 없으면 [anchor](내 동네·현재 위치).
+MapPoint mapCenterFor({
+  required PlaceMapFit? fit,
+  required List<MapPoint> points,
+  required int? selectedIndex,
+  required MapPoint anchor,
+}) {
+  if (selectedIndex != null &&
+      selectedIndex >= 0 &&
+      selectedIndex < points.length &&
+      (fit == null || !fit.indices.contains(selectedIndex))) {
+    return points[selectedIndex];
+  }
+  if (fit != null) return MapPoint(fit.lat, fit.lng);
+  return anchor;
+}

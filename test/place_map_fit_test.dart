@@ -47,4 +47,32 @@ void main() {
     final f = fitPlacesForMap(pts, anchorLat: 37.54, anchorLng: 127.07)!;
     expect(f.indices.length, 10);
   });
+
+  // 고른 곳으로 지도를 옮기면 반대쪽 핀이 화면 밖으로 밀려 사라진다. 한 화면에 담긴 점을 고르면 그대로 둔다.
+  test('mapCenterFor: 고른 곳이 한 화면에 담긴 점이면 지도를 움직이지 않는다', () {
+    const pts = [MapPoint(37.540, 127.070), MapPoint(37.550, 127.090), MapPoint(37.545, 127.080)];
+    final fit = fitPlacesForMap(pts, anchorLat: 37.54, anchorLng: 127.07)!;
+    final c = mapCenterFor(fit: fit, points: pts, selectedIndex: 1, anchor: const MapPoint(37.54, 127.07));
+    expect(c.lat, closeTo(fit.lat, 1e-9));
+    expect(c.lng, closeTo(fit.lng, 1e-9));
+  });
+
+  test('mapCenterFor: 고른 곳이 화면에 담긴 점 밖(너무 멀리)이면 그곳으로 옮긴다', () {
+    const pts = [MapPoint(37.54, 127.07), MapPoint(37.55, 127.08), MapPoint(34.75, 127.66)];
+    final fit = fitPlacesForMap(pts, anchorLat: 37.54, anchorLng: 127.07)!;
+    expect(fit.indices, [0, 1]);
+    final c = mapCenterFor(fit: fit, points: pts, selectedIndex: 2, anchor: const MapPoint(37.54, 127.07));
+    expect(c.lat, closeTo(34.75, 1e-9));
+    expect(c.lng, closeTo(127.66, 1e-9));
+  });
+
+  test('mapCenterFor: 고른 곳이 없으면 담긴 점들의 중심, 점이 없으면 기준 좌표', () {
+    const pts = [MapPoint(37.540, 127.070), MapPoint(37.550, 127.090)];
+    final fit = fitPlacesForMap(pts, anchorLat: 37.54, anchorLng: 127.07)!;
+    final c = mapCenterFor(fit: fit, points: pts, selectedIndex: null, anchor: const MapPoint(1, 2));
+    expect(c.lat, closeTo(fit.lat, 1e-9));
+    final none = mapCenterFor(fit: null, points: const [], selectedIndex: null, anchor: const MapPoint(37.5, 127.0));
+    expect(none.lat, 37.5);
+    expect(none.lng, 127.0);
+  });
 }

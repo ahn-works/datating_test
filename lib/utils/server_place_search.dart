@@ -171,8 +171,69 @@ List<ServerPlace> dedupeNearestFirst(
   return out;
 }
 
+/// 한 번의 검색이 목록·지도에 보여 주는 장소 수. 네이버 지역 검색이 한 번에 5곳을 주므로
+/// 5로 고정한다(#17). 변형 검색어·앱 내장 목록을 합쳐도 이 수를 넘기지 않는다.
+const int kPlaceSearchLimit = 5;
+
+String _fold(String s) => s.toLowerCase().replaceAll(RegExp(r'\s+'), '');
+
+/// 검색어가 후보와 얼마나 맞는지. 검색어의 모든 낱말이 이름·분류·주소 중 어딘가에 들어 있으면 0
+/// (잘 맞음), 아니면 1. 5곳만 보여 줘야 해서, 이름이 정확히 맞는 먼 곳이 가까운 다른 곳에 밀려
+/// 잘리지 않게 하려는 기준이다.
+int placeMatchTier(String query,
+    {required String name, String category = '', String address = ''}) {
+  final tokens = query
+      .trim()
+      .split(RegExp(r'\s+'))
+      .map(_fold)
+      .where((t) => t.isNotEmpty)
+      .toList();
+  if (tokens.isEmpty) return 1;
+  final hay = _fold('$name $category $address');
+  return tokens.every(hay.contains) ? 0 : 1;
+}
+
+/// 후보 중 보여 줄 [limit]곳을 고른다. 검색어와 잘 맞는 곳을 먼저, 같은 단계에서는 ([lat],[lng])에서
+/// 가까운 순. 같은 장소(이름+주소)는 한 번만 남긴다. 후보가 적으면 있는 만큼만 돌려준다.
+List<T> pickTopPlaces<T>(
+  Iterable<T> candidates,
+  String query, {
+  required double lat,
+  required double lng,
+  required ({String name, String category, String address, double lat, double lng})
+          Function(T) read,
+  int limit = kPlaceSearchLimit,
+}) {
+  final seen = <String>{};
+  final scored = <({T item, int tier, double meters})>[];
+  for (final c in candidates) {
+    final r = read(c);
+    if (!seen.add(placeKey(r.name, r.address))) continue;
+    scored.add((
+      item: c,
+      tier: placeMatchTier(query,
+          name: r.name, category: r.category, address: r.address),
+      meters: _meters(lat, lng, r.lat, r.lng),
+    ));
+  }
+  scored.sort((a, b) {
+    final byTier = a.tier.compareTo(b.tier);
+    return byTier != 0 ? byTier : a.meters.compareTo(b.meters);
+  });
+  return [for (final s in scored.take(limit)) s.item];
+}
+
+({String name, String category, String address, double lat, double lng})
+    _readServerPlace(ServerPlace p) => (
+          name: p.name,
+          category: p.category,
+          address: p.address,
+          lat: p.lat,
+          lng: p.lng
+        );
+
 /// 어느 지역의 장소든 검색한다. 변형 검색어를 함께 묻고(한쪽이 실패해도 다른 쪽 결과를 쓴다),
-/// 내 위치에서 가까운 순으로 돌려준다. 전부 실패하면 첫 오류를 던진다.
+/// 검색어와 잘 맞고 내 위치에서 가까운 [kPlaceSearchLimit]곳만 돌려준다. 전부 실패하면 첫 오류를 던진다.
 Future<List<ServerPlace>> searchPlacesNearby(
   String query, {
   required String city,
@@ -194,7 +255,8 @@ Future<List<ServerPlace>> searchPlacesNearby(
       if (r.isEmpty) return;
       merged.addAll(r);
       // 느린 쪽을 기다리지 않고, 먼저 온 결과부터 화면에 보여준다.
-      onPartial?.call(dedupeNearestFirst(merged, lat, lng));
+      onPartial?.call(pickTopPlaces(merged, query,
+          lat: lat, lng: lng, read: _readServerPlace));
     } on ServerPlaceSearchException catch (e) {
       firstError ??= e;
     } on Exception catch (e) {
@@ -206,5 +268,6 @@ Future<List<ServerPlace>> searchPlacesNearby(
     }
   }));
   if (merged.isEmpty && firstError != null) throw firstError!;
-  return dedupeNearestFirst(merged, lat, lng);
+  return pickTopPlaces(merged, query,
+      lat: lat, lng: lng, read: _readServerPlace);
 }

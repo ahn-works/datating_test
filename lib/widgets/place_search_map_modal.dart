@@ -26,6 +26,28 @@ class PlaceSearchResult {
   });
 }
 
+/// 앱 내장 목록과 서버 결과를 합친 후보 중 화면(목록·지도)에 보여 줄 [kPlaceSearchLimit]곳만 고른다.
+/// 검색어와 잘 맞는 곳 먼저, 같은 단계에서는 [anchor]에서 가까운 순(#17: 한 번에 5곳 고정).
+List<PlaceSearchResult> pickShownResults(
+  List<PlaceSearchResult> candidates,
+  String query, {
+  required LatLng anchor,
+}) {
+  return pickTopPlaces<PlaceSearchResult>(
+    candidates,
+    query,
+    lat: anchor.latitude,
+    lng: anchor.longitude,
+    read: (r) => (
+      name: r.name,
+      category: r.category,
+      address: r.address,
+      lat: r.latLng.latitude,
+      lng: r.latLng.longitude,
+    ),
+  );
+}
+
 /// OOMU 모임 장소 검색 및 인터랙티브 지도 위치 선택 모달
 class PlaceSearchMapModal extends StatefulWidget {
   final String? initialQuery;
@@ -198,14 +220,17 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           );
         }).toList();
 
-        setState(() => _searchResults = onlineList
+        final catalog = onlineList
             .where((p) =>
                 _selectedCategoryFilter == '전체' ||
                 p.category.contains(_selectedCategoryFilter))
-            .toList());
+            .toList();
+        // 화면에는 5곳만 보인다(#17). 내장 목록 전체는 서버 결과와 함께 순위를 다시 매길 후보로 넘긴다.
+        setState(() => _searchResults =
+            pickShownResults(catalog, query, anchor: _searchAnchor));
 
         // 앱 내장·크롤링 목록에 없는 장소는 서버(네이버 지역 검색)에서 더 찾아 합친다(#17).
-        await _mergeServerPlaces(query, generation, city);
+        await _mergeServerPlaces(query, generation, city, catalog);
       }
     } catch (err) {
       // 일부 검색이 실패해도 이미 화면에 보인 목록은 지우지 않는다(예전엔 시간 초과 하나로 목록이
@@ -221,11 +246,12 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   /// 서버 검색 결과를 현재 목록 뒤에 합친다. 같은 장소(이름+주소)는 한 번만.
   /// 어느 지역의 장소든 검색되게 구 필터는 걸지 않고, 내 위치에서 가까운 순으로 정렬한다(#17).
   Future<void> _mergeServerPlaces(
-      String query, int generation, String city) async {
+      String query, int generation, String city,
+      [List<PlaceSearchResult>? catalog]) async {
     if (query.trim().length < 2) return;
     try {
-      // 앞서 보여준 내장·크롤링 목록(기준)에 서버 결과를 붙인다. 먼저 온 결과부터 바로 그린다.
-      final base = List<PlaceSearchResult>.of(_searchResults);
+      // 내장·크롤링 목록 전체(기준)에 서버 결과를 붙여 5곳을 다시 고른다. 먼저 온 결과부터 바로 그린다.
+      final base = List<PlaceSearchResult>.of(catalog ?? _searchResults);
       void show(List<ServerPlace> found) {
         if (!mounted || generation != _searchGeneration) return;
         final seen = {for (final r in base) placeKey(r.name, r.address)};
@@ -245,7 +271,9 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
           ));
         }
         if (added.isNotEmpty) {
-          setState(() => _searchResults = [...base, ...added]);
+          setState(() => _searchResults = pickShownResults(
+              [...base, ...added], query,
+              anchor: _searchAnchor));
         }
       }
 
@@ -336,19 +364,19 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
 
   /// 검색 결과를 지도에 마커로 찍는다. 마커를 누르면 목록에서 고른 것과 같게 선택된다.
   Widget _buildResultsMap({double height = 200}) {
+    final points = [
+      for (final r in _searchResults)
+        MapPoint(r.latLng.latitude, r.latLng.longitude)
+    ];
     final fit = fitPlacesForMap(
-      [
-        for (final r in _searchResults)
-          MapPoint(r.latLng.latitude, r.latLng.longitude)
-      ],
+      points,
       anchorLat: _searchAnchor.latitude,
       anchorLng: _searchAnchor.longitude,
     );
     // 결과가 멀리 있어도 같은 지도 창(점 모드)을 쓴다. 지도 창 종류가 바뀌면 다시 로딩되어 깜박인다.
-    final selected = _selectedResult;
     String? selectedId;
     final markers = <Map<String, dynamic>>[];
-    // 결과 전체를 찍는다(목록과 같은 13곳). 밀집 구간은 지도 쪽에서 점으로 줄인다.
+    // 결과 전체를 찍는다(목록과 같은 5곳). 겹치는 곳만 지도 쪽에서 점으로 줄인다.
     for (var i = 0; i < _searchResults.length; i++) {
       final r = _searchResults[i];
       markers.add({
@@ -360,10 +388,17 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       });
       if (_isSelectedResult(r)) selectedId = 'r$i';
     }
+    // 5곳이 한 화면에 담겨 있으면 핀을 골라도 지도를 옮기지 않는다(반대쪽 핀이 밀려 사라지지 않게).
+    final center = mapCenterFor(
+      fit: fit,
+      points: points,
+      selectedIndex:
+          selectedId == null ? null : int.tryParse(selectedId.substring(1)),
+      anchor: MapPoint(_searchAnchor.latitude, _searchAnchor.longitude),
+    );
     return NaverMapView(
-      // 고른 곳이 있으면 그곳이 중심, 없으면 결과 전체가 보이는 중심.
-      lat: selected?.latLng.latitude ?? fit?.lat ?? _searchAnchor.latitude,
-      lng: selected?.latLng.longitude ?? fit?.lng ?? _searchAnchor.longitude,
+      lat: center.lat,
+      lng: center.lng,
       locationName: _selectedPlaceName,
       height: height,
       hideActions: true,
