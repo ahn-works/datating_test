@@ -53,6 +53,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
   PlaceSearchResult? _selectedResult;
   int _searchGeneration = 0;
   bool _searching = false;
+  // 결과 보기 방식: false=목록, true=지도(화면 가득). 목록이 기본.
+  bool _mapMode = false;
   bool _isLoading = false;
   String _selectedCategoryFilter = '전체';
 
@@ -215,8 +217,67 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     }
   }
 
+  /// 지도 자리가 비었을 때(결과가 없을 때) 보여 주는 안내.
+  Widget _mapPlaceholder() {
+    return Container(
+      color: OomuTokens.surfaceMuted,
+      alignment: Alignment.center,
+      child: Text(
+        _searching ? '찾는 중이에요' : '네이버에서 장소를 검색해 선택해 주세요.',
+        style: const TextStyle(
+            fontSize: OomuTokens.fs13, color: OomuTokens.textSecondary),
+      ),
+    );
+  }
+
+  /// [목록 | 지도] 두 칸 토글. 한 번에 하나만 보여 줘서 폰 화면을 넓게 쓴다.
+  Widget _buildViewToggle() {
+    Widget item(String label, bool selected, VoidCallback onTap) {
+      return Expanded(
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(OomuTokens.r12),
+          child: Container(
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: OomuTokens.fs14,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                color: selected ? OomuTokens.coral : OomuTokens.textSecondary,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 6, 18, 6),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: OomuTokens.surfaceMuted,
+          borderRadius: BorderRadius.circular(OomuTokens.r12),
+        ),
+        child: Row(
+          children: [
+            item('목록 ${_searchResults.length}곳', !_mapMode,
+                () => setState(() => _mapMode = false)),
+            item('지도', _mapMode, () => setState(() => _mapMode = true)),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// 검색 결과를 지도에 마커로 찍는다. 마커를 누르면 목록에서 고른 것과 같게 선택된다.
-  Widget _buildResultsMap() {
+  Widget _buildResultsMap({double height = 200}) {
     final fit = fitPlacesForMap(
       [
         for (final r in _searchResults)
@@ -230,7 +291,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         lat: _selectedLatLng.latitude,
         lng: _selectedLatLng.longitude,
         locationName: _selectedPlaceName,
-        height: 200,
+        height: height,
         hideActions: true,
       );
     }
@@ -253,7 +314,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       lat: selected?.latLng.latitude ?? fit.lat,
       lng: selected?.latLng.longitude ?? fit.lng,
       locationName: _selectedPlaceName,
-      height: 200,
+      height: height,
       hideActions: true,
       markers: markers,
       selectedMarkerId: selectedId,
@@ -533,28 +594,27 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
             ),
           ),
           const SizedBox(height: 6),
+          _buildViewToggle(),
 
-          // Show a map only after a real Naver place result was selected.
-          SizedBox(
-            height: 200,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(OomuTokens.r16),
-              child: (_selectedResult == null && _searchResults.isEmpty)
-                  ? Container(
-                      color: OomuTokens.surfaceMuted,
-                      alignment: Alignment.center,
-                      child: Text(
-                        _searching ? '찾는 중이에요' : '네이버에서 장소를 검색해 선택해 주세요.',
-                        style: const TextStyle(
-                            fontSize: OomuTokens.fs13,
-                            color: OomuTokens.textSecondary),
-                      ),
-                    )
-                  : _buildResultsMap(),
+          // 지도 보기: 화면 가득. 목록 보기: 지도 없이 목록만.
+          if (_mapMode)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(OomuTokens.r16),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) =>
+                        (_selectedResult == null && _searchResults.isEmpty)
+                            ? _mapPlaceholder()
+                            : _buildResultsMap(height: constraints.maxHeight),
+                  ),
+                ),
+              ),
             ),
-          ),
 
           // 5. Naver place results
+          if (!_mapMode)
           Expanded(
             child: ListView.separated(
               padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
