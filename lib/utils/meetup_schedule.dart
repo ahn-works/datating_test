@@ -32,6 +32,31 @@ class MeetupSchedule {
     return dayBefore.isAfter(base) ? dayBefore : start;
   }
 
+  /// 홈 '오늘 번개'에 넣을 모임인가 (이슈 #27).
+  /// - 시작 시각을 알면(scheduledAt 또는 날짜 글자) **오늘 시작하는 모임만** true.
+  ///   (대분류가 '오늘 번개'라 태그에 '번개'가 있어도 내일 모임은 제외)
+  /// - 시각을 모르면(일정 협의 등) 기존 글자 규칙: '오늘'·'당일'·'즉시'·isLightning·번개 표시.
+  static bool isTodayLightning(Map<String, dynamic> item, {DateTime? now}) {
+    final base = now ?? DateTime.now();
+    final start = startOf(item);
+    if (start != null) {
+      return start.year == base.year &&
+          start.month == base.month &&
+          start.day == base.day;
+    }
+    final dateStr = (item['date'] ?? '').toString();
+    if (dateStr.contains('오늘') ||
+        dateStr.contains('당일') ||
+        dateStr.contains('즉시') ||
+        item['isLightning'] == true) {
+      return true;
+    }
+    final tags = (item['tags'] as List?)?.map((t) => t.toString()) ?? const [];
+    return (item['category'] ?? '').toString().contains('번개') ||
+        (item['title'] ?? '').toString().contains('번개') ||
+        tags.any((t) => t.contains('번개'));
+  }
+
   /// 모임 시작 시각이 이미 지났는가. 시작 시각을 모르면 false.
   static bool isPast(Map<String, dynamic>? data, {DateTime? now}) {
     final start = startOf(data);
