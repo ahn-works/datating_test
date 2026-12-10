@@ -1419,25 +1419,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
       // [오늘 번개 기준]: 오늘 일정 (당일 만남, 오늘 날짜 기준 번개에 도래하는 것)
       if (selectedCat == '오늘 번개') {
-        final dateStr = (item['date'] ?? '').toString();
-        final now = DateTime.now();
-        final todayStr1 =
-            '${now.year}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-        final todayStr2 =
-            '${(now.year % 100).toString().padLeft(2, '0')}.${now.month.toString().padLeft(2, '0')}.${now.day.toString().padLeft(2, '0')}';
-        final bool isTodayDate = dateStr.contains('오늘') ||
-            dateStr.contains('당일') ||
-            dateStr.contains('즉시') ||
-            dateStr.contains(todayStr1) ||
-            dateStr.contains(todayStr2) ||
-            item['isLightning'] == true;
-        final bool hasLightningKeyword = (item['category'] ?? '')
-                .toString()
-                .contains('번개') ||
-            (item['title'] ?? '').toString().contains('번개') ||
-            ((item['tags'] as List?)?.any((t) => t.toString().contains('번개')) ??
-                false);
-        if (!isTodayDate && !hasLightningKeyword) {
+        if (!MeetupSchedule.isTodayLightning(item)) {
           return false;
         }
       }
