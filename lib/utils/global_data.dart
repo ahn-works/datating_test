@@ -672,7 +672,8 @@ class GlobalData {
     }
   }
 
-  Future<void> submitReport({
+  /// 신고를 기록한다. 서버 저장까지 성공하면 true, 실패하면 false(화면은 실패 안내를 띄운다).
+  Future<bool> submitReport({
     required String targetType,
     required String targetId,
     required String targetUser,
@@ -713,8 +714,17 @@ class GlobalData {
         'status': 'pending_review',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      return true;
     } catch (e) {
       debugPrint('[GlobalData] Firestore submitReport error: $e');
+      // 서버에 못 보냈는데 "접수됨"으로 남지 않게 내역 상태를 바꾼다.
+      final failed = List<Map<String, dynamic>>.from(reportHistory.value);
+      final i = failed.indexWhere((r) => r['id'] == reportEntry['id']);
+      if (i >= 0) {
+        failed[i] = {...failed[i], 'status': '전송 안 됨 (다시 시도해 주세요)'};
+        reportHistory.value = failed;
+      }
+      return false;
     }
   }
 

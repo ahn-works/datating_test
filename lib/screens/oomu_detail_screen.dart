@@ -24,6 +24,7 @@ import '../utils/oomu_ui_helpers.dart';
 import '../widgets/balanced_text.dart';
 import '../widgets/balanced_heading.dart';
 import '../widgets/bouncy_tap.dart';
+import '../widgets/ugc_action_sheets.dart';
 // ignore: unused_import
 import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
@@ -552,6 +553,32 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       _showReportReasonDialog(context);
                     },
                   ),
+                  if (_blockableHost() != null)
+                    ListTile(
+                      leading: const Icon(Icons.block_rounded,
+                          color: OomuTokens.error),
+                      title: const Text('이 모임장 차단하기',
+                          style: TextStyle(
+                              fontWeight: OomuTokens.w700,
+                              fontFamily: OomuTokens.fontFamily)),
+                      subtitle: const Text('이 모임장의 모임과 대화가 숨겨져요',
+                          style: TextStyle(
+                              fontSize: OomuTokens.fs12,
+                              color: OomuTokens.textSecondary,
+                              fontFamily: OomuTokens.fontFamily)),
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        final host = _blockableHost()!;
+                        UgcActionSheets.showBlockConfirmDialog(
+                          context: context,
+                          userName: host.name,
+                          userId: host.uid,
+                          onUserBlocked: () {
+                            if (context.mounted) oomuBack(context);
+                          },
+                        );
+                      },
+                    ),
                   const SizedBox(height: OomuTokens.s16),
                 ],
               ),
@@ -560,6 +587,19 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         );
       },
     );
+  }
+
+  /// 차단할 수 있는 모임장(내가 모임장이 아니고, 이름이나 계정 번호를 알 때). 없으면 null.
+  ({String uid, String name})? _blockableHost() {
+    final m = _effectiveMeetup;
+    if (m == null) return null;
+    final uid = (m['hostUid'] ?? m['hostId'] ?? m['creatorId'] ?? m['userId'] ?? '')
+        .toString()
+        .trim();
+    final name = (m['host'] ?? m['hostName'] ?? '').toString().trim();
+    if (uid.isNotEmpty && uid == globalData.activeUserId) return null;
+    if (uid.isEmpty && name.isEmpty) return null;
+    return (uid: uid == 'guest' ? '' : uid, name: name.isEmpty ? '모임장' : name);
   }
 
   void _showReportReasonDialog(BuildContext context) {
@@ -581,12 +621,24 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                               color: OomuTokens.textPrimary)),
                       trailing: const Icon(Icons.chevron_right_rounded,
                           size: 20, color: OomuTokens.textMuted),
-                      onTap: () {
+                      onTap: () async {
                         Navigator.pop(ctx);
+                        final m = _effectiveMeetup ?? const <String, dynamic>{};
+                        final sent = await globalData.submitReport(
+                          targetType: '모임',
+                          targetId: (m['id'] ?? m['title'] ?? '').toString(),
+                          targetUser: (m['host'] ?? m['hostName'] ?? '').toString(),
+                          reason: r,
+                          detail: (m['title'] ?? '').toString(),
+                        );
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('운영진에게 접수됐어요. 24시간 내 검토 후 조치할게요.'),
-                            backgroundColor: OomuTokens.verified,
+                          SnackBar(
+                            content: Text(sent
+                                ? '운영진에게 접수됐어요. 24시간 내 검토 후 조치할게요.'
+                                : '신고를 보내지 못했어요. 잠시 후 다시 해주세요.'),
+                            backgroundColor:
+                                sent ? OomuTokens.verified : OomuTokens.error,
                           ),
                         );
                       },
