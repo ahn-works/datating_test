@@ -6,6 +6,8 @@ import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/oomu_ui_helpers.dart';
+import '../utils/location_helper.dart';
+import '../utils/nearby_place_filter.dart';
 import 'balanced_text.dart';
 import 'bouncy_tap.dart';
 import 'balanced_heading.dart';
@@ -219,9 +221,19 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         'https://images.unsplash.com/photo-1544025162-d76694265947?w=800&q=80',
       ];
       final badges = ['$_dongLabel 실시간 인기', '퇴근 후 추천', '로컬 찐맛집', '분위기 다이닝'];
+      // 내 동네에서 너무 먼 곳(다른 구 맛집)은 "우리 동네 맛집"에서 뺀다(이슈 #29).
+      final center = LocationHelper.findCoordsForLocation(widget.currentLocation);
+      final nearby = places
+          .where((p) => isNearNeighborhood(
+                centerLat: center?['lat'],
+                centerLng: center?['lng'],
+                lat: p.lat,
+                lng: p.lng,
+              ))
+          .toList();
       final List<Map<String, dynamic>> mapped = [];
-      for (int i = 0; i < places.length && i < 4; i++) {
-        final p = places[i];
+      for (int i = 0; i < nearby.length && i < 4; i++) {
+        final p = nearby[i];
         final distLabel = NaverMapService.formatDistanceFromNeighborhood(
           p.lat,
           p.lng,
