@@ -10,6 +10,8 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'oomu_home_screen.dart';
 import 'oomu_my_trips_screen.dart';
+import 'oomu_chat_room_screen.dart' show oomuChatStore;
+import '../utils/meetup_member_helper.dart';
 import 'profile_edit_screen.dart';
 import 'saved_meetups_screen.dart';
 import 'package:image_picker/image_picker.dart';
@@ -36,6 +38,55 @@ class _MyPageScreenState extends State<MyPageScreen> {
   final Color surfaceColor = OomuTokens.surface;
   final Color accentColor = OomuTokens.coral;
   final Color coralAccent = OomuTokens.coral;
+
+  // '참여한 모임' 숫자(내 모임 > 참여 예정 탭과 같은 기준). users 문서의 joinedMeetupsCount 는
+  // 아무도 갱신하지 않아 항상 0 이었다(이슈 #30). 모임 문서에서 직접 센다.
+  int? _joinedLive;
+
+  @override
+  void initState() {
+    super.initState();
+    globalData.currentUserId.addListener(_loadJoinedCount);
+    _loadJoinedCount();
+  }
+
+  @override
+  void dispose() {
+    globalData.currentUserId.removeListener(_loadJoinedCount);
+    super.dispose();
+  }
+
+  Future<void> _loadJoinedCount() async {
+    final uid = globalData.activeUserId.trim();
+    if (Firebase.apps.isEmpty || uid.isEmpty || uid == 'guest') {
+      if (mounted && _joinedLive != null) setState(() => _joinedLive = null);
+      return;
+    }
+    try {
+      final col = FirebaseFirestore.instance.collection('meetups');
+      final results = await Future.wait([
+        col.where('participantIds', arrayContains: uid).get(),
+        col.where('members', arrayContains: uid).get(),
+      ]);
+      final meetups = <Map<String, dynamic>>[];
+      for (final snap in results) {
+        for (final d in snap.docs) {
+          meetups.add({...d.data(), 'id': d.id});
+        }
+      }
+      final count = MeetupMemberHelper.countJoinedAsGuest(
+        meetups,
+        uid: uid,
+        nick: globalData.userNickname.value.trim(),
+        isLeft: oomuChatStore.isRoomLeft,
+      );
+      if (mounted && uid == globalData.activeUserId.trim()) {
+        setState(() => _joinedLive = count);
+      }
+    } catch (e) {
+      debugPrint('[MyPage] 참여한 모임 개수 조회 실패: $e');
+    }
+  }
 
   List<String> _parseSafeList(dynamic value, List<String> defaultValue) {
     if (value == null) return defaultValue;
@@ -1195,13 +1246,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   _buildMenuItem(
                     icon: Icons.calendar_today_outlined,
                     title: '참여한 모임',
-                    badge: '$joinedCount',
+                    badge: '${_joinedLive ?? joinedCount}',
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
                             builder: (_) => const OOMUMyTripsScreen()),
-                      );
+                      ).then((_) => _loadJoinedCount());
                     },
                   ),
                   ValueListenableBuilder<List<Map<String, dynamic>>>(

@@ -8,6 +8,7 @@ import 'oomu_home_screen.dart';
 import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_chat_room_screen.dart';
+import '../utils/oomu_nav.dart';
 
 class OOMUMyTripsScreen extends StatefulWidget {
   const OOMUMyTripsScreen({super.key});
@@ -50,6 +51,12 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: textPrimary),
+          tooltip: '뒤로',
+          onPressed: () => oomuBack(context,
+              fallback: (_) => const MyPageScreen()),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text('내 모임',
@@ -126,14 +133,6 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
           final hostUid =
               (data['hostUid'] ?? data['creatorId'] ?? '').toString();
           final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
-          final members = (data['members'] is List)
-              ? List<String>.from(
-                  (data['members'] as List).map((e) => e.toString()))
-              : <String>[];
-          final participantIds = (data['participantIds'] is List)
-              ? List<String>.from(
-                  (data['participantIds'] as List).map((e) => e.toString()))
-              : <String>[];
 
           if (globalData.isTargetBlocked(uid: hostUid, nickname: hostName)) {
             continue;
@@ -146,13 +145,9 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
               meetups.add(_formatMeetup(data));
             }
           } else {
-            final isMember = (currentUid.isNotEmpty &&
-                    (members.contains(currentUid) ||
-                        participantIds.contains(currentUid))) ||
-                (currentNick.isNotEmpty && members.contains(currentNick));
-            final isHost = (currentUid.isNotEmpty && hostUid == currentUid) ||
-                (currentNick.isNotEmpty && hostName == currentNick);
-            if (isMember && !isHost && !oomuChatStore.isRoomLeft(doc.id)) {
+            if (MeetupMemberHelper.isGuestMember(data,
+                    uid: currentUid, nick: currentNick) &&
+                !oomuChatStore.isRoomLeft(doc.id)) {
               meetups.add(_formatMeetup(data));
             }
           }
@@ -368,7 +363,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
   Widget _buildBottomNav(BuildContext context) {
     const coralAccent = OomuTokens.coral;
     return BottomNavigationBar(
-      currentIndex: 0,
+      currentIndex: 4,
       type: BottomNavigationBarType.fixed,
       selectedItemColor: coralAccent,
       unselectedItemColor: OomuTokens.textSecondary,
