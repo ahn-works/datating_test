@@ -332,22 +332,24 @@ class UgcActionSheets {
                             color: OomuTokens.textMuted)),
                     trailing: const Icon(Icons.chevron_right_rounded,
                         size: 20, color: OomuTokens.textMuted),
-                    onTap: () {
+                    onTap: () async {
                       Navigator.pop(ctx);
-                      globalData.submitReport(
+                      final sent = await globalData.submitReport(
                         targetType: targetType,
                         targetId: targetId,
                         targetUser: targetUser,
                         reason: item['title']!,
                       );
+                      if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                              '신고가 접수됐어요. 24시간 내 운영진이 검토 후 조치할게요.'),
-                          duration: Duration(seconds: 3),
+                        SnackBar(
+                          content: Text(sent
+                              ? '신고가 접수됐어요. 24시간 내 운영진이 검토 후 조치할게요.'
+                              : '신고를 보내지 못했어요. 잠시 후 다시 해주세요.'),
+                          duration: const Duration(seconds: 3),
                         ),
                       );
-                      onReportSubmitted?.call();
+                      if (sent) onReportSubmitted?.call();
                     },
                   )),
             ],

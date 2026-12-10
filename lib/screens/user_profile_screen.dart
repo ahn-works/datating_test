@@ -365,17 +365,20 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                               color: OomuTokens.textPrimary)),
                       trailing: const Icon(Icons.chevron_right_rounded,
                           size: 20, color: OomuTokens.textMuted),
-                      onTap: () {
+                      onTap: () async {
                         Navigator.pop(ctx);
-                        globalData.submitReport(
+                        final sent = await globalData.submitReport(
                           targetType: targetType,
                           targetId: _resolvedUid ?? widget.userId ?? _userName,
                           targetUser: _userName,
                           reason: r,
                         );
+                        if (!context.mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('신고가 접수됐어요. 24시간 내 운영팀이 조치할게요.'),
+                          SnackBar(
+                            content: Text(sent
+                                ? '신고가 접수됐어요. 24시간 내 운영팀이 조치할게요.'
+                                : '신고를 보내지 못했어요. 잠시 후 다시 해주세요.'),
                             backgroundColor: OomuTokens.coral,
                           ),
                         );
