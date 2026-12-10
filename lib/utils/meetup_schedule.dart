@@ -22,6 +22,16 @@ class MeetupSchedule {
     return parseLabel((data['date'] ?? '').toString(), anchor: anchor);
   }
 
+  /// 참여 신청 마감 시각. 보통은 모임 하루 전이다.
+  /// 모임이 24시간 안이라 "하루 전"이 이미 지났다면, 열자마자 마감되지 않도록
+  /// 모임 시작 시각을 마감으로 쓴다(이슈 #25). 일시가 없으면(일정 협의) 6일 뒤.
+  static DateTime applicationDeadline(DateTime? start, {DateTime? now}) {
+    final base = now ?? DateTime.now();
+    if (start == null) return base.add(const Duration(days: 6));
+    final dayBefore = start.subtract(const Duration(days: 1));
+    return dayBefore.isAfter(base) ? dayBefore : start;
+  }
+
   /// 모임 시작 시각이 이미 지났는가. 시작 시각을 모르면 false.
   static bool isPast(Map<String, dynamic>? data, {DateTime? now}) {
     final start = startOf(data);

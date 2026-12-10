@@ -12,6 +12,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
 import '../utils/global_data.dart';
+import '../utils/meetup_schedule.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
@@ -626,11 +627,9 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'memberAvatars': globalData.userAvatar.value.isNotEmpty
             ? [globalData.userAvatar.value]
             : <String>[],
-        'deadline':
-            (scheduledDateTime ?? DateTime.now().add(const Duration(days: 7)))
-                .subtract(const Duration(days: 1))
-                .toUtc()
-                .toIso8601String(),
+        'deadline': MeetupSchedule.applicationDeadline(scheduledDateTime)
+            .toUtc()
+            .toIso8601String(),
         'closedByHost': false,
         'status': 'open',
         'manner': globalData.temperature.value,
