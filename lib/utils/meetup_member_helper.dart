@@ -252,6 +252,41 @@ class MeetupMemberHelper {
     return '$diff자리 남음';
   }
 
+  /// 내가 모임장이 아닌 모임의 참여자인가. '내 모임 > 참여 예정' 탭과 MY '참여한 모임' 숫자가
+  /// 같은 기준을 쓰도록 한 곳에 둔다(이슈 #30).
+  static bool isGuestMember(Map<String, dynamic> data,
+      {required String uid, String nick = ''}) {
+    List<String> asList(dynamic v) =>
+        v is List ? v.map((e) => e.toString()).toList() : const <String>[];
+    final hostUid = (data['hostUid'] ?? data['creatorId'] ?? '').toString();
+    final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
+    final members = asList(data['members']);
+    final participantIds = asList(data['participantIds']);
+    final isMember = (uid.isNotEmpty &&
+            (members.contains(uid) || participantIds.contains(uid))) ||
+        (nick.isNotEmpty && members.contains(nick));
+    final isHost = (uid.isNotEmpty && hostUid == uid) ||
+        (nick.isNotEmpty && hostName == nick);
+    return isMember && !isHost;
+  }
+
+  /// MY '참여한 모임' 숫자: 내가 모임장이 아닌 모임 중 참여자이고 나가지 않은 것(같은 모임은 1번).
+  static int countJoinedAsGuest(
+    Iterable<Map<String, dynamic>> meetups, {
+    required String uid,
+    String nick = '',
+    bool Function(String id)? isLeft,
+  }) {
+    final seen = <String>{};
+    for (final m in meetups) {
+      final id = (m['id'] ?? '').toString();
+      if (id.isEmpty || seen.contains(id)) continue;
+      if (isLeft != null && isLeft(id)) continue;
+      if (isGuestMember(m, uid: uid, nick: nick)) seen.add(id);
+    }
+    return seen.length;
+  }
+
   /// 모임 마감 여부 판별 (호스트 마감, 정원 초과, 또는 마감일 도래 시에만 true)
   static bool isClosed(Map<String, dynamic>? data) {
     if (data == null) return false;
