@@ -29,6 +29,7 @@ import '../widgets/ugc_action_sheets.dart';
 import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
+import 'login_screen.dart';
 import 'user_profile_screen.dart';
 import '../utils/oomu_nav.dart';
 
@@ -309,9 +310,34 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     });
   }
 
+  /// 비로그인 상태에서 참여 신청을 눌렀을 때: 로그인 안내 시트 → 로그인 화면.
+  /// 이메일 로그인에 성공하면 이 상세 화면으로 돌아온다. 소셜 로그인(페이지를 벗어나는 방식)은 확인 전.
+  Future<void> _promptLoginForApply(BuildContext context) async {
+    final go = await OomuSheet.confirm(
+      context,
+      title: '로그인이 필요한 서비스예요',
+      message: '모임에 참여 신청을 하려면 먼저 로그인해 주세요.',
+      confirmLabel: '로그인하기',
+      cancelLabel: '둘러보기',
+      confirmColor: OomuTokens.coral,
+    );
+    if (!go || !context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(popOnSuccess: true),
+      ),
+    );
+  }
+
   // 참여 신청 바텀시트 (OomuSheet 표준 컴포넌트 적용)
   void _showApplicationBottomSheet(BuildContext context) {
     if (MeetupMemberHelper.isClosed(_effectiveMeetup)) {
+      return;
+    }
+    // 비로그인이면 신청 시트 대신 로그인 안내 (#33)
+    if (globalData.isGuest) {
+      _promptLoginForApply(context);
       return;
     }
     HapticFeedback.lightImpact();

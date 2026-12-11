@@ -20,9 +20,13 @@ import 'oomu_home_screen.dart';
 class LoginScreen extends StatefulWidget {
   final int initialStage; // 0: 스플래시, 1: 인트로, 2: 로그인, 3: 회원가입, 4: 이메일 찾기
 
+  /// true 면 로그인 성공 뒤 홈으로 가지 않고 이 화면만 닫아 직전 화면으로 돌아간다(#33).
+  final bool popOnSuccess;
+
   const LoginScreen({
     super.key,
     this.initialStage = 2,
+    this.popOnSuccess = false,
   });
 
   @override
@@ -274,6 +278,10 @@ class _LoginScreenState extends State<LoginScreen>
       }
     }
 
+    if (mounted && widget.popOnSuccess && Navigator.canPop(context)) {
+      Navigator.pop(context, true);
+      return;
+    }
     if (mounted) {
       Navigator.pushReplacement(
         context,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:network_image_mock/network_image_mock.dart';
 import 'package:oomu_app/screens/oomu_detail_screen.dart';
 import 'package:oomu_app/screens/oomu_home_screen.dart';
+import 'package:oomu_app/utils/global_data.dart';
 
 const _testMeetup = <String, dynamic>{
   'title': '익명 샘플 모임',
@@ -33,6 +34,9 @@ void main() {
   );
 
   testWidgets('참여 신청하기 버튼 탭 시 참여 신청 메시지 폼을 연다', (tester) async {
+    // #33: 비로그인이면 로그인 안내가 먼저 뜨므로, 이 테스트는 로그인 상태에서 확인한다.
+    globalData.currentUserId.value = 'user_widget_test';
+    addTearDown(() => globalData.currentUserId.value = 'guest');
     await mockNetworkImagesFor(() async {
       await tester.pumpWidget(
         const MaterialApp(home: OOMUDetailScreen(meetup: _testMeetup)),
