@@ -500,9 +500,14 @@ class OomuMeetupCard extends StatelessWidget {
         .where((e) => e.isNotEmpty)
         .join(' · ');
     final categoryLabel = _buildCategoryLabel();
+    // 하트는 제목 오른쪽 위에 겹쳐 둔다(#31). 제목·분류만 오른쪽을 비워 두고,
+    // 시간·거리·장소 줄은 전체 폭을 써서 거리가 말줄임에 가려지지 않는다.
+    final heartGap = onFavoriteTap != null ? 40.0 : 0.0;
     return InkWell(
       onTap: onTap,
-      child: Container(
+      child: Stack(
+        children: [
+      Container(
         padding: const EdgeInsets.symmetric(vertical: OomuTokens.s16),
         decoration: const BoxDecoration(
           border: Border(
@@ -526,12 +531,18 @@ class OomuMeetupCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (categoryLabel != null) categoryLabel,
-                  BalancedHeading(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: _headline.copyWith(fontSize: OomuTokens.fs16),
+                  if (categoryLabel != null)
+                    Padding(
+                        padding: EdgeInsets.only(right: heartGap),
+                        child: categoryLabel),
+                  Padding(
+                    padding: EdgeInsets.only(right: heartGap),
+                    child: BalancedHeading(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: _headline.copyWith(fontSize: OomuTokens.fs16),
+                    ),
                   ),
                   if (metaList.isNotEmpty) ...[
                     const SizedBox(height: 3),
@@ -545,36 +556,39 @@ class OomuMeetupCard extends StatelessWidget {
                 ],
               ),
             ),
-            if (onFavoriteTap != null) ...[
-              const SizedBox(width: OomuTokens.s4),
-              // 리스트 카드 하트: 오른쪽 위 44x44 터치 영역(#31). 블록 카드와 같은 키·동작.
-              Semantics(
-                button: true,
-                label: isFavorite ? '찜 해제' : '찜하기',
-                child: GestureDetector(
-                  key: const ValueKey('meetup_card_heart'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: onFavoriteTap,
-                  child: SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: Center(
-                      child: Icon(
-                        isFavorite
-                            ? Icons.favorite
-                            : Icons.favorite_border_rounded,
-                        color: isFavorite
-                            ? OomuTokens.coral
-                            : OomuTokens.textTertiary,
-                        size: 22,
-                      ),
-                    ),
+          ],
+        ),
+      ),
+      if (onFavoriteTap != null)
+        Positioned(
+          top: OomuTokens.s4,
+          right: 0,
+          child: Semantics(
+            button: true,
+            label: isFavorite ? '찜 해제' : '찜하기',
+            child: GestureDetector(
+              key: const ValueKey('meetup_card_heart'),
+              behavior: HitTestBehavior.opaque,
+              onTap: onFavoriteTap,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: Icon(
+                    isFavorite
+                        ? Icons.favorite
+                        : Icons.favorite_border_rounded,
+                    color: isFavorite
+                        ? OomuTokens.coral
+                        : OomuTokens.textTertiary,
+                    size: 22,
                   ),
                 ),
               ),
-            ],
-          ],
+            ),
+          ),
         ),
+        ],
       ),
     );
   }

@@ -52,4 +52,35 @@ void main() {
     );
     expect(text.indexOf('120m · 도보 2분'), lessThan(text.indexOf('서교동')));
   });
+
+  // 360px 실측에서 리스트 카드 하트가 글 영역을 좁혀 거리가 `…`로 잘렸다(#31).
+  // 하트가 있어도 시간·거리·장소 줄 너비는 하트가 없을 때와 같아야 한다.
+  testWidgets('리스트 카드: 하트가 있어도 거리 줄 너비가 줄지 않는다', (tester) async {
+    Future<double> metaWidth({required bool heart}) async {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 360,
+            child: OomuMeetupCard.list(
+              title: '제목이 조금 긴 러닝 모임 제목 확인',
+              date: '2026-12-20 09:00',
+              location: place,
+              hostName: '호스트',
+              members: '1/4',
+              infoBadge: '1.6km · 차량 약 4분',
+              onFavoriteTap: heart ? () {} : null,
+            ),
+          ),
+        ),
+      ));
+      await tester.pump();
+      final f = find.byWidgetPredicate(
+          (w) => w is Text && (w.data ?? '').contains('차량 약 4분'));
+      return tester.getSize(f).width;
+    }
+
+    final without = await metaWidth(heart: false);
+    final withHeart = await metaWidth(heart: true);
+    expect(withHeart, without);
+  });
 }
