@@ -897,7 +897,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
             fromDevice: true,
           )
         : MeetupDistance.fromNeighborhood(coords.lat, coords.lng);
-    return d?.cardLabel;
+    return d?.short;
   }
 
   void _showAllTrendsBottomSheet(

@@ -362,8 +362,8 @@ class OomuMeetupCard extends StatelessWidget {
     final place = shortPlace(location);
     final metaBlock = [
       parsed != null ? parsed.time : (date ?? '').trim(),
+      (infoBadge ?? '').trim(), // 거리는 말줄임에 가려지지 않게 장소 앞에 둔다(#34)
       place,
-      (infoBadge ?? '').trim(),
     ].where((e) => e.isNotEmpty).join(' · ');
     return InkWell(
       onTap: onTap,
@@ -447,7 +447,7 @@ class OomuMeetupCard extends StatelessWidget {
     final whenShort = parsed != null
         ? '${parsed.weekday} ${parsed.day}일${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'
         : (date ?? '').trim();
-    final metaList = [whenShort, place, (infoBadge ?? '').trim()]
+    final metaList = [whenShort, (infoBadge ?? '').trim(), place]
         .where((e) => e.isNotEmpty)
         .join(' · ');
     final categoryLabel = _buildCategoryLabel();

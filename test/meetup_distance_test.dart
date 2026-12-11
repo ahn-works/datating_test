@@ -57,8 +57,6 @@ void main() {
       expect(device.label, startsWith('내 위치에서 '));
       expect(hood.label, startsWith('신길동 기준 '));
       expect(device.short, hood.short);
-      expect(device.cardLabel, device.short); // 카드는 좁아서 앞말 생략
-      expect(hood.cardLabel, hood.label); // 동네 기준은 기준을 밝힌다
       expect(device.label.replaceFirst('내 위치에서 ', ''),
           hood.label.replaceFirst('신길동 기준 ', ''));
     });
