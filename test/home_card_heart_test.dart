@@ -159,4 +159,80 @@ void main() {
       });
     });
   });
+
+  group('리스트형 카드 하트', () {
+    testWidgets('리스트 카드도 같은 하트: 찜 표시, 누르면 하트 콜백만', (tester) async {
+      var hearts = 0, taps = 0;
+      await mockNetworkImagesFor(() async {
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: SizedBox(
+              width: 360,
+              child: OomuMeetupCard.list(
+                title: '제목',
+                date: '2026-12-20 19:30',
+                location: '서울 마포구 서교동',
+                hostName: '호스트',
+                members: '1/4',
+                isFavorite: true,
+                onFavoriteTap: () => hearts++,
+                onTap: () => taps++,
+              ),
+            ),
+          ),
+        ));
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
+        final box =
+            tester.getSize(find.byKey(const ValueKey('meetup_card_heart')));
+        expect(box.width, greaterThanOrEqualTo(44));
+        expect(box.height, greaterThanOrEqualTo(44));
+        await tester.tap(find.byKey(const ValueKey('meetup_card_heart')));
+        await tester.pump();
+        expect(hearts, 1);
+        expect(taps, 0);
+      });
+    });
+
+    testWidgets('홈 목록(리스트 보기)에서도 누르면 찜되고 비로그인은 로그인 안내', (tester) async {
+      final m = _meetup('heart_list_01');
+      Widget section() => MaterialApp(
+            theme: OomuUiHelpers.buildTheme(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: HomeMeetupSection(
+                  currentLocation: '서울 마포구 서교동',
+                  selectedCategoryIndex: 0,
+                  selectedSubCategory: '전체',
+                  isListView: true,
+                  isLoading: false,
+                  showAllMeetups: true,
+                  meetups: [m],
+                  onToggleView: (_) {},
+                  onToggleShowAll: () {},
+                  onMeetupTap: (_) {},
+                  onResetFilters: () {},
+                ),
+              ),
+            ),
+          );
+      await mockNetworkImagesFor(() async {
+        globalData.currentUserId.value = 'guest';
+        await tester.pumpWidget(section());
+        await tester.pump();
+        await tester.tap(find.byKey(const ValueKey('meetup_card_heart')));
+        await tester.pumpAndSettle();
+        expect(find.text('로그인이 필요한 서비스예요'), findsOneWidget);
+        expect(globalData.isFavorite('heart_list_01'), isFalse);
+        await tester.tap(find.text('둘러보기'));
+        await tester.pumpAndSettle();
+
+        globalData.currentUserId.value = 'user_heart_test';
+        await tester.tap(find.byKey(const ValueKey('meetup_card_heart')));
+        await tester.pump();
+        expect(globalData.isFavorite('heart_list_01'), isTrue);
+        expect(find.byIcon(Icons.favorite), findsOneWidget);
+        await tester.pump(const Duration(seconds: 3));
+      });
+    });
+  });
 }

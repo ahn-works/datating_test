@@ -31,6 +31,7 @@ import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
 import 'login_screen.dart';
+import '../ui/oomu_login_prompt.dart';
 import 'user_profile_screen.dart';
 import '../utils/oomu_nav.dart';
 
@@ -329,6 +330,27 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         builder: (_) => const LoginScreen(popOnSuccess: true),
       ),
     );
+  }
+
+  Future<void> _promptLoginForFavorite() =>
+      promptLogin(context, message: '모임을 찜하려면 먼저 로그인해 주세요.');
+
+  // 찜 저장이 거절되면 하트를 원래대로 돌리고 알린다(#31).
+  Future<void> _syncFavoriteResult(Future<bool> saving) async {
+    final ok = await saving;
+    if (ok || !mounted) return;
+    setState(() {
+      _isFavorite = globalData
+          .isFavorite((_effectiveMeetup?['id'] ?? _effectiveMeetup?['title'])?.toString());
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('저장하지 못했어요. 잠시 후 다시 해 주세요.'),
+          duration: Duration(seconds: 2),
+        ),
+      );
   }
 
   // 참여 신청 바텀시트 (OomuSheet 표준 컴포넌트 적용)
@@ -877,9 +899,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   scaleDown: 0.88,
                   onHaptic: OomuHaptics.light,
                   onTap: () {
+                    // 비로그인이면 찜하지 않고 로그인 안내(#31)
+                    if (globalData.isGuest) {
+                      _promptLoginForFavorite();
+                      return;
+                    }
                     setState(() => _isFavorite = !_isFavorite);
                     if (_effectiveMeetup != null) {
-                      globalData.toggleFavorite(_effectiveMeetup!);
+                      _syncFavoriteResult(globalData.toggleFavorite(_effectiveMeetup!));
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(_isFavorite
@@ -1426,9 +1453,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                 scaleDown: 0.90,
                 onHaptic: OomuHaptics.light,
                 onTap: () {
+                  // 비로그인이면 찜하지 않고 로그인 안내(#31)
+                  if (globalData.isGuest) {
+                    _promptLoginForFavorite();
+                    return;
+                  }
                   setState(() => _isFavorite = !_isFavorite);
                   if (_effectiveMeetup != null) {
-                    globalData.toggleFavorite(_effectiveMeetup!);
+                    _syncFavoriteResult(globalData.toggleFavorite(_effectiveMeetup!));
                   }
                 },
                 child: Container(

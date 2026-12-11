@@ -734,13 +734,23 @@ class GlobalData {
         .any((m) => (m['id'] ?? m['title'])?.toString() == id);
   }
 
-  void toggleFavorite(Map<String, dynamic> meetup) {
+  /// 테스트에서 찜 저장(Firestore)을 대신하는 자리. 운영 코드에서는 항상 null.
+  @visibleForTesting
+  Future<void> Function(String uid, String id, bool isAdding, int count)?
+      debugFavoriteWriter;
+
+  /// 찜/해제. 화면(`savedMeetups`)은 바로 바꾸고, 서버 저장이 거절·실패하면
+  /// 그 한 건만 원래대로 되돌리고 `false` 를 돌려준다(호출한 화면이 안내를 띄운다).
+  /// 저장할 수 없는 상태(게스트·Firebase 없음)는 화면 상태만 바꾸고 `true`.
+  Future<bool> toggleFavorite(Map<String, dynamic> meetup) async {
     final list = List<Map<String, dynamic>>.from(savedMeetups.value);
     final id = (meetup['id'] ?? meetup['title'])?.toString();
-    if (id == null || id.isEmpty) return;
+    if (id == null || id.isEmpty) return false;
     final index =
         list.indexWhere((m) => (m['id'] ?? m['title'])?.toString() == id);
     final bool isAdding = index < 0;
+    final snapshot = Map<String, dynamic>.from(
+        isAdding ? meetup : Map<String, dynamic>.from(list[index]));
     if (!isAdding) {
       list.removeAt(index);
     } else {
@@ -748,16 +758,38 @@ class GlobalData {
     }
     savedMeetups.value = list;
 
-    if (_canSyncUserDoc) {
-      try {
-        FirebaseFirestore.instance.collection('users').doc(activeUserId).set({
+    final writer = debugFavoriteWriter;
+    if (writer == null && !_canSyncUserDoc) return true;
+    final uid = activeUserId;
+    final int requestSession = _sessionGeneration;
+    try {
+      if (writer != null) {
+        await writer(uid, id, isAdding, list.length);
+      } else {
+        await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'savedMeetupCount': list.length,
           'savedMeetupIds': isAdding
               ? FieldValue.arrayUnion([id])
               : FieldValue.arrayRemove([id]),
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-      } catch (_) {}
+      }
+      return true;
+    } catch (e) {
+      debugPrint('[GlobalData] toggleFavorite 저장 실패($id): $e');
+      // 그 사이 계정이 바뀌었으면 새 계정의 찜은 건드리지 않는다.
+      if (isActiveSession(requestSession, uid)) {
+        final current = List<Map<String, dynamic>>.from(savedMeetups.value);
+        final at = current
+            .indexWhere((m) => (m['id'] ?? m['title'])?.toString() == id);
+        if (isAdding && at >= 0) {
+          current.removeAt(at);
+        } else if (!isAdding && at < 0) {
+          current.insert(0, snapshot);
+        }
+        savedMeetups.value = current;
+      }
+      return false;
     }
   }
 

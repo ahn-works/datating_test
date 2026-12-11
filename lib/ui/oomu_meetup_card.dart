@@ -545,6 +545,34 @@ class OomuMeetupCard extends StatelessWidget {
                 ],
               ),
             ),
+            if (onFavoriteTap != null) ...[
+              const SizedBox(width: OomuTokens.s4),
+              // 리스트 카드 하트: 오른쪽 위 44x44 터치 영역(#31). 블록 카드와 같은 키·동작.
+              Semantics(
+                button: true,
+                label: isFavorite ? '찜 해제' : '찜하기',
+                child: GestureDetector(
+                  key: const ValueKey('meetup_card_heart'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onFavoriteTap,
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Center(
+                      child: Icon(
+                        isFavorite
+                            ? Icons.favorite
+                            : Icons.favorite_border_rounded,
+                        color: isFavorite
+                            ? OomuTokens.coral
+                            : OomuTokens.textTertiary,
+                        size: 22,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
