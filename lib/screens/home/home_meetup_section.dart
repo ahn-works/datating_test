@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_meetup_card.dart';
+import '../../ui/oomu_sheet.dart';
 import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/global_data.dart';
 import '../../utils/meetup_member_helper.dart';
 import '../../utils/meetup_schedule.dart';
 import '../../utils/oomu_ui_helpers.dart';
+import '../login_screen.dart';
 import '../oomu_host_screen.dart';
 
 /// 홈 화면 메인 모임 피드 섹션 컴포넌트
@@ -42,6 +44,42 @@ class HomeMeetupSection extends StatelessWidget {
     required this.onMeetupTap,
     required this.onResetFilters,
   });
+
+  /// 홈 카드 하트(#31): 상세의 찜과 같은 `globalData.toggleFavorite` 를 쓴다.
+  /// 비로그인이면 찜하지 않고 로그인 안내를 띄운다.
+  Future<void> _onHeartTap(
+      BuildContext context, Map<String, dynamic> data) async {
+    if (globalData.isGuest) {
+      final go = await OomuSheet.confirm(
+        context,
+        title: '로그인이 필요한 서비스예요',
+        message: '모임을 찜하려면 먼저 로그인해 주세요.',
+        confirmLabel: '로그인하기',
+        cancelLabel: '둘러보기',
+        confirmColor: OomuTokens.coral,
+      );
+      if (!go || !context.mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const LoginScreen(popOnSuccess: true),
+        ),
+      );
+      return;
+    }
+    globalData.toggleFavorite(data);
+    if (!context.mounted) return;
+    final saved =
+        globalData.isFavorite((data['id'] ?? data['title'])?.toString());
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(saved ? '찜한 모임에 추가됐어요' : '찜한 모임에서 제거됐어요'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+  }
 
   String _getSectionTitle() {
     switch (selectedCategoryIndex) {
@@ -296,22 +334,30 @@ class HomeMeetupSection extends StatelessWidget {
                     padding:
                         const EdgeInsets.only(bottom: OomuTokens.spacingMd),
                     child: isBlock
-                        ? OomuMeetupCard(
-                            title: title,
-                            imageUrl: imageUrl,
-                            date: date,
-                            location: location,
-                            category: category,
-                            hostName: hostName,
-                            hostAvatar: hostAvatar,
-                            mannerTemp: mannerTemp,
-                            ageLimit: ageLimit,
-                            members: members,
-                            statusBadge: statusBadge,
-                            infoBadge: infoBadge,
-                            memberAvatars: memberAvatars,
-                            startsAt: MeetupSchedule.startOf(data),
-                            onTap: () => onMeetupTap(data),
+                        ? ValueListenableBuilder<List<Map<String, dynamic>>>(
+                            valueListenable: globalData.savedMeetups,
+                            builder: (context, _, __) =>
+                            OomuMeetupCard(
+                                title: title,
+                                imageUrl: imageUrl,
+                                date: date,
+                                location: location,
+                                category: category,
+                                hostName: hostName,
+                                hostAvatar: hostAvatar,
+                                mannerTemp: mannerTemp,
+                                ageLimit: ageLimit,
+                                members: members,
+                                statusBadge: statusBadge,
+                                infoBadge: infoBadge,
+                                memberAvatars: memberAvatars,
+                                startsAt: MeetupSchedule.startOf(data),
+                                onTap: () => onMeetupTap(data),
+                                isFavorite: globalData.isFavorite(
+                                    (data['id'] ?? data['title'])?.toString()),
+                                onFavoriteTap: () =>
+                                    _onHeartTap(context, data),
+                              ),
                           )
                         : OomuMeetupCard.list(
                             title: title,

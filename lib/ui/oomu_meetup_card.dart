@@ -31,6 +31,8 @@ class OomuMeetupCard extends StatelessWidget {
   final List<String>? memberAvatars; // 참여자 사진(겹쳐 보이기, 시안 D)
   final DateTime? startsAt; // 모임 시작 시각(MeetupSchedule.startOf). 있으면 날짜 칸을 이 값으로(체크리스트 82번)
   final VoidCallback? onTap;
+  final bool isFavorite; // 찜 여부(상세의 찜과 같은 값). 블록 카드 하트에 표시(#31)
+  final VoidCallback? onFavoriteTap; // 없으면 하트는 모양만(눌러도 카드 onTap)
   final OomuMeetupCardVariant variant;
 
   const OomuMeetupCard({
@@ -50,6 +52,8 @@ class OomuMeetupCard extends StatelessWidget {
     this.memberAvatars,
     this.startsAt,
     this.onTap,
+    this.isFavorite = false,
+    this.onFavoriteTap,
     this.variant = OomuMeetupCardVariant.block,
   });
 
@@ -70,6 +74,8 @@ class OomuMeetupCard extends StatelessWidget {
     this.memberAvatars,
     this.startsAt,
     this.onTap,
+    this.isFavorite = false,
+    this.onFavoriteTap,
   }) : variant = OomuMeetupCardVariant.list;
 
   static const TextStyle _headline = TextStyle(
@@ -381,25 +387,68 @@ class OomuMeetupCard extends StatelessWidget {
                   child: _buildImageContent(),
                 ),
               ),
-              Positioned(
-                top: 8,
-                right: 8,
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.25),
-                    shape: BoxShape.circle,
+              if (onFavoriteTap == null)
+                Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.25),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Icon(
+                        isFavorite
+                            ? Icons.favorite
+                            : Icons.favorite_border_rounded,
+                        color: isFavorite ? OomuTokens.coral : Colors.white,
+                        size: 19,
+                      ),
+                    ),
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.favorite_border_rounded,
-                      color: Colors.white,
-                      size: 19,
+                )
+              else
+                // 보이는 원은 32, 터치 영역은 44x44(#31). 원 중심은 기존 위치 그대로.
+                Positioned(
+                  top: 2,
+                  right: 2,
+                  child: Semantics(
+                    button: true,
+                    label: isFavorite ? '찜 해제' : '찜하기',
+                    child: GestureDetector(
+                      key: const ValueKey('meetup_card_heart'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onFavoriteTap,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Center(
+                          child: Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.25),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: Icon(
+                                isFavorite
+                                    ? Icons.favorite
+                                    : Icons.favorite_border_rounded,
+                                color: isFavorite
+                                    ? OomuTokens.coral
+                                    : Colors.white,
+                                size: 19,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
           const SizedBox(height: OomuTokens.s12),
