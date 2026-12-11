@@ -11,6 +11,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:geolocator/geolocator.dart';
 import '../utils/oomu_ui_helpers.dart';
+// ignore: unused_import
 import '../services/naver_map_service.dart';
 import '../services/regional_bot_meetup_service.dart';
 import 'chat_screen.dart';
@@ -19,6 +20,7 @@ import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_spot_screen.dart';
 import '../utils/location_helper.dart';
+import '../utils/meetup_distance.dart';
 import '../utils/meetup_schedule.dart';
 import 'oomu_chat_room_screen.dart';
 import '../widgets/bouncy_tap.dart';
@@ -884,14 +886,18 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       {({double lat, double lng})? resolvedCoords}) {
     final position = _devicePosition;
     final coords = OomuUiHelpers.extractValidCoords(meetup) ?? resolvedCoords;
-    if (position == null || coords == null) return null;
-    final meters = NaverMapService.calculateDistanceInMeters(
-      position.latitude,
-      position.longitude,
-      coords.lat,
-      coords.lng,
-    );
-    return '내 위치에서 ${NaverMapService.formatDistance(meters)}';
+    if (coords == null) return null;
+    // 상세·지도 탐색과 같은 공용 계산(#34): 기기 위치 → 없으면 설정한 동네 기준.
+    final d = position != null
+        ? MeetupDistance.between(
+            fromLat: position.latitude,
+            fromLng: position.longitude,
+            toLat: coords.lat,
+            toLng: coords.lng,
+            fromDevice: true,
+          )
+        : MeetupDistance.fromNeighborhood(coords.lat, coords.lng);
+    return d?.cardLabel;
   }
 
   void _showAllTrendsBottomSheet(
@@ -1689,7 +1695,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     final filteredDocs =
         _loadedMeetups.where((data) => _matchesFilters(data)).map((m) {
       final copy = Map<String, dynamic>.from(m);
-      copy['distance'] ??= _meetupDistance(copy);
+      // 저장돼 있던 거리 문구보다 지금 계산한 값을 먼저 쓴다(상세와 숫자가 같아야 한다).
+      copy['distance'] = _meetupDistance(copy) ?? copy['distance'];
       return copy;
     }).toList();
 

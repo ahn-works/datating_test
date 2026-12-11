@@ -20,6 +20,7 @@ import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
+import '../utils/meetup_distance.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../widgets/balanced_text.dart';
 import '../widgets/balanced_heading.dart';
@@ -228,7 +229,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           _distanceText = '거리 계산 중...';
         });
       }
-      final dist = await NaverMapService.getDistanceTextFromCurrent(
+      final dist = await MeetupDistance.textFromCurrent(
           saved.lat, saved.lng);
       if (!mounted || reqId != _locationReqId) return;
       setState(() {
@@ -272,7 +273,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           _targetLng = finalLng;
           _isResolvingLocation = false;
         });
-        final dist = await NaverMapService.getDistanceTextFromCurrent(
+        final dist = await MeetupDistance.textFromCurrent(
             finalLat, finalLng);
         if (!mounted || reqId != _locationReqId) return;
         setState(() {
@@ -303,7 +304,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
   Future<void> _askLocationThenRefresh(double lat, double lng, int reqId) async {
     final granted = await LocationHelper.requestPermissionIfUndecided();
     if (!granted || !mounted || reqId != _locationReqId) return;
-    final dist = await NaverMapService.getDistanceTextFromCurrent(lat, lng);
+    final dist = await MeetupDistance.textFromCurrent(lat, lng);
     if (!mounted || reqId != _locationReqId) return;
     setState(() {
       _distanceText = dist;

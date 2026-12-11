@@ -10,6 +10,7 @@ import '../widgets/naver_map_view.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
+import '../utils/meetup_distance.dart';
 import '../utils/meetup_member_helper.dart';
 import '../utils/meetup_schedule.dart';
 import 'oomu_detail_screen.dart';
@@ -247,20 +248,30 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       if (lat != null && lng != null) {
         final dist = _calculateDistanceKm(_currentLat, _currentLng, lat, lng);
         copy['_distanceKm'] = dist;
-        copy['distance'] = dist < 1.0
-            ? '도보 ${(dist * 1000).toInt()}m'
-            : '${dist.toStringAsFixed(1)}km';
+        // 홈·상세와 같은 공용 계산(#34). 기준은 지도에서 고른 중심(_currentSpotName).
+        final d = MeetupDistance.between(
+          fromLat: _currentLat,
+          fromLng: _currentLng,
+          toLat: lat,
+          toLng: lng,
+          fromDevice: false,
+        );
+        if (d != null) {
+          copy['distance'] = d.short;
+        } else {
+          copy.remove('distance');
+        }
       } else {
+        // 좌표가 없는 모임은 거리를 지어내지 않는다(뱃지를 숨긴다).
+        // _distanceKm 은 반경 필터·정렬에만 쓰는 같은 지역 여부 추정값이며 화면에 보이지 않는다.
+        copy.remove('distance');
         final locStr = (copy['location'] ?? '').toString();
         if (_currentSpotName.contains('여수') && locStr.contains('여수')) {
           copy['_distanceKm'] = 0.4;
-          copy['distance'] = '도보 400m';
         } else if (!_currentSpotName.contains('여수') && !locStr.contains('여수')) {
           copy['_distanceKm'] = 0.6;
-          copy['distance'] = '도보 600m';
         } else {
           copy['_distanceKm'] = 310.0;
-          copy['distance'] = '310km';
         }
       }
       return copy;

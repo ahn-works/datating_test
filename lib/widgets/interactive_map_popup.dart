@@ -1,4 +1,5 @@
 import '../services/naver_map_service.dart';
+import '../utils/meetup_distance.dart';
 import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import 'package:latlong2/latlong.dart';
@@ -30,7 +31,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
   }
 
   Future<void> _calcDistance() async {
-    final text = await NaverMapService.getDistanceTextFromCurrent(
+    final text = await MeetupDistance.textFromCurrent(
       widget.initialCenter.latitude,
       widget.initialCenter.longitude,
     );
