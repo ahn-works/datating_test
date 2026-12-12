@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
+import '../utils/meetup_member_helper.dart';
 import 'chat_screen.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
@@ -180,7 +181,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                             fontSize: OomuTokens.fs12)),
                   ),
                   const Spacer(),
-                  Text('거리 ${spot['distance']}',
+                  Text(_spotText(spot, 'distance').isEmpty ? '' : '거리 ${_spotText(spot, 'distance')}',
                       style: TextStyle(
                           color: orangeAccent,
                           fontWeight: FontWeight.w700,
@@ -189,7 +190,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                spot['title'],
+                _spotText(spot, 'title'),
                 style: TextStyle(
                     fontSize: OomuTokens.fs18,
                     fontWeight: FontWeight.w700,
@@ -201,7 +202,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                   Icon(Icons.location_on, size: 16, color: orangeAccent),
                   const SizedBox(width: 4),
                   Expanded(
-                      child: Text(spot['location'],
+                      child: Text(_spotText(spot, 'location'),
                           style:
                               TextStyle(fontSize: OomuTokens.fs13, color: textSecondary))),
                 ],
@@ -222,14 +223,14 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('${spot['host']} (호스트)',
+                        Text('${_spotText(spot, 'host')} (호스트)',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: OomuTokens.fs14,
                                 color: textPrimary)),
                         const SizedBox(height: 2),
                         Text(
-                            '매너온도 ${spot['manner']}°C • 현재 ${spot['members']} 참여',
+                            '${_spotManner(spot).isEmpty ? '' : '매너온도 ${_spotManner(spot)}°C • '}현재 ${MeetupMemberHelper.formatMembersLabel(spot)} 참여',
                             style:
                                 TextStyle(fontSize: OomuTokens.fs12, color: textSecondary)),
                       ],
@@ -703,7 +704,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                   decoration: BoxDecoration(
                                       color: OomuTokens.primarySubtle,
                                       borderRadius: BorderRadius.circular(OomuTokens.r6)),
-                                  child: Text(spot['timeLeft'],
+                                  child: Text(_spotText(spot, 'timeLeft'),
                                       style: TextStyle(
                                           color: coralAccent,
                                           fontWeight: FontWeight.bold,
@@ -716,14 +717,14 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                   decoration: BoxDecoration(
                                       color: surfaceColor,
                                       borderRadius: BorderRadius.circular(OomuTokens.r6)),
-                                  child: Text(spot['category'],
+                                  child: Text(_spotText(spot, 'category'),
                                       style: TextStyle(
                                           color: textSecondary,
                                           fontWeight: FontWeight.w600,
                                           fontSize: OomuTokens.fs11)),
                                 ),
                                 const Spacer(),
-                                Text(spot['distance'],
+                                Text(_spotText(spot, 'distance'),
                                     style: TextStyle(
                                         color: orangeAccent,
                                         fontWeight: FontWeight.bold,
@@ -732,7 +733,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                             ),
                             const SizedBox(height: 10),
                             Text(
-                              spot['title'],
+                              _spotText(spot, 'title'),
                               style: TextStyle(
                                   fontSize: OomuTokens.fs16,
                                   fontWeight: FontWeight.w700,
@@ -745,15 +746,16 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                     size: 14, color: textSecondary),
                                 const SizedBox(width: 4),
                                 Expanded(
-                                    child: Text(spot['location'],
+                                    child: Text(_spotText(spot, 'location'),
                                         style: TextStyle(
                                             fontSize: OomuTokens.fs12,
                                             color: textSecondary))),
                               ],
                             ),
                             const SizedBox(height: 12),
-                            Row(
-                              children: (spot['tags'] as List<String>)
+                            Wrap(
+                              runSpacing: 6,
+                              children: _spotTags(spot)
                                   .map((t) => Container(
                                         margin: const EdgeInsets.only(right: 6),
                                         padding: const EdgeInsets.symmetric(
@@ -780,13 +782,13 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                   backgroundImage: appImg(spot['hostAvatar']),
                                 ),
                                 const SizedBox(width: 8),
-                                Text(spot['host'],
+                                Text(_spotText(spot, 'host'),
                                     style: TextStyle(
                                         fontSize: OomuTokens.fs13,
                                         fontWeight: FontWeight.bold,
                                         color: textPrimary)),
                                 const SizedBox(width: 6),
-                                Text('${spot['manner']}°C',
+                                Text(_spotManner(spot).isEmpty ? '' : '${_spotManner(spot)}°C',
                                     style: TextStyle(
                                         fontSize: OomuTokens.fs12,
                                         color: orangeAccent,
@@ -799,7 +801,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
                                   decoration: BoxDecoration(
                                       color: surfaceColor,
                                       borderRadius: BorderRadius.circular(OomuTokens.r6)),
-                                  child: Text('${spot['members']} 참여',
+                                  child: Text('${MeetupMemberHelper.formatMembersLabel(spot)} 참여',
                                       style: TextStyle(
                                           fontSize: OomuTokens.fs12,
                                           fontWeight: FontWeight.bold,
@@ -934,12 +936,14 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
     final location = spot['location'] ?? '마포구 서교동';
     final distance = spot['distance'] ?? '도보 180m';
     final timeLeft = spot['timeLeft'] ?? '10분 남음';
-    final members = spot['members'] ?? '2/4';
+    final members = MeetupMemberHelper.formatMembersLabel(spot);
     final host = spot['host'] ?? '스팟호스트';
     final hostAvatar = spot['hostAvatar'] ?? 'assets/images/민지.png';
     final manner = spot['manner'] ?? 42.0;
     final image = spot['image'] ?? 'assets/images/cover_cafe.jpg';
-    final List<dynamic> tags = spot['tags'] ?? ['10분컷', '즉시합류', '동네친구'];
+    final List<dynamic> tags = spot['tags'] is List
+        ? _spotTags(spot)
+        : ['10분컷', '즉시합류', '동네친구'];
 
     return Scaffold(
       backgroundColor: surfaceColor,
@@ -1310,4 +1314,28 @@ class _SoSoSpotDetailScreenState extends State<SoSoSpotDetailScreen> {
       ),
     );
   }
+}
+
+// Firestore 실데이터 모임은 필드가 빠지거나(distance 등) 배열이 List<dynamic>으로 와서
+// 강제 캐스팅(as List<String>)·null Text 가 카드 전체를 회색 오류 박스로 만든다.
+// 표시용으로만 안전하게 문자열로 맞춘다(원본 map·필드명은 그대로 둔다).
+String _spotText(Map<String, dynamic> spot, String key) {
+  final v = spot[key];
+  if (v == null) return '';
+  return v.toString().trim();
+}
+
+String _spotManner(Map<String, dynamic> spot) {
+  final m = _spotText(spot, 'manner');
+  return m.isNotEmpty ? m : _spotText(spot, 'mannerTemp');
+}
+
+List<String> _spotTags(Map<String, dynamic> spot) {
+  final raw = spot['tags'];
+  if (raw is! List) return const <String>[];
+  return raw
+      .where((t) => t != null)
+      .map((t) => t.toString().trim())
+      .where((t) => t.isNotEmpty)
+      .toList();
 }
