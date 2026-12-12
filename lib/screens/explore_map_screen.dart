@@ -528,21 +528,25 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                     ),
                     const SizedBox(height: 8),
                     SizedBox(
-                      height: 32,
+                      // 칩 모양은 그대로, 누르는 영역만 44 로(지적 8번).
+                      height: 44,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
+                        // 마지막 칩이 화면 끝에 붙지 않게 끝 여백을 둔다(지적 8번).
+                        padding: const EdgeInsets.only(right: 20),
                         itemCount: _currentHotspots.length,
                         itemBuilder: (context, index) {
                           final spot = _currentHotspots[index];
                           final isSelected =
                               _currentSpotName.contains(spot['name'] as String);
                           return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () => _moveToLocation(
                               (spot['lat'] as num).toDouble(),
                               (spot['lng'] as num).toDouble(),
                               spot['dong'] as String,
                             ),
-                            child: Container(
+                            child: Center(child: Container(
                               margin: const EdgeInsets.only(right: 6),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 11, vertical: 5),
@@ -582,26 +586,28 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                   ),
                                 ],
                               ),
-                            ),
+                            )),
                           );
                         },
                       ),
                     ),
                     const SizedBox(height: 6),
                     SizedBox(
-                      height: 30,
+                      height: 44,
                       child: ListView.builder(
                         scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.only(right: 20),
                         itemCount: _categories.length,
                         itemBuilder: (context, index) {
                           final cat = _categories[index];
                           final isSelected = _selectedCategory == cat;
                           return GestureDetector(
+                            behavior: HitTestBehavior.opaque,
                             onTap: () {
                               HapticFeedback.selectionClick();
                               setState(() => _selectedCategory = cat);
                             },
-                            child: Container(
+                            child: Center(child: Container(
                               margin: const EdgeInsets.only(right: 6),
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 4),
@@ -626,7 +632,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                   fontSize: OomuTokens.fs11,
                                 ),
                               ),
-                            ),
+                            )),
                           );
                         },
                       ),
@@ -656,6 +662,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                             height: 220,
                             hideActions: true,
                             markers: filtered.isNotEmpty ? filtered : meetups,
+                            // 마커가 바뀔 때마다 지도 창을 새로 열면 흰 박스가 깜빡인다.
+                            // 같은 창 안에서 갱신하는 점 마커 모드를 쓴다(지적 8번).
+                            compactMarkers: true,
                             selectedMarkerId:
                                 (selectedMeetup?['id'] ?? '').toString(),
                             zoomLevel: _mapZoomLevel,

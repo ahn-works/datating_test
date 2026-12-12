@@ -5,6 +5,7 @@ import '../../ui/oomu_badge.dart';
 import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
+import '../../utils/korean_text.dart';
 import '../event_detail_screen.dart';
 
 /// 홈 화면 트렌드 공연·전시 및 동네 발견 큐레이션 섹션
@@ -409,7 +410,9 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
     final rawLoc =
         (item['location'] ?? item['place'] ?? item['region'] ?? '').toString().trim();
     final location = rawLoc.isNotEmpty ? rawLoc : '지역 미확인';
-    final period = (item['period'] ?? '').toString();
+    // 하루짜리 행사의 'A~A' 표기를 'A'로 줄인다(지적 9번).
+    final period =
+        KoreanText.compactPeriod((item['period'] ?? '').toString());
 
     return GestureDetector(
       behavior: HitTestBehavior.opaque,

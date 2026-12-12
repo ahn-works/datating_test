@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'balanced_text.dart';
+
 /// Balances a short heading by measuring its display width. The actual Text
 /// retains the original string, including emoji, spaces and accessibility text.
 class BalancedHeading extends StatelessWidget {
@@ -30,6 +32,27 @@ class BalancedHeading extends StatelessWidget {
     painter.layout(maxWidth: bounds.maxWidth);
     final lines = painter.computeLineMetrics().length;
     var width = bounds.maxWidth;
+    // 줄 수 제한(예: 카드 제목 2줄)을 넘는 긴 제목은 아래 균형 맞추기를 건너뛰므로
+    // Flutter 기본 줄바꿈이 한글을 글자 단위로 끊는다("코인노래 / 방").
+    // 첫 줄을 띄어쓰기에서 끊어 두고 나머지는 둘째 줄에서 말줄임한다(지적 3번).
+    final limit = maxLines;
+    if (limit != null && limit >= 2 && lines > limit) {
+      final mergedStyle = DefaultTextStyle.of(context).style.merge(style);
+      final wrapped = BalancedText.keepAll(text, mergedStyle,
+              MediaQuery.textScalerOf(context), bounds.maxWidth)
+          .split('\n');
+      painter.dispose();
+      if (wrapped.length >= 2) {
+        final head = wrapped.take(limit - 1).join('\n');
+        final tail = wrapped.skip(limit - 1).join(' ');
+        return Text('$head\n$tail',
+            style: style,
+            maxLines: limit,
+            overflow: overflow,
+            semanticsLabel: text);
+      }
+      return Text(text, style: style, maxLines: maxLines, overflow: overflow);
+    }
     if (lines == 2) {
       double measure(String value) {
         painter.text = TextSpan(text: value, style: DefaultTextStyle.of(context).style.merge(style));

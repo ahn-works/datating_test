@@ -9,6 +9,7 @@ import 'package:latlong2/latlong.dart';
 import '../services/naver_map_service.dart';
 import '../services/meetup_application_service.dart';
 import '../utils/meetup_member_helper.dart';
+import '../utils/meetup_schedule.dart';
 import '../ui/oomu_avatar.dart';
 import '../ui/oomu_badge.dart';
 import '../ui/oomu_button.dart';
@@ -855,6 +856,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     );
     final categoryLabel =
         (meetup['category'] ?? meetup['mainCategory'] ?? '일상 & 푸드').toString();
+    // 다른 날 모임에 '오늘 번개'가 붙어 보이지 않게 표시용 이름만 바꾼다(지적 5번).
+    final categoryDisplay = MeetupSchedule.displayCategory(categoryLabel,
+        startsAt: MeetupSchedule.startOf(meetup));
     final dateStr =
         (meetup['date'] ?? meetup['schedule'] ?? '').toString().trim();
     final memberCount = _getMemberCount(meetup['members']);
@@ -1014,7 +1018,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       runSpacing: OomuTokens.s6,
                       children: [
                         Text(
-                          '$categoryLabel${locName.isNotEmpty && locName != "장소 정보 없음" ? " · $locName" : ""}',
+                          '$categoryDisplay${locName.isNotEmpty && locName != "장소 정보 없음" ? " · $locName" : ""}',
                           style: const TextStyle(
                             fontSize: OomuTokens.fs13,
                             color: OomuTokens.textTertiary,
@@ -1128,19 +1132,20 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                         decoration: BoxDecoration(
                           color: OomuTokens.surfaceMuted,
                           borderRadius: BorderRadius.circular(OomuTokens.r8),
-                          border: Border.all(
-                              color: isDistanceUnknown
-                                  ? OomuTokens.border
-                                  : OomuTokens.verified),
+                          // 녹색은 인증 표시에만 쓴다. 거리는 회색 정보 배지로 둔다(지적 2번).
+                          border: Border.all(color: OomuTokens.border),
                         ),
                         child: Text(
                           _distanceText,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: OomuTokens.fs12,
-                            fontWeight: OomuTokens.w700,
+                            fontWeight: OomuTokens.w600,
                             color: isDistanceUnknown
-                                ? OomuTokens.textSecondary
-                                : OomuTokens.verified,
+                                ? OomuTokens.textMuted
+                                : OomuTokens.textSecondary,
                             fontFamily: OomuTokens.fontFamily,
                           ),
                         ),
