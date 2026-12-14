@@ -53,6 +53,18 @@
           }
         ]
       }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash|Agent|Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/ai-office-sync.sh tick",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }
