@@ -1,0 +1,68 @@
+{
+  "items": [
+    {
+      "issue": 34,
+      "title": "홈 카드 장소·거리·하트·제목 (수정 후 c41a10b, 제목은 FAIL)",
+      "verdict": "PARTIAL",
+      "sha": "c41a10b",
+      "verifiedAt": "2026-12-14",
+      "summary": "장소 줄·거리·하트는 360/390/430px 에서 통과. 제목이 '코인노래 / 방' 처럼 어절 중간에서 끊기는 것은 남아 있어 추가 수정(f791229) 후 재검수 필요.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "장소가 잘리지 않음(2줄까지)",
+          "result": "PASS"
+        },
+        {
+          "name": "거리·도보 시간 표시",
+          "result": "PASS"
+        },
+        {
+          "name": "리스트·블록 하트 44x44, 로그인 안내",
+          "result": "PASS"
+        },
+        {
+          "name": "높이·겹침·탭바 가림",
+          "result": "PASS"
+        },
+        {
+          "name": "제목 어절 중간 끊김 없음(실데이터)",
+          "result": "FAIL",
+          "note": "360·390px '소금 / 빵'"
+        },
+        {
+          "name": "제목 어절 중간 끊김 없음(긴 제목)",
+          "result": "FAIL",
+          "note": "'코인노래 / 방' 360·390·430px"
+        }
+      ],
+      "unverified": [
+        "번들 해시 일치",
+        "실제 DB 의 긴 제목(가로챈 값으로 시험)",
+        "폰 실기기"
+      ],
+      "images": [
+        {
+          "path": "docs/evidence/home-card-fix/after-list-360.png",
+          "caption": "리스트 카드 360px (수정 후)"
+        },
+        {
+          "path": "docs/evidence/home-card-fix/after-block-360.png",
+          "caption": "블록 카드 360px (수정 후)"
+        },
+        {
+          "path": "docs/evidence/home-card-fix/after-long-title-360.png",
+          "caption": "긴 제목 360px — 제목 끊김 남음"
+        },
+        {
+          "path": "docs/evidence/home-card-fix/before-after-360.png",
+          "caption": "수정 전·후 비교 360px"
+        },
+        {
+          "path": "docs/evidence/home-card-fix/after-list-heart-sheet-390.png",
+          "caption": "리스트 하트 → 로그인 시트 390px"
+        }
+      ]
+    }
+  ]
+}
