@@ -55,12 +55,12 @@ class NotificationBellBadge extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 color: OomuTokens.coral,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(OomuTokens.r8),
               ),
               child: Text(text,
                   style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 10,
+                      fontSize: OomuTokens.fs11,
                       height: 1.2,
                       fontWeight: FontWeight.w700)),
             ),
