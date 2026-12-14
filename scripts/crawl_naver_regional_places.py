@@ -10,6 +10,7 @@ import html
 import json
 import os
 import re
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -194,7 +195,13 @@ def main():
         completed += 1
     if not completed:
         raise SystemExit('Naver returned no verified places; existing data was kept.')
-    trends = data_lab(client_id, client_secret)
+    print('Places written for ' + str(completed) + ' of ' + str(len(regions)) + ' regions')
+    try:
+        trends = data_lab(client_id, client_secret)
+    except urllib.error.HTTPError as error:
+        # 검색 트렌드는 별도 API HUB 상품이라 권한이 없을 수 있다. 장소 데이터는 이미 저장했으므로 실패로 만들지 않는다.
+        print('DataLab trends skipped: HTTP ' + str(error.code))
+        trends = []
     if trends:
         write_doc(base, 'app_config/naver_trends',
                   {'source': SOURCE_TRENDS, 'scope': '선정 키워드의 19~49세 모바일 상대 관심도',
