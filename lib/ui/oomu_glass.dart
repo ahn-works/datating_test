@@ -92,7 +92,7 @@ Future<T?> showOomuGlassSheet<T>({
                       height: 4,
                       decoration: BoxDecoration(
                           color: OomuTokens.border,
-                          borderRadius: BorderRadius.circular(2))),
+                          borderRadius: BorderRadius.circular(OomuTokens.r6))),
                   Expanded(child: builder(ctx)),
                 ]),
               ),
