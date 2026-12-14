@@ -112,11 +112,14 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "시작: 이해 확인 후 바로 검수",
-   "updated": "2026-12-14T05:43Z",
+   "status": "done",
+   "note": "HA1: 44x44·겹침 PASS, 눌림 피드백 FAIL(새 이슈), 로그인 필요 AC 는 UNVERIFIED. 증거 docs/evidence/2026-12-14-claude-sub-2",
+   "updated": "2026-12-14T05:58Z",
    "session": "C1214-2",
-   "understood": "asked"
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "4",
+   "gap": "이슈 댓글·라벨은 총괄이 한다는 설명(보강함)"
   },
   {
    "date": "2026-12-14",
