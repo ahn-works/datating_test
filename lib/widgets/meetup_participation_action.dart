@@ -4,9 +4,24 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import '../screens/oomu_chat_room_screen.dart';
 import '../services/meetup_application_service.dart';
+import '../ui/oomu_avatar.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/meetup_member_helper.dart';
 import '../utils/oomu_ui_helpers.dart';
+
+/// 신청 시각을 '방금 전 / N분 전 / N시간 전 / N일 전' 으로 바꾼다.
+/// 서버 시각이 아직 안 내려온 신청(null)은 방금 전으로 본다.
+String applicationAgeLabel(DateTime? createdAt, DateTime now) {
+  if (createdAt == null) return '방금 전';
+  final diff = now.difference(createdAt);
+  if (diff.inMinutes < 1) return '방금 전';
+  if (diff.inHours < 1) return '${diff.inMinutes}분 전';
+  if (diff.inDays < 1) return '${diff.inHours}시간 전';
+  return '${diff.inDays}일 전';
+}
+
+String applicationMetaLabel(String age, int partySize) =>
+    '$age · $partySize명 신청';
 
 class MeetupParticipationAction extends StatelessWidget {
   final Map<String, dynamic>? meetup;
@@ -171,15 +186,43 @@ class MeetupParticipationAction extends StatelessWidget {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
+      backgroundColor: OomuTokens.surface,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+              top: Radius.circular(OomuTokens.r24))),
       builder: (sheetContext) => SafeArea(
           child: SizedBox(
         height: MediaQuery.sizeOf(sheetContext).height * .7,
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text('참여 신청 관리',
-                  style: TextStyle(fontSize: OomuTokens.fs20, fontWeight: FontWeight.w700))),
+          Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+                stream: FirebaseFirestore.instance
+                    .collection('meetups')
+                    .doc(id)
+                    .collection('applications')
+                    .where('status', isEqualTo: 'pending')
+                    .snapshots(),
+                builder: (context, countSnap) {
+                  final count = countSnap.data?.docs.length;
+                  return Row(children: [
+                    const Text('참여 신청',
+                        style: TextStyle(
+                            fontSize: OomuTokens.fs20,
+                            fontWeight: FontWeight.w700,
+                            color: OomuTokens.textPrimary)),
+                    if (count != null && count > 0) ...[
+                      const SizedBox(width: 8),
+                      Text('$count',
+                          style: const TextStyle(
+                              fontSize: OomuTokens.fs20,
+                              fontWeight: FontWeight.w700,
+                              color: OomuTokens.coral)),
+                    ],
+                  ]);
+                },
+              )),
           Expanded(
               child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
             stream: FirebaseFirestore.instance
@@ -191,16 +234,46 @@ class MeetupParticipationAction extends StatelessWidget {
             builder: (context, snapshot) {
               if (snapshot.hasError) {
                 return const Center(
-                    child: Text('신청 목록을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'));
+                    child: Text('신청 목록을 불러오지 못했어요.\n잠시 후 다시 열어 주세요.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: OomuTokens.fs14,
+                            color: OomuTokens.textSecondary)));
               }
               if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
+                return ListView.builder(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    itemCount: 2,
+                    itemBuilder: (_, __) => Container(
+                        height: 132,
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(
+                            color: OomuTokens.surfaceMuted,
+                            borderRadius:
+                                BorderRadius.circular(OomuTokens.r16))));
               }
               final requests = snapshot.data!.docs;
               if (requests.isEmpty) {
-                return const Center(child: Text('대기 중인 신청이 없어요.'));
+                return const Center(
+                    child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 32),
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('대기 중인 신청이 없어요',
+                                  style: TextStyle(
+                                      fontSize: OomuTokens.fs16,
+                                      fontWeight: FontWeight.w600,
+                                      color: OomuTokens.textPrimary)),
+                              SizedBox(height: 8),
+                              Text('새 신청이 오면 알림으로 알려드려요.',
+                                  style: TextStyle(
+                                      fontSize: OomuTokens.fs14,
+                                      color: OomuTokens.textSecondary)),
+                            ])));
               }
               return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   itemCount: requests.length,
                   itemBuilder: (context, index) {
                     final request = requests[index];
@@ -230,45 +303,109 @@ class MeetupParticipationAction extends StatelessWidget {
                     final reqData = request.data();
                     final nick =
                         (reqData['nickname'] ?? '신청 이웃').toString().trim();
-                    return Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 20, vertical: 12),
+                    final avatarUrl = (reqData['avatarUrl'] ?? '').toString();
+                    final created = reqData['createdAt'];
+                    final age = applicationAgeLabel(
+                        created is Timestamp ? created.toDate() : null,
+                        DateTime.now());
+                    final partySize = (reqData['partySize'] is num)
+                        ? (reqData['partySize'] as num).toInt()
+                        : 1;
+                    final hasMessage =
+                        reqData['message']?.toString().trim().isNotEmpty ==
+                            true;
+                    return Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                            color: OomuTokens.surfaceMuted,
+                            borderRadius:
+                                BorderRadius.circular(OomuTokens.r16)),
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              Text(
-                                  '$nick · ${reqData['partySize'] ?? 1}명 참여 신청',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                              const SizedBox(height: 8),
-                              Text(reqData['message']
-                                          ?.toString()
-                                          .trim()
-                                          .isNotEmpty ==
-                                      true
-                                  ? reqData['message'].toString()
-                                  : '인사말이 없는 신청이에요.'),
-                              const SizedBox(height: 12),
-                              Wrap(spacing: 12, children: [
-                                OutlinedButton(
-                                    onPressed: () async { await decide(false); },
-                                    child: const Text('거절')),
-                                ElevatedButton(
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: OomuUiHelpers.brandCoral,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    onPressed: () async {
-                                      final approved = await decide(true);
-                                      if (!approved) return;
-                                      if (sheetContext.mounted) {
-                                        Navigator.pop(sheetContext);
-                                      }
-                                      onOpenChat?.call();
-                                    },
-                                    child: const Text('승인 후 단톡방 열기'))
+                              Row(children: [
+                                OomuAvatar(
+                                    imageUrl: avatarUrl,
+                                    name: nick,
+                                    radius: 20),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(nick,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: OomuTokens.fs16,
+                                              fontWeight: FontWeight.w600,
+                                              color: OomuTokens.textPrimary)),
+                                      const SizedBox(height: 4),
+                                      Text(applicationMetaLabel(age, partySize),
+                                          style: const TextStyle(
+                                              fontSize: OomuTokens.fs13,
+                                              color: OomuTokens.textMuted)),
+                                    ])),
                               ]),
-                              const Divider(),
+                              const SizedBox(height: 12),
+                              Text(
+                                  hasMessage
+                                      ? reqData['message'].toString()
+                                      : '인사말 없이 신청했어요.',
+                                  style: TextStyle(
+                                      fontSize: OomuTokens.fs14,
+                                      height: 1.5,
+                                      color: hasMessage
+                                          ? OomuTokens.textPrimary
+                                          : OomuTokens.textMuted)),
+                              const SizedBox(height: 16),
+                              Row(children: [
+                                Expanded(
+                                    flex: 2,
+                                    child: OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                          minimumSize: const Size(48, 48),
+                                          foregroundColor:
+                                              OomuTokens.textSecondary,
+                                          backgroundColor: OomuTokens.surface,
+                                          side: const BorderSide(
+                                              color: OomuTokens.border),
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      OomuTokens.r12)),
+                                        ),
+                                        onPressed: () async {
+                                          await decide(false);
+                                        },
+                                        child: const Text('거절'))),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                    flex: 3,
+                                    child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                          minimumSize: const Size(48, 48),
+                                          elevation: 0,
+                                          backgroundColor:
+                                              OomuUiHelpers.brandCoral,
+                                          foregroundColor: Colors.white,
+                                          shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                      OomuTokens.r12)),
+                                        ),
+                                        onPressed: () async {
+                                          final approved = await decide(true);
+                                          if (!approved) return;
+                                          if (sheetContext.mounted) {
+                                            Navigator.pop(sheetContext);
+                                          }
+                                          onOpenChat?.call();
+                                        },
+                                        child: const Text('승인하고 단톡방 열기'))),
+                              ]),
                             ]));
                   });
             },
