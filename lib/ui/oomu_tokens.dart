@@ -49,7 +49,7 @@ class OomuTokens {
   static const Color glassFillSoft = Color(0x8CFFFFFF); // 보조 버튼 면(흰색 55%)
   static const Color glassBorder = Color(0xCCFFFFFF); // 유리 테두리(흰색 80%)
   static const Color glassShadow = Color(0x143C281E); // 아주 옅은 그림자
-  static const Color glassBackdrop = Color(0xFFF5F4F2); // 유리 카드 뒤에 깔리는 화면 바탕
+  static const Color glassBackdrop = Color(0xFFEFEBE6); // 유리 카드 뒤에 깔리는 화면 바탕
   static const double glassBlur = 24; // 뒤 배경 흐림 정도
 
   // ── 소셜 브랜드 컬러 ──

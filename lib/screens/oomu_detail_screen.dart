@@ -1400,7 +1400,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                                 ),
                                 SizedBox(height: 2),
                                 Text(
-                                  '부적절한 언행이나 연락처 요구 시 즉시 제재됩니다.',
+                                  '부적절한 언행·연락처 요구는 바로 제재해요.',
                                   style: TextStyle(
                                     fontSize: OomuTokens.fs11,
                                     color: OomuTokens.textSecondary,
@@ -1415,8 +1415,11 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                               _showMeetupReportBottomSheet(context);
                             },
                             child: Container(
+                              constraints: const BoxConstraints(
+                                  minHeight: OomuTokens.touchTargetMin),
+                              alignment: Alignment.center,
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 6),
+                                  horizontal: 12, vertical: 6),
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(OomuTokens.r8),
