@@ -47,7 +47,13 @@
    "tab": "동네모임(홈)",
    "title": "호스트 프로필(사진·취미·소개)",
    "kind": "검수",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "호스트 카드에 취미 없음(샘플 주입 화면). 프로필 보기에는 관심사·MBTI 나옴. 실제 호스트 문서에서 취미가 오는지는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
   },
   {
    "id": "H7",
@@ -206,7 +212,13 @@
    "tab": "동네모임(홈)",
    "title": "상세 호스트 카드에 취미·소개 미표시",
    "kind": "3자 일치",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "호스트 카드 취미·소개 미표시(샘플 주입). 소개가 hostBio 에 달린 점은 코드만 확인",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
   },
   {
    "id": "HA7",
@@ -467,11 +479,11 @@
    "title": "클릭하면 기본 소개만 뜸",
    "kind": "검수",
    "target": true,
-   "verdict": "PASS",
+   "verdict": "FAIL",
    "date": "2026-12-15",
    "sha": "69271ce",
    "source": "Claude oomu-tester(claude-sub-1)",
-   "note": "트렌드(공연·영화·패션) 시트는 일반 문구 한 줄뿐이라 표 주장과 일치. 맛집 시트는 거리·영업시간·메뉴가 코드 하드코딩 가짜값(oomu_discovery_lifestyle_hub.dart)",
+   "note": "트렌드 시트는 일반 문구 한 줄뿐, 맛집 시트의 거리·영업시간·메뉴는 코드 하드코딩 가짜값(oomu_discovery_lifestyle_hub.dart) → 결함",
    "evidence": "docs/evidence/2026-12-15-claude-sub-1/"
   },
   {
@@ -579,7 +591,13 @@
    "tab": "MY",
    "title": "받은 후기 (테스트로 넣고 봐야 함)",
    "kind": "검수+테스트 안내",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "받은 후기 0·빈 시트는 보임(비로그인). 그러나 채팅방 후기 시트는 채팅 메시지만 보내고 users/{uid}/reviews 에 쓰지 않음(lib 전체 grep) → 후기를 써도 MY 숫자가 안 오름. 채팅방 시트 화면은 안 열어봄",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
   },
   {
    "id": "M6",
@@ -598,7 +616,13 @@
    "tab": "MY",
    "title": "안전센터",
    "kind": "검수",
-   "target": true
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "안전 센터 → 신고 내역 화면 하나, 빈 상태 문구 보임. 신고가 있을 때 목록은 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
   },
   {
    "id": "M8",
@@ -631,5 +655,6 @@
    "source": "Antigravity 17:08",
    "note": "뒤로가기·코랄 밑줄 적용(구형 하단 바는 #54 로 남음)"
   }
- ]
+ ],
+ "rule": "PASS=화면에서 기대대로 동작, FAIL=결함 확인, UNVERIFIED=못 봄(세지 않음). 샘플 주입으로 본 행은 note 에 적는다."
 }
