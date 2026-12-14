@@ -4,6 +4,7 @@ import '../utils/app_image.dart';
 import '../utils/meetup_schedule.dart';
 import 'oomu_avatar.dart';
 import '../widgets/balanced_heading.dart';
+import '../widgets/bouncy_tap.dart';
 import 'oomu_tokens.dart';
 
 enum OomuMeetupCardVariant {
@@ -420,9 +421,9 @@ class OomuMeetupCard extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     label: isFavorite ? '찜 해제' : '찜하기',
-                    child: GestureDetector(
+                    child: BouncyTap(
                       key: const ValueKey('meetup_card_heart'),
-                      behavior: HitTestBehavior.opaque,
+                      scaleDown: 0.82, // #48 누르는 동안 하트가 눈에 띄게 작아졌다 돌아온다
                       onTap: onFavoriteTap,
                       child: SizedBox(
                         width: 44,
@@ -570,9 +571,9 @@ class OomuMeetupCard extends StatelessWidget {
                         Semantics(
                           button: true,
                           label: isFavorite ? '찜 해제' : '찜하기',
-                          child: GestureDetector(
+                          child: BouncyTap(
                             key: const ValueKey('meetup_card_heart'),
-                            behavior: HitTestBehavior.opaque,
+                            scaleDown: 0.82, // #48 누르는 동안 하트가 눈에 띄게 작아졌다 돌아온다
                             onTap: onFavoriteTap,
                             // 44x44 터치 영역을 인원 줄 안에 실제로 차지하게 둔다(장소 글자와 겹치지 않게).
                             child: SizedBox(
