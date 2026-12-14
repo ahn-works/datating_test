@@ -353,6 +353,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     String searchQuery = '';
     String selectedRegionTab = '서울';
     bool isGpsLocating = false;
+    // GPS 로 못 찾았을 때 이유(#35). 스낵바는 시트 뒤에 가려 보이지 않아
+    // 시트 안 버튼 아래에도 같은 문구를 보인다.
+    String? gpsFailMessage;
 
     showModalBottomSheet(
       context: context,
@@ -428,7 +431,10 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       onTap: isGpsLocating
                           ? null
                           : () async {
-                              setModalState(() => isGpsLocating = true);
+                              setModalState(() {
+                                isGpsLocating = true;
+                                gpsFailMessage = null;
+                              });
                               final detected =
                                   await LocationHelper.getCurrentDongName();
                               setModalState(() => isGpsLocating = false);
@@ -470,11 +476,16 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   ),
                                 );
                               } else {
+                                // 왜 못 찾았는지(위치 꺼짐·권한 없음 등) 알려 주고
+                                // 아래 검색으로 직접 고르게 안내한다(#35).
+                                final reason = await LocationHelper
+                                    .describeLocateFailure();
+                                if (ctx.mounted) {
+                                  setModalState(() => gpsFailMessage = reason);
+                                }
                                 if (!mounted) return;
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text(
-                                          '위치를 못 찾았어요. 권한을 확인하거나 동네를 직접 검색해 주세요.')),
+                                  SnackBar(content: Text(reason)),
                                 );
                               }
                             },
@@ -517,6 +528,16 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       ),
                     ),
 
+                    if (gpsFailMessage != null) ...[
+                      const SizedBox(height: OomuTokens.s8),
+                      Text(
+                        gpsFailMessage!,
+                        key: const ValueKey('gps_fail_message'),
+                        style: const TextStyle(
+                            fontSize: OomuTokens.fs13,
+                            color: OomuTokens.textSecondary),
+                      ),
+                    ],
                     const SizedBox(height: 14),
 
                     // 2. 동·읍·면 검색 TextField

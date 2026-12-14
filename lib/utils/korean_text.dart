@@ -25,4 +25,27 @@ class KoreanText {
     if (start.isNotEmpty && start == end) return start;
     return text;
   }
+
+  /// '고척스카이돔 고척스카이돔'처럼 같은 어절(또는 어절 묶음)이 되풀이된 글자를
+  /// 한 번만 남긴다. 붙어 있는 같은 어절도 하나로 줄인다. 데이터는 바꾸지 않고
+  /// 보여 줄 글자만 다듬는다(#40).
+  static String dedupeRepeatedPhrase(String raw) {
+    final words =
+        raw.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toList();
+    if (words.length < 2) return raw.trim();
+    final n = words.length;
+    for (var size = 1; size <= n ~/ 2; size++) {
+      if (n % size != 0) continue;
+      var repeats = true;
+      for (var i = size; i < n && repeats; i++) {
+        if (words[i] != words[i % size]) repeats = false;
+      }
+      if (repeats) return words.sublist(0, size).join(' ');
+    }
+    final out = <String>[];
+    for (final w in words) {
+      if (out.isEmpty || out.last != w) out.add(w);
+    }
+    return out.join(' ');
+  }
 }

@@ -789,7 +789,8 @@ class _LoginScreenState extends State<LoginScreen>
         break;
       case 2:
       default:
-        screenContent = _buildLoginScreen();
+        // 안내 시트·상세에서 들어왔을 때만 뒤로가기를 겹쳐 보인다(#43).
+        screenContent = _withLoginBackButton(_buildLoginScreen());
         break;
     }
 
@@ -1457,6 +1458,32 @@ class _LoginScreenState extends State<LoginScreen>
   // ==========================================
   // 3. 로그인 화면 (Screen 3: store_assets/OOMU 앱 UI 디자인.html #login 1:1 재현 + 상하 균형 배치)
   // ==========================================
+  /// 돌아갈 화면이 있을 때(둘러보기·상세에서 push 로 열렸을 때)만 왼쪽 위에
+  /// 뒤로가기를 보인다. 앱을 처음 열었을 때나 로그아웃 뒤처럼 돌아갈 곳이 없으면
+  /// 아무것도 더하지 않는다. 로그인 동작·소셜 로그인은 그대로 둔다(#43).
+  Widget _withLoginBackButton(Widget loginBody) {
+    final canGoBack = Navigator.maybeOf(context)?.canPop() ?? false;
+    if (!canGoBack) return loginBody;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        loginBody,
+        Positioned(
+          top: OomuTokens.s4,
+          left: OomuTokens.s4,
+          child: IconButton(
+            key: const ValueKey('login_back_button'),
+            tooltip: '뒤로가기',
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                size: 20, color: OomuTokens.textPrimary),
+            onPressed: () => Navigator.of(context).maybePop(),
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildLoginScreen() {
     return Container(
       color: OomuTokens.background,

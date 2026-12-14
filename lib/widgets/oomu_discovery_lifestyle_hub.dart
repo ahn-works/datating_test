@@ -5,6 +5,7 @@ import '../services/discovery_api_service.dart';
 import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
+import '../utils/korean_text.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/location_helper.dart';
 import '../utils/nearby_place_filter.dart';
@@ -1200,6 +1201,17 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     );
   }
 
+  /// 블록 카드의 혜택 줄. 혜택이 장소와 같은 글자면 빈 글자를 돌려준다(#40).
+  /// 줄 자체는 남겨 카드 높이가 바뀌지 않게 한다.
+  String _blockBenefitText(Map<String, dynamic> item) {
+    final benefit =
+        KoreanText.dedupeRepeatedPhrase((item['benefit'] ?? '').toString());
+    final location = KoreanText.dedupeRepeatedPhrase(
+        (item['location'] ?? item['area'] ?? '').toString());
+    if (benefit.isNotEmpty && benefit == location) return '';
+    return benefit;
+  }
+
   Widget _buildAblyBlockCard(Map<String, dynamic> item) {
     return BouncyTap(
       scaleDown: 0.98,
@@ -1288,7 +1300,8 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    (item['benefit'] ?? '').toString(),
+                    // 혜택 줄이 장소와 같은 글자면 비운다(장소는 아래 줄에 한 번만, #40).
+                    _blockBenefitText(item),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -1312,8 +1325,9 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 65),
                             child: Text(
-                              (item['location'] ?? item['area'] ?? _dongLabel)
-                                  .toString(),
+                              KoreanText.dedupeRepeatedPhrase(
+                                  (item['location'] ?? item['area'] ?? _dongLabel)
+                                      .toString()),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -1325,6 +1339,8 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           ),
                         ],
                       ),
+                      // 실제 값이 없으면 배지를 숨긴다. 가짜 36.5°C 금지(#40).
+                      if (item['mannerTemp'] != null)
                       Container(
                         padding: const EdgeInsets.symmetric(
                             horizontal: 4, vertical: 1),
@@ -1333,9 +1349,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                           borderRadius: BorderRadius.circular(OomuTokens.r4),
                         ),
                         child: Text(
-                          item['mannerTemp'] != null
-                              ? '${item['mannerTemp']}°C'
-                              : '36.5°C',
+                          '${item['mannerTemp']}°C',
                           style: const TextStyle(
                             fontSize: OomuTokens.fs11,
                             fontWeight: FontWeight.w700,
@@ -1447,7 +1461,9 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                   ),
                   const SizedBox(height: 5),
                   Text(
-                    (item['benefit'] ?? '').toString(),
+                    // 'A A'처럼 되풀이된 장소명은 한 번만(#40).
+                    KoreanText.dedupeRepeatedPhrase(
+                        (item['benefit'] ?? '').toString()),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(

@@ -87,6 +87,10 @@ class OOMUChatScreen extends StatefulWidget {
 }
 
 class _OOMUChatScreenState extends State<OOMUChatScreen> {
+  // 떠 있는 스낵바가 아래 입력창(높이 약 92)을 가리지 않게 띄우는 여백.
+  // 같은 값을 네 곳에서 쓰므로 한 번만 정의한다(#14, 화면 변화 없음).
+  static const EdgeInsets _snackMargin = EdgeInsets.fromLTRB(16, 0, 16, 92);
+
   final TextEditingController _controller = TextEditingController();
   final ScrollController _scrollController = ScrollController();
 
@@ -139,7 +143,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+        margin: _snackMargin,
         content: Text(text),
       ));
     }
@@ -233,7 +237,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
                 behavior: SnackBarBehavior.floating,
-                margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+                margin: _snackMargin,
                 content: Text('사진 파일만 보낼 수 있어요.'),
               ),
             );
@@ -243,7 +247,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               behavior: SnackBarBehavior.floating,
-              margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+              margin: _snackMargin,
               content: Text('사진을 올리고 있어요.'),
               duration: Duration(seconds: 2),
             ),
@@ -262,7 +266,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               behavior: SnackBarBehavior.floating,
-              margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+              margin: _snackMargin,
               content: Text(R2StorageService.userMessage(e)),
             ),
           );

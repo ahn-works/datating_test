@@ -95,6 +95,41 @@ class LocationHelper {
     }
   }
 
+  /// GPS 로 동네를 못 찾았을 때 보여 줄 이유 한 줄(#35). 권한을 새로 묻지 않고
+  /// 지금 상태만 읽는다. 상태를 못 읽으면 일반 안내를 돌려준다.
+  static Future<String> describeLocateFailure() async {
+    try {
+      final serviceEnabled = await Geolocator.isLocationServiceEnabled()
+          .timeout(const Duration(milliseconds: 500), onTimeout: () => true);
+      final permission = await Geolocator.checkPermission().timeout(
+          const Duration(milliseconds: 500),
+          onTimeout: () => LocationPermission.unableToDetermine);
+      return locateFailureMessage(
+          serviceEnabled: serviceEnabled, permission: permission);
+    } catch (_) {
+      return locateFailureMessage(
+          serviceEnabled: true,
+          permission: LocationPermission.unableToDetermine);
+    }
+  }
+
+  /// 위치 서비스·권한 상태에 맞는 안내 문구(#35). 테스트에서 바로 부른다.
+  static String locateFailureMessage({
+    required bool serviceEnabled,
+    required LocationPermission permission,
+  }) {
+    if (!serviceEnabled) {
+      return '휴대폰 위치가 꺼져 있어요. 켜거나 아래에서 동네를 직접 골라 주세요.';
+    }
+    if (permission == LocationPermission.deniedForever) {
+      return '위치 권한이 꺼져 있어요. 설정에서 허용하거나 아래에서 동네를 직접 골라 주세요.';
+    }
+    if (permission == LocationPermission.denied) {
+      return '위치 권한을 허용하지 않아 못 찾았어요. 아래에서 동네를 직접 골라 주세요.';
+    }
+    return '지금 위치로 동네를 못 찾았어요. 아래에서 동네를 직접 골라 주세요.';
+  }
+
   /// 역지오코딩 (행정동/법정동 동네명 반환)
   static Future<String?> _reverseGeocode(double lat, double lon) async {
     try {

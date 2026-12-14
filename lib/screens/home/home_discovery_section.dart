@@ -409,7 +409,10 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
     final poster = (item['poster'] ?? '').toString();
     final rawLoc =
         (item['location'] ?? item['place'] ?? item['region'] ?? '').toString().trim();
-    final location = rawLoc.isNotEmpty ? rawLoc : '지역 미확인';
+    // 'A A'처럼 되풀이된 장소명은 한 번만 보여 준다(#40).
+    final location = rawLoc.isNotEmpty
+        ? KoreanText.dedupeRepeatedPhrase(rawLoc)
+        : '지역 미확인';
     // 하루짜리 행사의 'A~A' 표기를 'A'로 줄인다(지적 9번).
     final period =
         KoreanText.compactPeriod((item['period'] ?? '').toString());
