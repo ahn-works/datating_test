@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +14,7 @@ import '../utils/meetup_schedule.dart';
 import '../ui/oomu_avatar.dart';
 import '../ui/oomu_badge.dart';
 import '../ui/oomu_button.dart';
+import '../ui/oomu_glass.dart';
 import '../ui/oomu_info_row.dart';
 import '../ui/oomu_section_header.dart';
 import '../ui/oomu_sheet.dart';
@@ -874,7 +876,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     final maxCapacity = MeetupMemberHelper.parseCapacity(meetup);
 
     return Scaffold(
-      backgroundColor: OomuTokens.background,
+      backgroundColor: OomuTokens.glassBackdrop,
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(),
         slivers: [
@@ -1062,14 +1064,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                     const SizedBox(height: OomuTokens.s20),
 
                     // C. 핵심 정보 (13년차 시니어 디자이너 표준 카드형 정보 렌더링)
-                    Container(
+                    OomuGlassCard(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: OomuTokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(OomuTokens.r16),
-                        border: Border.all(color: OomuTokens.border),
-                      ),
                       child: Column(
                         children: [
                           if (dateStr.isNotEmpty)
@@ -1379,14 +1376,11 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                     const SizedBox(height: 28),
 
                     // H. 안심 클린 모임 준수 가이드 및 신고 (1px 초미세 테두리 프리미엄 카드)
-                    Container(
+                    OomuGlassCard(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: OomuTokens.surfaceMuted,
-                        borderRadius: BorderRadius.circular(OomuTokens.r14),
-                        border: Border.all(color: OomuTokens.border),
-                      ),
+                      radius: OomuTokens.r14,
+                      soft: true,
                       child: Row(
                         children: [
                           const Icon(Icons.verified_user_rounded,
@@ -1451,12 +1445,16 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
       ),
 
       // 3. 하단 고정 CTA 바 (방향 1: 플랫 서피스 + 1px 디바이더)
-      bottomNavigationBar: Container(
+      bottomNavigationBar: ClipRect(
+        child: BackdropFilter(
+          filter: ImageFilter.blur(
+              sigmaX: OomuTokens.glassBlur, sigmaY: OomuTokens.glassBlur),
+          child: Container(
         padding: const EdgeInsets.symmetric(
             horizontal: OomuTokens.s16, vertical: OomuTokens.s12),
         decoration: const BoxDecoration(
-          color: OomuTokens.surface,
-          border: Border(top: BorderSide(color: OomuTokens.border, width: 1.0)),
+          color: OomuTokens.glassFill,
+          border: Border(top: BorderSide(color: OomuTokens.glassBorder, width: 1.0)),
         ),
         child: SafeArea(
           top: false,
@@ -1481,9 +1479,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   width: 52,
                   height: 52,
                   decoration: BoxDecoration(
-                    color: OomuTokens.surface,
+                    color: OomuTokens.glassFillSoft,
                     borderRadius: BorderRadius.circular(OomuTokens.r12),
-                    border: Border.all(color: OomuTokens.lineStrong),
+                    border: Border.all(color: OomuTokens.glassBorder),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
@@ -1510,6 +1508,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );
@@ -1920,13 +1920,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
           );
         }
       },
-      child: Container(
+      child: OomuGlassCard(
         padding: const EdgeInsets.all(OomuTokens.s12),
-        decoration: BoxDecoration(
-          color: OomuTokens.surface,
-          borderRadius: BorderRadius.circular(OomuTokens.r16),
-          border: Border.all(color: OomuTokens.border),
-        ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
