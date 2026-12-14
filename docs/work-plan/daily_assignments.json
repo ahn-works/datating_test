@@ -127,11 +127,14 @@
    "kind": "inspect",
    "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "시작: 이해 확인 후 바로 검수",
-   "updated": "2026-12-14T05:43Z",
+   "status": "done",
+   "note": "C4 FAIL: 터치 44px 미달·한글 어절 중간 끊김(새 이슈 2건). 증거 docs/evidence/2026-12-14-claude-sub-3",
+   "updated": "2026-12-14T05:50Z",
    "session": "C1214-3",
-   "understood": "asked"
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "3",
+   "gap": "허용 기준 수치(앱바 높이·여백)·?home=true 탭 클릭법이 문서에 없음"
   },
   {
    "date": "2026-12-14",
