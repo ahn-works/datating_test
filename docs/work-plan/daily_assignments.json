@@ -170,9 +170,14 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "done",
+   "note": "MA1: 게스트 화면 PASS, 로그인 필요 AC UNVERIFIED. 새 문제: 내 모임 탭 밑줄 주황·하단 바·설정 행 가림(Slack 보고)",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-1",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "0",
+   "gap": "게스트 MY 실데이터 기준 없음(AC-02)"
   },
   {
    "date": "2026-12-14",
@@ -183,9 +188,13 @@
    "kind": "design",
    "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "done",
+   "note": "디자인1 홈 목록: FAIL 6건(플로팅 바·+버튼이 하트 가림, 360px 5탭 과밀, 390px 제목 외톨이, 칩 잘림, 전체보기 터치 44 미만, 더보기 그림자)",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-2",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "0"
   },
   {
    "date": "2026-12-14",
@@ -196,9 +205,13 @@
    "kind": "match",
    "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "done",
+   "note": "기능1 SMS: 이메일 찾기 연결끊김(하드코딩 가짜 응답), 회원가입 중복체크 users.phone 조회 불일치",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-3",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "0"
   },
   {
    "date": "2026-12-15",

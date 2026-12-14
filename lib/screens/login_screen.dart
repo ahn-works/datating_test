@@ -84,7 +84,8 @@ class _LoginScreenState extends State<LoginScreen>
   Timer? _feCountdownTimer;
   int _feSecondsRemaining = 0;
   bool _feShowResult = false;
-  String _feFoundEmail = 'oomu****@gmail.com';
+  // 서버에 이메일 조회 API 가 없어 실제 이메일은 보여줄 수 없다. 빈 값 = '인증만 확인됨'(가짜 이메일을 보여주지 않는다, #55).
+  String _feFoundEmail = '';
 
   @override
   void initState() {
@@ -2290,7 +2291,7 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             const SizedBox(height: 14),
             BouncyTap(
-              onTap: () {
+              onTap: () async {
                 if (_feNameCtrl.text.trim().isEmpty) {
                   _showToast('이름을 입력해 주세요');
                   return;
@@ -2303,9 +2304,19 @@ class _LoginScreenState extends State<LoginScreen>
                   _showToast('인증번호를 입력해 주세요');
                   return;
                 }
+                // 인증번호를 서버에서 실제로 확인한다(이전엔 확인 없이 가짜 이메일을 보여줬다).
+                final ok = await solapiSmsService.verifyCode(
+                  rawPhone: _fePhoneCtrl.text,
+                  inputCode: _feCodeCtrl.text,
+                );
+                if (!mounted) return;
+                if (!ok) {
+                  _showToast('인증번호가 맞지 않거나 시간이 지났어요');
+                  return;
+                }
                 _feCountdownTimer?.cancel();
                 setState(() {
-                  _feFoundEmail = 'oomu****@gmail.com';
+                  _feFoundEmail = '';
                   _feShowResult = true;
                 });
               },
@@ -2376,22 +2387,25 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    '가입된 이메일을 찾았어요',
-                    style: TextStyle(
+                  Text(
+                    _feFoundEmail.isEmpty ? '휴대폰 인증이 확인됐어요' : '가입된 이메일을 찾았어요',
+                    style: const TextStyle(
                       fontSize: OomuTokens.fs20,
                       fontWeight: FontWeight.w700,
                       color: colorText,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    '고객님의 OOMU 계정 이메일이에요',
-                    style: TextStyle(
+                  Text(
+                    _feFoundEmail.isEmpty
+                        ? '이메일은 보안상 화면에 보여드리지 않아요.\n이 번호로 가입하셨다면 휴대폰 번호로 로그인해 주세요.'
+                        : '고객님의 OOMU 계정 이메일이에요',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                         fontSize: OomuTokens.fs14, color: colorTextMuted),
                   ),
                   const SizedBox(height: 22),
-                  Container(
+                  if (_feFoundEmail.isNotEmpty) Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
@@ -2477,7 +2491,7 @@ class _LoginScreenState extends State<LoginScreen>
     _showToast('인증번호가 발송되었어요');
     _feCountdownTimer?.cancel();
     setState(() {
-      _feSecondsRemaining = 300;
+      _feSecondsRemaining = 180; // 서버 인증번호 유효시간과 같게(#55)
     });
     _feCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {
