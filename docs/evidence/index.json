@@ -96,6 +96,53 @@
         "폰 실기기"
       ],
       "images": []
+    },
+    {
+      "issue": 16,
+      "title": "참여 멤버 목록 — 헤더 인원과 카드 수 일치 (수정 후 89bd22a)",
+      "verdict": "PASS",
+      "sha": "89bd22a",
+      "verifiedAt": "2026-12-14",
+      "summary": "신길동 4개 모임에서 헤더 인원과 참여 멤버 카드 수가 같고 이름·사진이 사람별로 맞음. 수정 전(3a4d927)은 카페 2명→카드 1장, 숙성고기 3명→카드 2장이었음. 비로그인 게스트만 확인.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "로스터리 카페 2명 = 카드 2장",
+          "result": "PASS"
+        },
+        {
+          "name": "숙성고기 3명 = 카드 3장",
+          "result": "PASS"
+        },
+        {
+          "name": "코인노래방·산책 2명 = 카드 2장",
+          "result": "PASS"
+        },
+        {
+          "name": "호스트 이름 중복 없음",
+          "result": "PASS"
+        }
+      ],
+      "unverified": [
+        "로그인 상태 화면",
+        "새로고침 후 유지",
+        "신길동 외 지역",
+        "직접 만든 모임(뮤직페스티벌 갈아람) 형태"
+      ],
+      "images": [
+        {
+          "path": "docs/evidence/members-check-v2/1-sinkil-roastery-cafe.png",
+          "caption": "로스터리 카페 2/4 — 카드 2장"
+        },
+        {
+          "path": "docs/evidence/members-check-v2/2-sinkil-meat-highball.png",
+          "caption": "숙성고기 3/4 — 카드 3장"
+        },
+        {
+          "path": "docs/evidence/members-check/1-sinkil-roastery-cafe.png",
+          "caption": "수정 전(3a4d927): 헤더 2명인데 카드 1장"
+        }
+      ]
     }
   ]
 }
