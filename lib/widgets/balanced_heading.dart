@@ -32,12 +32,16 @@ double? wordSafeWidth(String text, TextStyle style, TextScaler scaler,
   candidates.add(maxWidth);
   final words = text.split(' ');
   final probe = make();
-  for (var i = 1; i < words.length; i++) {
-    probe.text = TextSpan(text: words.take(i).join(' '), style: style);
-    probe.layout();
-    final w = probe.width + 2;
-    // 줄 수 제한이 없는 제목(상세)은 너무 좁은 폭을 고르면 줄이 늘어 오히려 나빠진다(12/14 상세 360px 회귀) → minFraction 이상만.
-    if (w < maxWidth && w >= maxWidth * minFraction) candidates.add(w);
+  // 어절들을 이어 붙인 모든 구간(i..j)의 폭이 '한 줄에 딱 맞는 폭' 후보다.
+  // 앞쪽 어절만 보면 '&' 앞뒤처럼 비분리 공백으로 묶인 덩어리 하나의 폭을 놓친다.
+  for (var i = 0; i < words.length; i++) {
+    for (var j = i + 1; j <= words.length; j++) {
+      probe.text = TextSpan(text: words.sublist(i, j).join(' '), style: style);
+      probe.layout();
+      final w = probe.width + 2;
+      // 줄 수 제한이 없는 제목(상세)은 너무 좁은 폭을 고르면 줄이 늘어 오히려 나빠진다 → minFraction 이상만.
+      if (w < maxWidth && w >= maxWidth * minFraction) candidates.add(w);
+    }
   }
   probe.dispose();
   final seen = <double>{};
@@ -140,8 +144,9 @@ class BalancedHeading extends StatelessWidget {
           startWidth: width,
           // 줄 수 제한이 없는 제목(상세)만: 줄 수를 늘리지 않는 폭 안에서 어절 경계를 찾는다.
           // (12/14 실측: 줄 수를 늘리는 좁은 폭은 쓰지 않고, 같은 줄 수 안에서는 좁혀도 된다 → '코인노래 / 방' 방지)
-          allowedLines: maxLines == null ? lines : null);
-      if (safe != null) width = safe;
+          allowedLines: maxLines == null ? lines + 1 : null);
+      // 맞는 폭이 없으면, 균형용으로 좁힌 폭(어절을 깨는 폭일 수 있다)을 버리고 가용 폭을 쓴다.
+      width = safe ?? bounds.maxWidth;
     }
     painter.dispose();
     return Align(alignment: AlignmentDirectional.centerStart,
