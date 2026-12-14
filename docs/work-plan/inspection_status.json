@@ -1,0 +1,605 @@
+{
+ "asof": "2026-12-15T00:30+09:00",
+ "metric": "판정 대상 행 중, 12/14 이후 최신 앱에서 PASS/FAIL 이 확정된 행의 비율. 검수표 본문의 12/09 증거(SHA 1899315)는 옛것이라 세지 않는다. UNVERIFIED·미검수는 미포함.",
+ "rows": [
+  {
+   "id": "H1",
+   "tab": "동네모임(홈)",
+   "title": "로그인 후 지역별 모임이 뜨는지",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H2",
+   "tab": "동네모임(홈)",
+   "title": "참여인원이 맞는지",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H3",
+   "tab": "동네모임(홈)",
+   "title": "지도와 남은 거리가 뜨는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "홈·상세 거리 357m 일치"
+  },
+  {
+   "id": "H4",
+   "tab": "동네모임(홈)",
+   "title": "현재위치 반영 소요시간, 느리면 개선 안내",
+   "kind": "검수+개선안",
+   "target": true
+  },
+  {
+   "id": "H5",
+   "tab": "동네모임(홈)",
+   "title": "개선하면 좋을 디자인 수정 위치",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "H6",
+   "tab": "동네모임(홈)",
+   "title": "호스트 프로필(사진·취미·소개)",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H7",
+   "tab": "동네모임(홈)",
+   "title": "거리 정보가 있는지 없는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "거리 표시 일치"
+  },
+  {
+   "id": "H8",
+   "tab": "동네모임(홈)",
+   "title": "참여 멤버 나이·직업·지역",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H9",
+   "tab": "동네모임(홈)",
+   "title": "신고·차단 위치",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "차단 항목 추가됨(실제 제출은 UNVERIFIED)"
+  },
+  {
+   "id": "H10",
+   "tab": "동네모임(홈)",
+   "title": "좋아요(찜) 반영",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H11",
+   "tab": "동네모임(홈)",
+   "title": "참여 신청 시 실제 참여되는지",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H12",
+   "tab": "동네모임(홈)",
+   "title": "모임장이 신청 알림을 받는지",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H13",
+   "tab": "동네모임(홈)",
+   "title": "좋아요한 모임이 MY 에 뜨는지",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H14",
+   "tab": "동네모임(홈)",
+   "title": "상세에 더 있으면 좋을 기능",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "H15",
+   "tab": "동네모임(홈)",
+   "title": "하단: 대표모임 1개·목록·공연전시·동네 발견이 여기 맞나",
+   "kind": "검수+판단",
+   "target": true
+  },
+  {
+   "id": "H16",
+   "tab": "동네모임(홈)",
+   "title": "동네 발견 칩(전체·우리동네·콘서트…)",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "H17",
+   "tab": "동네모임(홈)",
+   "title": "우리동네 인기트렌드 전체보기 UI 개선·문제점",
+   "kind": "추천+to-do",
+   "target": false
+  },
+  {
+   "id": "H18",
+   "tab": "동네모임(홈)",
+   "title": "동네모임 검색",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "H19",
+   "tab": "동네모임(홈)",
+   "title": "(신규·대표님 스크린샷) 홈 \"오늘 번개\" 캐러셀",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "오늘 번개 필터 정상"
+  },
+  {
+   "id": "HA1",
+   "tab": "동네모임(홈)",
+   "title": "홈 카드 하트가 상세 찜과 미동기화 + 클릭 불가",
+   "kind": "코드+화면 확정",
+   "target": true
+  },
+  {
+   "id": "HA2",
+   "tab": "동네모임(홈)",
+   "title": "홈 앱바 알림 벨에 미읽음 배지 없음",
+   "kind": "코드+화면 확정",
+   "target": true
+  },
+  {
+   "id": "HA3",
+   "tab": "동네모임(홈)",
+   "title": "비로그인(게스트) 참여 신청 시 로그인 유도 누락",
+   "kind": "코드 확정",
+   "target": true
+  },
+  {
+   "id": "HA4",
+   "tab": "동네모임(홈)",
+   "title": "상세 네이버 지도(iframe)가 마우스 휠 스크롤을 가로채는 \"스크롤 트랩\"",
+   "kind": "화면 단독(웹)",
+   "target": true
+  },
+  {
+   "id": "HA5",
+   "tab": "동네모임(홈)",
+   "title": "하단 탭바·FAB이 `공연·전시와 동네 발견` 헤더·`전체보기 >` 가림",
+   "kind": "화면 단독",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "플로팅 바가 하트·인원 가림(#53)"
+  },
+  {
+   "id": "HA6",
+   "tab": "동네모임(홈)",
+   "title": "상세 호스트 카드에 취미·소개 미표시",
+   "kind": "3자 일치",
+   "target": true
+  },
+  {
+   "id": "HA7",
+   "tab": "동네모임(홈)",
+   "title": "`#16` 참여 멤버 아바타 중복을 여수 모임에서 재현",
+   "kind": "화면 재현+코드 원인",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "멤버 3명 서로 다른 사진(#16)"
+  },
+  {
+   "id": "HA8",
+   "tab": "동네모임(홈)",
+   "title": "로그인 후 홈 로딩 5.91초",
+   "kind": "참고치",
+   "target": false
+  },
+  {
+   "id": "HA9",
+   "tab": "동네모임(홈)",
+   "title": "발견 전체 카드 `36.5°C` 오표기 + 공연장명 최대 4중 중복",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "36.5°C 고정(#40)"
+  },
+  {
+   "id": "O1",
+   "tab": "모임 열기",
+   "title": "\"카테고리·중분류 세부 선택\" 문구, 안 괜찮으면 10개",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O2",
+   "tab": "모임 열기",
+   "title": "추천 태그: 뺄지·넣을지·개선",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O3",
+   "tab": "모임 열기",
+   "title": "모임 분위기 (동일)",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O4",
+   "tab": "모임 열기",
+   "title": "일시(날짜·시간 선택) UI 개선",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "O5",
+   "tab": "모임 열기",
+   "title": "모임 장소 선택",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "O6",
+   "tab": "모임 열기",
+   "title": "참여조건에 더 넣을 것",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "O7",
+   "tab": "모임 열기",
+   "title": "디자인 개선, 새 모임 열기 시안",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "O8",
+   "tab": "모임 열기",
+   "title": "12/08 폰 정상 8건(개설→채팅방, 채팅 이모지·움짤·사진, 신청→알림, 멤버 DB, ",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "O9",
+   "tab": "모임 열기",
+   "title": "`#15` 신청 관리 UI · `#16` 멤버 사진 중복 · `#17` 장소 미반영",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "OA1",
+   "tab": "모임 열기",
+   "title": "`액티비티 & 스포츠`가 `스포\\n츠`로 외톨이 줄바꿈, `여행 & 나들이` 우측 잘림·`",
+   "kind": "화면 단독",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "\"스포\\n츠\" 줄바꿈"
+  },
+  {
+   "id": "OA2",
+   "tab": "모임 열기",
+   "title": "날짜·시간 선택창이 기본 머티리얼(`showDatePicker`/`showTimePicke",
+   "kind": "3자 일치",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "영어 달력·지난 시각 선택 가능"
+  },
+  {
+   "id": "C1",
+   "tab": "커뮤니티",
+   "title": "카테고리(전체·일상수다·공연핫플…) 넣는 게 맞나, 개선",
+   "kind": "문구+추천",
+   "target": false
+  },
+  {
+   "id": "C2",
+   "tab": "커뮤니티",
+   "title": "디자인",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "C3",
+   "tab": "커뮤니티",
+   "title": "추가·빼면 좋을 것",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "C4",
+   "tab": "커뮤니티",
+   "title": "그 외 UI 수준",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "C5",
+   "tab": "커뮤니티",
+   "title": "댓글 움짤 + 추천 기능",
+   "kind": "검수+추천",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "움짤 1·3위 wsrv.nl 404, 오타"
+  },
+  {
+   "id": "C6",
+   "tab": "커뮤니티",
+   "title": "좋아요·대댓글 반영",
+   "kind": "관리자 실측",
+   "target": true
+  },
+  {
+   "id": "CA1",
+   "tab": "커뮤니티",
+   "title": "커뮤니티 탭 검색 바 없음",
+   "kind": "3자 일치",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "커뮤니티 검색바 없음"
+  },
+  {
+   "id": "CA2",
+   "tab": "커뮤니티",
+   "title": "게시글 상세 내 글 `⋮` 메뉴에 `수정하기` 누락",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "수정하기 메뉴 없음(#41)"
+  },
+  {
+   "id": "D1",
+   "tab": "발견",
+   "title": "날씨·온도 표시",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "날씨 429 일 때 0.0°C 표시"
+  },
+  {
+   "id": "D2",
+   "tab": "발견",
+   "title": "날씨에 맞는 맛집 추천",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "신길동 실제 장소로 표시"
+  },
+  {
+   "id": "D3",
+   "tab": "발견",
+   "title": "실시간 인기검색어, API 많이 들면 뺄지",
+   "kind": "판단",
+   "target": false
+  },
+  {
+   "id": "D4",
+   "tab": "발견",
+   "title": "전체추천·날씨맛집·할인이벤트·청년지원금이 2040 에게 의미 있나",
+   "kind": "판단",
+   "target": false
+  },
+  {
+   "id": "D5",
+   "tab": "발견",
+   "title": "디자인",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "D6",
+   "tab": "발견",
+   "title": "맛집 사진 = 임의 이미지 → 크롤링·R2 업로드 미수정",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "D7",
+   "tab": "발견",
+   "title": "클릭하면 기본 소개만 뜸",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "D8",
+   "tab": "발견",
+   "title": "날씨맛집을 앱에 어떻게 녹일지, 모임 열 때 추천으로 띄울지",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "D9",
+   "tab": "발견",
+   "title": "요즘트렌드 칩(콘서트·패션·다이어트)이 맞게 들어가나, 카테고리별 추천",
+   "kind": "검수+추천",
+   "target": true
+  },
+  {
+   "id": "D10",
+   "tab": "발견",
+   "title": "놀거리·운세",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "운세 96점 고정·타로 빈칸"
+  },
+  {
+   "id": "D11",
+   "tab": "발견",
+   "title": "미니게임 10개(발견·채팅)",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "D12",
+   "tab": "발견",
+   "title": "동네혜택",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "DA1",
+   "tab": "발견",
+   "title": "크롤러 워크플로 `weekly_naver_places_crawler.yml` `reques",
+   "kind": "코드 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "07cb82b",
+   "source": "Claude(GitHub Actions 실행 기록)",
+   "note": "run 49239003284 success. requests 설치 누락 해소. 5개 지역 중 3개 빈 결과는 별개(DA1 범위 밖)"
+  },
+  {
+   "id": "T1",
+   "tab": "채팅",
+   "title": "이모지·움짤·사진·텍스트, 시간 표기",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "T2",
+   "tab": "채팅",
+   "title": "채팅 미니게임",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "M1",
+   "tab": "MY",
+   "title": "매너온도 시안",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "M2",
+   "tab": "MY",
+   "title": "참여한 모임",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "M3",
+   "tab": "MY",
+   "title": "찜한 모임",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "M4",
+   "tab": "MY",
+   "title": "내가 쓴 글",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "M5",
+   "tab": "MY",
+   "title": "받은 후기 (테스트로 넣고 봐야 함)",
+   "kind": "검수+테스트 안내",
+   "target": true
+  },
+  {
+   "id": "M6",
+   "tab": "MY",
+   "title": "아는 사람 만나지 않기 작동 여부·개선",
+   "kind": "검수+to-do",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "화면상 가짜 차단 0명이나 실제 차단 적용은 #28 열림"
+  },
+  {
+   "id": "M7",
+   "tab": "MY",
+   "title": "안전센터",
+   "kind": "검수",
+   "target": true
+  },
+  {
+   "id": "M8",
+   "tab": "MY",
+   "title": "알림설정 UI 개선(MY ≠ 설정 안)",
+   "kind": "개선",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "MY 알림 5개≠설정 3개, 저장 안 됨"
+  },
+  {
+   "id": "M9",
+   "tab": "MY",
+   "title": "설정·알림설정 추가할 것·추천·디자인",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "MA1",
+   "tab": "MY",
+   "title": "`내 모임` 화면에 뒤로가기 버튼이 없고 하단 탭이 `동네모임`으로 튐",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "뒤로가기·코랄 밑줄 적용(구형 하단 바는 #54 로 남음)"
+  }
+ ]
+}
