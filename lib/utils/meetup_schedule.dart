@@ -32,6 +32,21 @@ class MeetupSchedule {
     return dayBefore.isAfter(base) ? dayBefore : start;
   }
 
+  /// 화면에 보일 분류 이름. 대분류 '오늘 번개'를 오늘이 아닌 모임에 그대로 쓰면
+  /// 일정과 어긋나므로(지적 5번) 시작 시각이 오늘이 아니면 '번개'로 보여 준다.
+  /// 저장된 분류 값은 바꾸지 않는다. 시작 시각을 모르면 원래 이름 그대로.
+  static String displayCategory(String category,
+      {DateTime? startsAt, DateTime? now}) {
+    final c = category.trim();
+    if (!c.contains('오늘') || !c.contains('번개')) return c;
+    if (startsAt == null) return c;
+    final base = now ?? DateTime.now();
+    final isToday = startsAt.year == base.year &&
+        startsAt.month == base.month &&
+        startsAt.day == base.day;
+    return isToday ? c : '번개';
+  }
+
   /// 홈 '오늘 번개'에 넣을 모임인가 (이슈 #27).
   /// - 시작 시각을 알면(scheduledAt 또는 날짜 글자) **오늘 시작하는 모임만** true.
   ///   (대분류가 '오늘 번개'라 태그에 '번개'가 있어도 내일 모임은 제외)

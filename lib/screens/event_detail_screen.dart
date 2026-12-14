@@ -7,6 +7,7 @@ import '../services/naver_map_service.dart';
 import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
+import '../utils/korean_text.dart';
 import 'oomu_host_screen.dart';
 import '../utils/oomu_nav.dart';
 
@@ -32,7 +33,8 @@ class EventDetailScreen extends StatelessWidget {
     final period =
         rawPeriod == null || rawPeriod.isEmpty || rawPeriod == '상시 운영'
             ? '운영 일정 확인 필요'
-            : rawPeriod;
+            // 하루짜리 행사의 'A~A' 표기를 'A'로 줄인다(지적 9번).
+            : KoreanText.compactPeriod(rawPeriod);
     final vibe = event['vibe']?.toString().trim() ?? '';
 
     return Scaffold(

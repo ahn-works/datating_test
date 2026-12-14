@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/app_image.dart';
+import '../utils/meetup_schedule.dart';
 import 'oomu_avatar.dart';
 import '../widgets/balanced_heading.dart';
 import 'oomu_tokens.dart';
@@ -335,7 +336,9 @@ class OomuMeetupCard extends StatelessWidget {
     if (RegExp(r'술|와인|맥주|바').hasMatch(c)) icon = Icons.wine_bar_outlined;
     if (RegExp(r'맛집|음식|식사|푸드|다이닝').hasMatch(c)) icon = Icons.restaurant_outlined;
     if (RegExp(r'음악|노래|공연|전시|문화').hasMatch(c)) icon = Icons.music_note_outlined;
-    final label = c.split(RegExp(r'\s*[&·]\s*')).first;
+    final label = MeetupSchedule.displayCategory(
+        c.split(RegExp(r'\s*[&·]\s*')).first,
+        startsAt: startsAt);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Row(
@@ -494,7 +497,8 @@ class OomuMeetupCard extends StatelessWidget {
     final parsed = _dateParts();
     final place = shortPlace(location);
     final whenShort = parsed != null
-        ? '${parsed.weekday} ${parsed.day}일${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'
+        // '일 13일'처럼 요일과 날짜가 붙어 읽히지 않게 '13일(일)' 순서로 쓴다(지적 4번).
+        ? '${parsed.day}일(${parsed.weekday})${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'
         : (date ?? '').trim();
     final metaList = [whenShort, (infoBadge ?? '').trim(), place]
         .where((e) => e.isNotEmpty)

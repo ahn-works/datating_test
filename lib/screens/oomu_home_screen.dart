@@ -32,6 +32,7 @@ import 'home/home_discovery_section.dart';
 import 'home/home_header.dart';
 import 'home/home_lightning_section.dart';
 import 'home/home_meetup_section.dart';
+import '../utils/korean_text.dart';
 
 class OOMUHomeScreen extends StatefulWidget {
   final int initialTab;
@@ -438,6 +439,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 });
                                 globalData.updateLocation(detected);
                                 _loadDevicePosition();
+                                // 게스트는 users/guest 문서에 쓰지 않는다(지적 1번).
+                                if (!globalData.isGuest) {
                                 try {
                                   FirebaseFirestore.instance
                                       .collection('users')
@@ -447,6 +450,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     'updatedAt': FieldValue.serverTimestamp(),
                                   }, SetOptions(merge: true));
                                 } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
+                                }
                                 if (!mounted) return;
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -543,15 +547,17 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                     // 3. 지역 탭 (검색 중이 아닐 때)
                     if (searchQuery.trim().isEmpty)
                       SizedBox(
-                        height: 36,
+                        // 칩 모양은 그대로 두고 누르는 영역만 48 로 키운다(지적 7번).
+                        height: 48,
                         child: ListView(
                           scrollDirection: Axis.horizontal,
                           children: _nationwideRegions.keys.map((reg) {
                             final isSel = selectedRegionTab == reg;
                             return GestureDetector(
+                              behavior: HitTestBehavior.opaque,
                               onTap: () =>
                                   setModalState(() => selectedRegionTab = reg),
-                              child: Container(
+                              child: Center(child: Container(
                                 margin: const EdgeInsets.only(right: 8),
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 14, vertical: 8),
@@ -571,7 +577,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                     fontSize: OomuTokens.fs12,
                                   ),
                                 ),
-                              ),
+                              )),
                             );
                           }).toList(),
                         ),
@@ -601,7 +607,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 final dong = displayedList[idx];
                                 final isSelected = dong == _currentLocation;
                                 return ListTile(
-                                  dense: true,
+                                  // 한 줄 높이를 48 이상으로 둔다(지적 7번).
+                                  dense: false,
+                                  minTileHeight: 48,
                                   contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 2),
                                   leading: Icon(
@@ -630,6 +638,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   onTap: () {
                                     setState(() => _currentLocation = dong);
                                     globalData.updateLocation(dong);
+                                    // 게스트는 users/guest 문서에 쓰지 않는다(지적 1번).
+                                    if (!globalData.isGuest) {
                                     try {
                                       FirebaseFirestore.instance
                                           .collection('users')
@@ -640,11 +650,12 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                             FieldValue.serverTimestamp(),
                                       }, SetOptions(merge: true));
                                     } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
+                                    }
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
                                           content:
-                                              Text('$dong(으)로 동네를 바꿨어요')),
+                                              Text('${KoreanText.withRo(dong)} 동네를 바꿨어요')),
                                     );
                                   },
                                 );
@@ -673,6 +684,19 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     globalData.userLocation.addListener(_onGlobalLocationChanged);
     globalData.currentUserId.addListener(_onActiveUserChanged);
     _subscribeMeetups();
+    _seedGuestLocation();
+  }
+
+  /// 게스트는 동네가 비어 있어 상세·지도에서 거리가 '정보 없음'으로 나온다(지적 1번).
+  /// 헤더에 보이는 동네를 메모리에만 넣는다. 서버에는 쓰지 않고, 로그아웃·계정 전환 때
+  /// resetSession 이 비운다.
+  void _seedGuestLocation() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (globalData.isGuest && globalData.userLocation.value.isEmpty) {
+        globalData.userLocation.value = _currentLocation;
+      }
+    });
   }
 
   @override
@@ -791,6 +815,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
         });
       }
       _loadUserLocation();
+      _seedGuestLocation();
     }
   }
 
@@ -896,7 +921,10 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
             toLng: coords.lng,
             fromDevice: true,
           )
-        : MeetupDistance.fromNeighborhood(coords.lat, coords.lng);
+        : MeetupDistance.fromNeighborhood(coords.lat, coords.lng,
+            // 헤더에 보이는 동네와 같은 기준으로 잰다. 게스트는 저장된 동네가 없어
+            // 거리가 통째로 빠졌다(지적 1번).
+            userLocation: _currentLocation);
     return d?.short;
   }
 
