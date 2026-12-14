@@ -5,6 +5,7 @@ import 'package:oomu_app/ui/oomu_section_header.dart';
 import 'package:oomu_app/utils/korean_text.dart';
 import 'package:oomu_app/utils/meetup_schedule.dart';
 import 'package:oomu_app/widgets/balanced_heading.dart';
+import 'package:oomu_app/widgets/balanced_text.dart';
 
 // 12/11 피클 UI 지적 10건 중 코드로 확인할 수 있는 것들의 회귀 테스트.
 void main() {
@@ -70,27 +71,51 @@ void main() {
     expect(texts.any((s) => s.contains('일 20일')), isFalse);
   });
 
-  testWidgets('지적 3번: 2줄을 넘는 제목은 띄어쓰기에서 첫 줄을 끊는다', (tester) async {
-    const title = '홍대 코인노래방 같이 가실 분 구해요 저녁 먹고 바로 이동';
-    await tester.pumpWidget(const MaterialApp(
-      home: Scaffold(
-        body: Center(
-          child: SizedBox(
-            width: 150,
-            child: BalancedHeading(title,
-                style: TextStyle(fontSize: 16),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis),
+  testWidgets('지적 3번: 2줄을 넘는 제목도 어절 중간에서 끊기지 않는다 (12/14 실측 회귀)', (tester) async {
+    for (final title in [
+      '홍대 코인노래방 같이 가실 분 구해요 저녁 먹고 바로 이동',
+      '퇴근 후 신길동 코인노래방 & 보드게임 스트레스 탈출',
+      '연남동 감성 카페에서 소금빵 & 커피 한 잔 하실 분',
+    ]) {
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 150,
+              child: BalancedHeading(title,
+                  style: const TextStyle(fontSize: 16),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis),
+            ),
           ),
         ),
-      ),
-    ));
-    await tester.pump();
-    final shown = tester.widget<Text>(find.byType(Text)).data!;
-    expect(shown.contains('\n'), isTrue);
-    final firstLine = shown.split('\n').first;
-    // 첫 줄은 원래 제목의 어절 경계에서 끝나야 한다(글자 중간에서 끊기지 않음).
-    expect(title.startsWith('$firstLine '), isTrue, reason: firstLine);
+      ));
+      await tester.pump();
+      final shown = tester.widget<Text>(find.byType(Text)).data!;
+      // 화면에 쓰는 글자는 원래 제목 그대로(제어 문자만 추가)
+      expect(BalancedText.restore(shown).replaceAll(RegExp(r'\s+'), ' '),
+          title.replaceAll(RegExp(r'\s+'), ' '));
+      // 같은 글자·폭으로 줄을 나눠 보면, 둘째 줄 이후는 모두 띄어쓰기 바로 뒤에서 시작한다.
+      final painter = TextPainter(
+        text: TextSpan(text: shown, style: const TextStyle(fontSize: 16)),
+        textDirection: TextDirection.ltr,
+        maxLines: 3,
+      )..layout(maxWidth: 150);
+      var offset = 0;
+      final starts = <int>[];
+      while (offset < shown.length) {
+        final b = painter.getLineBoundary(TextPosition(offset: offset));
+        if (b.end <= offset) break;
+        if (b.end < shown.length) starts.add(b.end);
+        offset = b.end;
+      }
+      expect(starts, isNotEmpty);
+      bool boundary(String c) => c == ' ' || c == '\n' || c == '\u00A0';
+      for (final at in starts.take(1)) {
+        expect(boundary(shown[at]) || boundary(shown[at - 1]), isTrue,
+            reason: '"$title" 가 어절 중간에서 끊김: ...${shown.substring((at - 3).clamp(0, at), at)}|${shown.substring(at, (at + 3).clamp(at, shown.length))}');
+      }
+    }
   });
 
   testWidgets('지적 10번: 짧은 action 옆 섹션 제목이 한 줄로 남는다', (tester) async {
