@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/ui/oomu_meetup_card.dart';
@@ -5,7 +6,6 @@ import 'package:oomu_app/ui/oomu_section_header.dart';
 import 'package:oomu_app/utils/korean_text.dart';
 import 'package:oomu_app/utils/meetup_schedule.dart';
 import 'package:oomu_app/widgets/balanced_heading.dart';
-import 'package:oomu_app/widgets/balanced_text.dart';
 
 // 12/11 피클 UI 지적 10건 중 코드로 확인할 수 있는 것들의 회귀 테스트.
 void main() {
@@ -71,7 +71,7 @@ void main() {
     expect(texts.any((s) => s.contains('일 20일')), isFalse);
   });
 
-  testWidgets('지적 3번: 2줄을 넘는 제목도 어절 중간에서 끊기지 않는다 (12/14 실측 회귀)', (tester) async {
+  testWidgets('지적 3번: 2줄을 넘는 제목도 어절 중간에서 끊기지 않고, 글자는 원문 그대로다 (12/14 실측 회귀)', (tester) async {
     for (final title in [
       '홍대 코인노래방 같이 가실 분 구해요 저녁 먹고 바로 이동',
       '퇴근 후 신길동 코인노래방 & 보드게임 스트레스 탈출',
@@ -91,30 +91,25 @@ void main() {
         ),
       ));
       await tester.pump();
-      final shown = tester.widget<Text>(find.byType(Text)).data!;
-      // 화면에 쓰는 글자는 원래 제목 그대로(제어 문자만 추가)
-      expect(BalancedText.restore(shown).replaceAll(RegExp(r'\s+'), ' '),
-          title.replaceAll(RegExp(r'\s+'), ' '));
-      // 같은 글자·폭으로 줄을 나눠 보면, 둘째 줄 이후는 모두 띄어쓰기 바로 뒤에서 시작한다.
-      final painter = TextPainter(
-        text: TextSpan(text: shown, style: const TextStyle(fontSize: 16)),
-        textDirection: TextDirection.ltr,
-        maxLines: 3,
-      )..layout(maxWidth: 150);
-      var offset = 0;
-      final starts = <int>[];
-      while (offset < shown.length) {
-        final b = painter.getLineBoundary(TextPosition(offset: offset));
-        if (b.end <= offset) break;
-        if (b.end < shown.length) starts.add(b.end);
-        offset = b.end;
+      // 글자는 원문 그대로(줄바꿈·제어 문자를 끼워 넣지 않는다)
+      // (제목의 '&' 앞뒤 공백은 기존 규칙(#82)대로 비분리 공백으로 바뀌므로 그것만 같게 본다)
+      final shown = find.byWidgetPredicate((w) =>
+          w is Text && (w.data ?? '').replaceAll('\u00A0', ' ') == title);
+      expect(shown, findsOneWidget);
+      // 실제 그려진 줄 바꿈: 첫 줄은 어절 경계에서 끝난다.
+      final paragraph = tester.renderObject<RenderParagraph>(shown);
+      double topOf(int i) => paragraph
+          .getBoxesForSelection(TextSelection(baseOffset: i, extentOffset: i + 1))
+          .first
+          .top;
+      var end = 1;
+      while (end < title.length && topOf(end) == topOf(0)) {
+        end++;
       }
-      expect(starts, isNotEmpty);
-      bool boundary(String c) => c == ' ' || c == '\n' || c == '\u00A0';
-      for (final at in starts.take(1)) {
-        expect(boundary(shown[at]) || boundary(shown[at - 1]), isTrue,
-            reason: '"$title" 가 어절 중간에서 끊김: ...${shown.substring((at - 3).clamp(0, at), at)}|${shown.substring(at, (at + 3).clamp(at, shown.length))}');
-      }
+      bool boundary(String c) => c == ' ' || c == '\u00A0';
+      expect(end < title.length, isTrue, reason: '이 폭에서는 두 줄 이상이어야 한다');
+      expect(boundary(title[end]) || boundary(title[end - 1]), isTrue,
+          reason: '"$title" 첫 줄이 어절 중간에서 끊김: ...${title.substring((end - 3).clamp(0, end), end)}|${title.substring(end, (end + 3).clamp(end, title.length))}');
     }
   });
 

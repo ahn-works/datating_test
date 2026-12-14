@@ -1,50 +1,60 @@
 import 'package:flutter/material.dart';
 
-/// 어절 중간 줄바꿈 제거(12/14 실측 회귀: "코인노래 / 방").
-/// 글자 폭을 따로 추정하지 않고, 실제로 그릴 때와 같은 설정(글꼴·크기·언어·글자 크게)과 같은 폭으로
-/// 줄을 나눠 보고, 둘째 줄 이후가 띄어쓰기 바로 뒤가 아닌 곳(=어절 중간)에서 시작하면
-/// 그 어절 앞 띄어쓰기를 줄바꿈으로 바꿔 어절을 통째로 다음 줄로 보낸다. 한 어절이 한 줄보다 길면 그대로 둔다.
-/// 돌려주는 글자는 원문에서 띄어쓰기 하나가 줄바꿈으로 바뀐 것뿐이다.
-({String text, int lines}) wholeWordLines(
-    String text, TextStyle style, TextScaler scaler, Locale? locale,
-    TextDirection dir, double width, int maxLines) {
-  var current = text;
-  late TextPainter painter;
-  int layoutLines() {
-    painter = TextPainter(
-      text: TextSpan(text: current, style: style),
-      textDirection: dir,
-      textScaler: scaler,
-      locale: locale,
-    )..layout(maxWidth: width);
-    return painter.computeLineMetrics().length;
-  }
 
-  var lines = layoutLines();
-  for (var guard = 0; guard < 12; guard++) {
-    var fixed = false;
-    var offset = 0;
-    for (var line = 1; line < maxLines && offset < current.length; line++) {
-      final end = painter.getLineBoundary(TextPosition(offset: offset)).end;
-      if (end <= offset || end >= current.length) break;
-      // 줄 끝 글자 바로 뒤가 띄어쓰기이거나, 앞 글자가 띄어쓰기·줄바꿈이면 어절 경계다.
-      bool boundary(String c) => c == ' ' || c == '\n' || c == '\u00A0';
-      if (!boundary(current[end]) && !boundary(current[end - 1])) {
-        final sp = current.lastIndexOf(' ', end - 1);
-        if (sp > offset) {
-          current = current.replaceRange(sp, sp + 1, '\n');
-          fixed = true;
-          break;
-        }
-      }
-      offset = end;
-    }
-    painter.dispose();
-    lines = layoutLines();
-    if (!fixed) break;
+/// 어절 중간 줄바꿈 방지(12/14 실측 회귀: "코인노래 / 방").
+/// Flutter 는 한글을 글자 사이에서도 줄바꿈하므로, 글자(원문)는 그대로 두고 **글이 놓이는 폭**을 골라서 막는다.
+/// 그릴 때와 같은 설정(글꼴·크기·언어·글자 크게)으로 실제 줄바꿈 결과를 보고,
+/// 처음 [boundaries]개의 줄 끝이 모두 띄어쓰기 경계인 가장 넓은 폭을 돌려준다.
+/// 후보 폭: 최대 폭, 그리고 앞쪽 어절들을 이어 붙인 길이(+2). 맞는 폭이 없으면 null.
+bool _breaksAtWords(TextPainter painter, String text, int boundaries) {
+  var offset = 0;
+  bool boundary(String c) => c == ' ' || c == '\n' || c == '\u00A0';
+  for (var i = 0; i < boundaries && offset < text.length; i++) {
+    final end = painter.getLineBoundary(TextPosition(offset: offset)).end;
+    if (end <= offset || end >= text.length) return true;
+    if (!boundary(text[end]) && !boundary(text[end - 1])) return false;
+    offset = end;
   }
-  painter.dispose();
-  return (text: current, lines: lines);
+  return true;
+}
+
+double? wordSafeWidth(String text, TextStyle style, TextScaler scaler,
+    Locale? locale, TextDirection dir, double maxWidth, int boundaries,
+    {double? startWidth}) {
+  TextPainter make() => TextPainter(
+        text: TextSpan(text: text, style: style),
+        textDirection: dir,
+        textScaler: scaler,
+        locale: locale,
+      );
+  final candidates = <double>[];
+  if (startWidth != null) candidates.add(startWidth);
+  candidates.add(maxWidth);
+  final words = text.split(' ');
+  final probe = make();
+  for (var i = 1; i < words.length; i++) {
+    probe.text = TextSpan(text: words.take(i).join(' '), style: style);
+    probe.layout();
+    final w = probe.width + 2;
+    if (w < maxWidth) candidates.add(w);
+  }
+  probe.dispose();
+  final seen = <double>{};
+  final ordered = candidates.where(seen.add).toList();
+  // 시작 폭이 있으면 그것을 먼저, 나머지는 넓은 순서로 시험한다.
+  final first = startWidth != null ? [startWidth] : <double>[];
+  final rest = ordered.where((w) => w != startWidth).toList()
+    ..sort((a, b) => b.compareTo(a));
+  final painter = make();
+  try {
+    for (final w in [...first, ...rest]) {
+      painter.layout(maxWidth: w);
+      if (_breaksAtWords(painter, text, boundaries)) return w;
+    }
+  } finally {
+    painter.dispose();
+  }
+  return null;
 }
 
 /// Balances a short heading by measuring its display width. The actual Text
@@ -79,19 +89,21 @@ class BalancedHeading extends StatelessWidget {
     var width = bounds.maxWidth;
     // 줄 수 제한(예: 카드 제목 2줄)을 넘는 긴 제목은 아래 균형 맞추기를 건너뛰므로
     // Flutter 기본 줄바꿈이 한글을 글자 단위로 끊는다("코인노래 / 방").
-    // 어절 중간에서 시작하는 줄이 없도록 실제 줄바꿈 결과를 보고 어절째 넘긴다(wholeWordLines).
+    // 글자는 그대로 두고, 어절 경계에서 줄이 바뀌는 폭을 골라 그 폭에 놓는다(wordSafeWidth).
     final limit = maxLines;
     if (limit != null && limit >= 2 && lines > limit) {
       final merged = DefaultTextStyle.of(context).style.merge(style);
-      final fixed = wholeWordLines(text, merged, MediaQuery.textScalerOf(context),
-          Localizations.maybeLocaleOf(context), Directionality.of(context),
-          bounds.maxWidth, limit);
+      final safe = wordSafeWidth(text, merged, MediaQuery.textScalerOf(context),
+              Localizations.maybeLocaleOf(context), Directionality.of(context),
+              bounds.maxWidth, limit - 1) ??
+          bounds.maxWidth;
       painter.dispose();
-      return Text(fixed.text,
-          style: style,
-          maxLines: limit,
-          overflow: overflow,
-          semanticsLabel: text);
+      return Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: SizedBox(
+              width: safe,
+              child: Text(text,
+                  style: style, maxLines: limit, overflow: overflow)));
     }
     if (lines == 2) {
       double measure(String value) {
@@ -112,29 +124,21 @@ class BalancedHeading extends StatelessWidget {
       }
       if (preferred != null) width = preferred + 2;
     }
-    painter.dispose();
-    final merged = DefaultTextStyle.of(context).style.merge(style);
-    final scaler = MediaQuery.textScalerOf(context);
-    final locale = Localizations.maybeLocaleOf(context);
-    final dir = Directionality.of(context);
-    final limitLines = maxLines ?? 2;
-    var shown = text;
     if (lines >= 2) {
-      var fixed = wholeWordLines(text, merged, scaler, locale, dir, width, limitLines);
-      // 균형 맞추려고 좁힌 폭에서 어절을 지키다 줄 수가 넘치면 전체 폭으로 다시 맞춘다.
-      if (width < bounds.maxWidth && fixed.lines > limitLines) {
-        width = bounds.maxWidth;
-        fixed = wholeWordLines(text, merged, scaler, locale, dir, width, limitLines);
-      }
-      shown = fixed.text;
+      // 균형 맞추려고 고른 폭에서도 어절 중간에서 줄이 바뀌면, 어절 경계에서 바뀌는 폭으로 바꾼다.
+      final merged = DefaultTextStyle.of(context).style.merge(style);
+      final boundariesToCheck = (maxLines ?? 3) - 1;
+      final safe = wordSafeWidth(text, merged, MediaQuery.textScalerOf(context),
+          Localizations.maybeLocaleOf(context), Directionality.of(context),
+          bounds.maxWidth, boundariesToCheck < 1 ? 1 : boundariesToCheck,
+          startWidth: width);
+      if (safe != null) width = safe;
     }
+    painter.dispose();
     return Align(alignment: AlignmentDirectional.centerStart,
       child: SizedBox(
           width: width,
-          child: Text(shown,
-              style: style,
-              maxLines: maxLines,
-              overflow: overflow,
-              semanticsLabel: text)));
+          child: Text(text,
+              style: style, maxLines: maxLines, overflow: overflow)));
   }));
 }
