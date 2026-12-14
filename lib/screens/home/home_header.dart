@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../ui/oomu_tokens.dart';
 import '../../widgets/bouncy_tap.dart';
+import '../../widgets/notification_bell_badge.dart';
 import '../explore_map_screen.dart';
 import '../notification_screen.dart';
 
@@ -135,10 +136,12 @@ class HomeHeaderAppBar extends StatelessWidget implements PreferredSizeWidget {
                   minHeight: OomuTokens.touchTargetMin,
                 ),
                 child: const Center(
-                  child: Icon(
-                    Icons.notifications_none_rounded,
-                    color: OomuTokens.textPrimary,
-                    size: 24,
+                  child: NotificationBellBadge(
+                    child: Icon(
+                      Icons.notifications_none_rounded,
+                      color: OomuTokens.textPrimary,
+                      size: 24,
+                    ),
                   ),
                 ),
               ),
