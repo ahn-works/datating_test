@@ -75,9 +75,11 @@
    "kind": "build",
    "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "총괄·CI 실패 원인 확인 준비",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-0",
+   "understood": "yes"
   },
   {
    "date": "2026-12-14",
@@ -90,9 +92,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "시작: 이해 확인 후 바로 검수",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-1",
+   "understood": "asked"
   },
   {
    "date": "2026-12-14",
@@ -105,9 +109,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "시작: 이해 확인 후 바로 검수",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-2",
+   "understood": "asked"
   },
   {
    "date": "2026-12-14",
@@ -118,9 +124,11 @@
    "kind": "inspect",
    "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "시작: 이해 확인 후 바로 검수",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-3",
+   "understood": "asked"
   },
   {
    "date": "2026-12-14",
@@ -133,9 +141,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "시작: 이해 확인 후 바로 검수",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-4",
+   "understood": "asked"
   },
   {
    "date": "2026-12-14",
