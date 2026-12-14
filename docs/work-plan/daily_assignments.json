@@ -92,11 +92,14 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "시작: 이해 확인 후 바로 검수",
-   "updated": "2026-12-14T05:43Z",
+   "status": "done",
+   "note": "H9: 실패경로 PASS, 저장·차단은 로그인 필요라 UNVERIFIED. 증거 docs/evidence/2026-12-14-claude-sub-1",
+   "updated": "2026-12-14T05:48Z",
    "session": "C1214-1",
-   "understood": "asked"
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "4",
+   "gap": "json 'items' 필드 설명 없음, done 의 댓글·라벨 지시가 모호"
   },
   {
    "date": "2026-12-14",
@@ -141,11 +144,14 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "시작: 이해 확인 후 바로 검수",
-   "updated": "2026-12-14T05:43Z",
+   "status": "done",
+   "note": "D1 FAIL: 좌표 없는 동네에 서울 날씨를 동네 이름으로 표시(#29). 증거 docs/evidence/2026-12-14-claude-sub-4",
+   "updated": "2026-12-14T05:48Z",
    "session": "C1214-4",
-   "understood": "asked"
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "3",
+   "gap": "외부 서버 접속 불가 때 판정 기준 없음"
   },
   {
    "date": "2026-12-14",
