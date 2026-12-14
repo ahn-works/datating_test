@@ -56,6 +56,7 @@ def build_snapshot():
     snap["issues"] = [
         {"number": i["number"], "title": i.get("title", ""), "body": (i.get("body") or "")[:600],
          "state": i.get("state"), "updated_at": i.get("updated_at"), "closed_at": i.get("closed_at"),
+         "labels": [l.get("name") for l in (i.get("labels") or []) if l.get("name")],
          **({"pull_request": {}} if i.get("pull_request") else {})}
         for i in issues
     ]
@@ -70,6 +71,16 @@ def build_snapshot():
          "sha": (r.get("head_sha") or "")[:7], "createdAt": r.get("created_at"), "url": r.get("html_url")}
         for r in runs
     ]
+    # 완료 검수 보고(이미지 포함): docs/evidence/index.json. 이미지는 공개 저장소의 raw 주소로 건넨다.
+    try:
+        ev = gh(f"repos/{REPO}/contents/docs/evidence/index.json?ref=main")
+        items = json.loads(base64.b64decode(ev["content"]).decode("utf-8")).get("items", [])
+        raw = f"https://raw.githubusercontent.com/{REPO}/main/"
+        for it in items:
+            it["images"] = [{"url": raw + quote(im["path"]), "caption": im.get("caption", "")} for im in it.get("images", []) if im.get("path")]
+        snap["evidence"] = items
+    except RuntimeError:
+        pass  # 아직 보고가 없으면 건너뛴다
     return snap
 
 
