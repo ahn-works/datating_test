@@ -466,7 +466,13 @@
    "tab": "발견",
    "title": "클릭하면 기본 소개만 뜸",
    "kind": "검수",
-   "target": true
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-1)",
+   "note": "트렌드(공연·영화·패션) 시트는 일반 문구 한 줄뿐이라 표 주장과 일치. 맛집 시트는 거리·영업시간·메뉴가 코드 하드코딩 가짜값(oomu_discovery_lifestyle_hub.dart)",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-1/"
   },
   {
    "id": "D8",
@@ -480,7 +486,13 @@
    "tab": "발견",
    "title": "요즘트렌드 칩(콘서트·패션·다이어트)이 맞게 들어가나, 카테고리별 추천",
    "kind": "검수+추천",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-1)",
+   "note": "표 설명이 옛것: 칩은 발견 탭에 있음, 노출 항목은 공연 외에도 영화·패션 등 있음. 남은 문제: 처음 13개+스크롤 8회는 공연·페스티벌·스포츠뿐이라 부제(영화·패션·다이어트)와 어긋남, 모든 카드 36.5°C. 날씨 서버 막혀 날씨 부분 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-1/"
   },
   {
    "id": "D10",
