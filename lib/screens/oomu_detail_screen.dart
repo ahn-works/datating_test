@@ -1012,7 +1012,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
             child: Container(
               transform: Matrix4.translationValues(0, -24, 0),
               decoration: const BoxDecoration(
-                color: OomuTokens.surface,
+                color: OomuTokens.glassBackdrop,
                 borderRadius:
                     BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
               ),
