@@ -20,7 +20,7 @@ bool _breaksAtWords(TextPainter painter, String text, int boundaries) {
 
 double? wordSafeWidth(String text, TextStyle style, TextScaler scaler,
     Locale? locale, TextDirection dir, double maxWidth, int boundaries,
-    {double? startWidth}) {
+    {double? startWidth, int? allowedLines, double minFraction = 0}) {
   TextPainter make() => TextPainter(
         text: TextSpan(text: text, style: style),
         textDirection: dir,
@@ -36,7 +36,8 @@ double? wordSafeWidth(String text, TextStyle style, TextScaler scaler,
     probe.text = TextSpan(text: words.take(i).join(' '), style: style);
     probe.layout();
     final w = probe.width + 2;
-    if (w < maxWidth) candidates.add(w);
+    // 줄 수 제한이 없는 제목(상세)은 너무 좁은 폭을 고르면 줄이 늘어 오히려 나빠진다(12/14 상세 360px 회귀) → minFraction 이상만.
+    if (w < maxWidth && w >= maxWidth * minFraction) candidates.add(w);
   }
   probe.dispose();
   final seen = <double>{};
@@ -49,6 +50,11 @@ double? wordSafeWidth(String text, TextStyle style, TextScaler scaler,
   try {
     for (final w in [...first, ...rest]) {
       painter.layout(maxWidth: w);
+      // 줄 수가 허용보다 늘어나는 폭은 쓰지 않는다.
+      if (allowedLines != null &&
+          painter.computeLineMetrics().length > allowedLines) {
+        continue;
+      }
       if (_breaksAtWords(painter, text, boundaries)) return w;
     }
   } finally {
@@ -131,7 +137,10 @@ class BalancedHeading extends StatelessWidget {
       final safe = wordSafeWidth(text, merged, MediaQuery.textScalerOf(context),
           Localizations.maybeLocaleOf(context), Directionality.of(context),
           bounds.maxWidth, boundariesToCheck < 1 ? 1 : boundariesToCheck,
-          startWidth: width);
+          startWidth: width,
+          // 줄 수 제한이 없는 제목(상세)만: 줄 수를 늘리지 않고, 최대 폭의 80% 아래로는 좁히지 않는다.
+          allowedLines: maxLines == null ? lines : null,
+          minFraction: maxLines == null ? 0.8 : 0);
       if (safe != null) width = safe;
     }
     painter.dispose();

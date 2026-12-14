@@ -113,6 +113,53 @@ void main() {
     }
   });
 
+  testWidgets('지적 3번 회귀: 줄 수 제한이 없는 제목은 어절 보호 때문에 줄 수가 늘지 않는다 (12/14 상세 360px)', (tester) async {
+    const titles = [
+      '퇴근 후 신길동 코인노래방 & 보드게임 스트레스 탈출 팟',
+      '신길역 퇴근 후 로컬 숙성고기 & 시원한 하이볼 번개',
+      '신길동 로스터리 카페에서 퇴근 후 커피 & 디저트 토크',
+    ];
+    int linesOf(WidgetTester t, Finder f) =>
+        t.renderObject<RenderParagraph>(f).getBoxesForSelection(
+                TextSelection(baseOffset: 0, extentOffset: t.widget<Text>(f).data!.length))
+            .map((b) => b.top.round())
+            .toSet()
+            .length;
+    for (final title in titles) {
+      for (var width = 120.0; width <= 320.0; width += 20) {
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: BalancedHeading(title, style: const TextStyle(fontSize: 16)),
+              ),
+            ),
+          ),
+        ));
+        await tester.pump();
+        final shown = find.byWidgetPredicate(
+            (w) => w is Text && (w.data ?? '').replaceAll('\u00A0', ' ') == title);
+        final balanced = linesOf(tester, shown);
+        await tester.pumpWidget(MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: width,
+                child: Text(title, style: const TextStyle(fontSize: 16)),
+              ),
+            ),
+          ),
+        ));
+        final plainLines = linesOf(tester, find.text(title));
+        expect(balanced, lessThanOrEqualTo(plainLines + 1),
+            reason: '"$title" 폭 $width: BalancedHeading $balanced줄 > 기본 $plainLines줄+1');
+      }
+    }
+  });
+
   testWidgets('지적 10번: 짧은 action 옆 섹션 제목이 한 줄로 남는다', (tester) async {
     await tester.pumpWidget(const MaterialApp(
       home: Scaffold(
