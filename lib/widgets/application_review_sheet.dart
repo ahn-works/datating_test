@@ -349,27 +349,24 @@ class _ApplicationReviewBodyState extends State<ApplicationReviewBody> {
               _meetupCard(docs.length),
               const SizedBox(height: OomuTokens.s24),
               _applicant(current.id, current.data()),
-              if (docs.length > 1) ...[
-                const SizedBox(height: OomuTokens.s8),
-                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  TextButton(
-                      onPressed: index > 0
-                          ? () => setState(() => _index = index - 1)
-                          : null,
-                      child: const Text('이전')),
-                  Text('${index + 1} / ${docs.length}',
-                      style: const TextStyle(
-                          fontSize: OomuTokens.fs12,
-                          color: OomuTokens.textMuted)),
-                  TextButton(
-                      onPressed: index < docs.length - 1
-                          ? () => setState(() => _index = index + 1)
-                          : null,
-                      child: const Text('다음')),
-                ]),
-              ],
             ]),
       ),
+      if (docs.length > 1)
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          TextButton(
+              onPressed: index > 0
+                  ? () => setState(() => _index = index - 1)
+                  : null,
+              child: const Text('이전')),
+          Text('${index + 1} / ${docs.length}',
+              style: const TextStyle(
+                  fontSize: OomuTokens.fs12, color: OomuTokens.textMuted)),
+          TextButton(
+              onPressed: index < docs.length - 1
+                  ? () => setState(() => _index = index + 1)
+                  : null,
+              child: const Text('다음')),
+        ]),
       Padding(
         padding: const EdgeInsets.fromLTRB(
             OomuTokens.s20, OomuTokens.s8, OomuTokens.s20, OomuTokens.s16),
