@@ -8,6 +8,7 @@ import '../utils/app_image.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/location_helper.dart';
 import '../utils/nearby_place_filter.dart';
+import '../utils/weather_recipe_picker.dart';
 import 'balanced_text.dart';
 import 'bouncy_tap.dart';
 import 'balanced_heading.dart';
@@ -165,6 +166,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   void didUpdateWidget(covariant OomuDiscoveryLifestyleHub oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentLocation != widget.currentLocation) {
+      // 이전 동네의 맛집·날씨가 새 동네 화면에 남지 않게 먼저 비운다(D2: 신림동·서교동에 신길 맛집이 보임).
+      setState(() {
+        _liveLocalFoodSpots = const [];
+        _weatherRecipe = null;
+      });
       _loadWeatherAndRecipes();
       _loadLiveNeighborhoodFoodSpots();
     }
@@ -208,12 +214,15 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
 
   Future<void> _loadLiveNeighborhoodFoodSpots() async {
     final dong = _dongLabel;
+    final asked = widget.currentLocation;
     try {
+      // 매일 도는 크롤러가 모은 내 동네의 실제 가게를 먼저 불러온다.
+      await NaverMapService.loadRegionPlaces(asked);
       final places = await NaverMapService.searchKeyword(
         '$dong 맛집',
         size: 6,
       );
-      if (!mounted || places.isEmpty) return;
+      if (!mounted || places.isEmpty || asked != widget.currentLocation) return;
       final images = [
         'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800&q=80',
         'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&q=80',
@@ -270,8 +279,10 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   }
 
   Future<void> _loadWeatherAndRecipes() async {
-    final res = await _service.fetchWeatherAndRecipes(widget.currentLocation);
-    if (mounted) {
+    final asked = widget.currentLocation;
+    final res = await _service.fetchWeatherAndRecipes(asked);
+    // 늦게 온 이전 동네 응답이 새 동네 화면을 덮어쓰지 않게.
+    if (mounted && asked == widget.currentLocation) {
       setState(() {
         _weatherRecipe = res;
       });
@@ -655,7 +666,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   // =========================================================================
   Widget _buildWeatherFoodHeroBanner() {
     final data = _weatherRecipe;
-    final recipes = data?.recommendedRecipes ?? const <RecipeItem>[];
+    final recipes = recipesForWeather(
+        data?.recommendedRecipes ?? const <RecipeItem>[],
+        hasWeather: data?.hasWeather ?? false,
+        condition: data?.weatherCondition ?? '',
+        tempC: data?.tempC ?? 0);
     final localFoods = _getLocalFoodSpots();
 
     return Padding(
@@ -1065,7 +1080,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     final foods = _getLocalFoodSpots();
     final deals = _getLocalDiscountEvents();
     final subsidies = _getYouthSubsidies();
-    final recipes = _weatherRecipe?.recommendedRecipes ?? const <RecipeItem>[];
+    final recipes = recipesForWeather(
+        _weatherRecipe?.recommendedRecipes ?? const <RecipeItem>[],
+        hasWeather: _weatherRecipe?.hasWeather ?? false,
+        condition: _weatherRecipe?.weatherCondition ?? '',
+        tempC: _weatherRecipe?.tempC ?? 0);
 
     final List<Map<String, dynamic>> recipeCards = recipes
         .map((r) => {
