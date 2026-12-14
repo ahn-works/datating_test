@@ -226,9 +226,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "H19 재검수 시작",
+   "updated": "2026-12-14T06:56Z",
+   "session": "C1215-claude-sub-1",
+   "understood": "yes"
   },
   {
    "date": "2026-12-15",
@@ -241,9 +243,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "HA3 재검수 시작",
+   "updated": "2026-12-14T06:56Z",
+   "session": "C1215-claude-sub-2",
+   "understood": "yes"
   },
   {
    "date": "2026-12-15",
@@ -254,9 +258,11 @@
    "kind": "decide",
    "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "C5 결정자료 작성 시작",
+   "updated": "2026-12-14T06:56Z",
+   "session": "C1215-claude-sub-3",
+   "understood": "yes"
   },
   {
    "date": "2026-12-15",
@@ -269,9 +275,11 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "todo",
-   "note": "",
-   "updated": ""
+   "status": "doing",
+   "note": "D2 재검수 시작",
+   "updated": "2026-12-14T06:56Z",
+   "session": "C1215-claude-sub-4",
+   "understood": "yes"
   },
   {
    "date": "2026-12-15",
