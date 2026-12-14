@@ -2,7 +2,7 @@
 """AI 오피스(https://ai-office-9quw.onrender.com)에 지금 작업 상태와 OOMU 현황을 올린다.
 
 사용:
-  scripts/ai_office_sync.py status working|idle [문구]   # 클로드 팀장 상태 (슬랙에는 올리지 않는다)
+  scripts/ai_office_sync.py status working|idle [문구]   # 클로드 팀장 상태 (OOMU_AGENT_ID=claude-sub-1 처럼 앞에 붙이면 그 직원, 슬랙에는 올리지 않는다)
   scripts/ai_office_sync.py snapshot                      # 검수표·이슈·커밋·빌드 원자료를 GitHub 에서 읽어 올린다
   scripts/ai_office_sync.py snapshot --dry-run            # 올리지 않고 크기만 본다
 
@@ -20,7 +20,7 @@ from urllib.parse import quote
 REPO = os.environ.get("OOMU_REPO", "ahn-works/datating_test")
 URL = os.environ.get("AI_OFFICE_URL", "https://ai-office-9quw.onrender.com").rstrip("/")
 CHECKLIST = "docs/OOMU_탭별_검수표.md"
-AGENT_ID = "claude-lead"
+AGENT_ID = os.environ.get("OOMU_AGENT_ID", "claude-lead")  # 다른 직원 상태를 대신 올릴 때: OOMU_AGENT_ID=claude-sub-1
 
 
 def gh(path):
@@ -81,6 +81,13 @@ def build_snapshot():
         snap["evidence"] = items
     except RuntimeError:
         pass  # 아직 보고가 없으면 건너뛴다
+    # 일일 업무 배정: docs/work-plan/daily_assignments.json (봇별 오늘 업무·상태·결과)
+    try:
+        pl = gh(f"repos/{REPO}/contents/docs/work-plan/daily_assignments.json?ref=main")
+        plan = json.loads(base64.b64decode(pl["content"]).decode("utf-8"))
+        snap["plan"] = {"bots": plan.get("bots", []), "days": plan.get("days", []), "items": plan.get("items", [])}
+    except (RuntimeError, ValueError):
+        pass  # 아직 배정표가 없으면 건너뛴다
     return snap
 
 
