@@ -91,6 +91,7 @@
 - 키 값은 `ahn-works/ai-office` → Settings → Environments → `AI_OFFICE_KEY` 의 시크릿 `X_API_SECRET` 에만 있다. 사람도 에이전트도 값을 읽을 수 없고 Actions 작업만 쓴다.
 - 에이전트는 키를 **묻지 않고, 쓰지 않고, 복사하지 않는다**(채팅·이슈·PR·문서·코드·로그 모두). 저장소가 공개라서다.
 - 상태·활동 올리기: `gh workflow run office-post.yml -R ahn-works/ai-office -f kind=status -f id=<직원ID> -f status=working -f text="한 줄"` (활동은 `kind=activity -f activity_kind=test`). 12/14 `claude-sub-1` 로 시험해 HTTP 200 으로 올라갔다.
+- 12/14 대표님이 환경 `AI_OFFICE_KEY` 의 Deployment branches 를 "Selected branches and tags"(`main`)로 제한하셨다. `office-post` 는 **ai-office 의 `main` 기준**으로만 실행한다(`--ref` 를 주지 않는다). 다른 브랜치에서 돌리면 실패하는 것이 정상이다.
 - Claude 클라우드 세션은 네트워크 시크릿이 자동으로 키를 붙이므로 훅(`ai-office-sync.sh`)이 그대로 쓴다.
 - 안티그래비티·뮤즈 등 다른 에이전트는 키를 받지 못한다. GitHub 쓰기 권한이 있으면 위 `office-post` 를 쓴다.
 
