@@ -12,6 +12,7 @@
 """
 import base64
 import json
+import re
 import os
 import subprocess
 import sys
@@ -85,7 +86,23 @@ def build_snapshot():
     try:
         pl = gh(f"repos/{REPO}/contents/docs/work-plan/daily_assignments.json?ref=main")
         plan = json.loads(base64.b64decode(pl["content"]).decode("utf-8"))
-        snap["plan"] = {"bots": plan.get("bots", []), "days": plan.get("days", []), "items": plan.get("items", [])}
+        items = plan.get("items", [])
+        raw = f"https://raw.githubusercontent.com/{REPO}/main/"
+        cache = {}
+        for it in items:
+            # 업무일지용 증거 이미지: note 에 적힌 docs/evidence/<폴더> 의 png 앞 3장(공개 저장소 raw 주소)
+            m = re.search(r"(docs/evidence/[\w\-./가-힣]+)", it.get("note", ""))
+            if not m:
+                continue
+            folder = m.group(1).rstrip(".")
+            if folder not in cache:
+                try:
+                    ls = gh(f"repos/{REPO}/contents/{quote(folder)}?ref=main")
+                    cache[folder] = sorted(f["path"] for f in ls if f.get("type") == "file" and f["name"].lower().endswith(".png"))[:3]
+                except (RuntimeError, ValueError, TypeError):
+                    cache[folder] = []
+            it["images"] = [{"url": raw + quote(pth), "caption": pth.rsplit("/", 1)[-1]} for pth in cache[folder]]
+        snap["plan"] = {"bots": plan.get("bots", []), "days": plan.get("days", []), "items": items}
     except (RuntimeError, ValueError):
         pass  # 아직 배정표가 없으면 건너뛴다
     return snap
