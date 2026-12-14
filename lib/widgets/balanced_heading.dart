@@ -138,9 +138,9 @@ class BalancedHeading extends StatelessWidget {
           Localizations.maybeLocaleOf(context), Directionality.of(context),
           bounds.maxWidth, boundariesToCheck < 1 ? 1 : boundariesToCheck,
           startWidth: width,
-          // 줄 수 제한이 없는 제목(상세)만: 줄 수를 늘리지 않고, 최대 폭의 80% 아래로는 좁히지 않는다.
-          allowedLines: maxLines == null ? lines : null,
-          minFraction: maxLines == null ? 0.8 : 0);
+          // 줄 수 제한이 없는 제목(상세)만: 줄 수를 늘리지 않는 폭 안에서 어절 경계를 찾는다.
+          // (12/14 실측: 줄 수를 늘리는 좁은 폭은 쓰지 않고, 같은 줄 수 안에서는 좁혀도 된다 → '코인노래 / 방' 방지)
+          allowedLines: maxLines == null ? lines : null);
       if (safe != null) width = safe;
     }
     painter.dispose();
