@@ -3,6 +3,7 @@ import 'dart:io' as io;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../services/r2_storage_service.dart';
+import '../widgets/keep_all_text.dart';
 
 /// 로컬 에셋(assets/...), 로컬 파일 경로(File), 웹 Blob, Cloudflare R2 및 네트워크 URL을 모두 완벽 지원하는 이미지 헬퍼.
 ImageProvider appImg(String? path,
@@ -138,7 +139,8 @@ Widget appNetImage(String? path,
         children: [
           Icon(Icons.photo_outlined, color: Color(0xFFC7C7CC), size: 24),
           SizedBox(height: 4),
-          Text(
+          // 어절 중간 줄바꿈 방지("못했/어요")
+          KeepAllText(
             '이미지를 불러오지 못했어요',
             textAlign: TextAlign.center,
             style: TextStyle(

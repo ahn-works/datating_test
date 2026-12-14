@@ -69,7 +69,8 @@ class BalancedText extends StatelessWidget {
   /// 글자 폭을 [style]·[scaler](글자 크게 포함)로 직접 재서 [maxWidth]를 넘으면 앞 어절에서 줄을 바꿉니다.
   /// U+2060 이 무시되는 짧은 라벨(도구 이름 등)에 씁니다. 한 어절이 [maxWidth]보다 길면 그 어절은 그대로 둡니다.
   static String keepAll(
-      String text, TextStyle style, TextScaler scaler, double maxWidth) {
+      String text, TextStyle style, TextScaler scaler, double maxWidth,
+      {Locale? locale}) {
     final words = text.trim().split(' ').where((w) => w.isNotEmpty).toList();
     if (words.length < 2) return text;
     double widthOf(String s) {
@@ -77,9 +78,12 @@ class BalancedText extends StatelessWidget {
         text: TextSpan(text: s, style: style),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
+        locale: locale,
         maxLines: 1,
       )..layout();
-      return tp.width;
+      final width = tp.width;
+      tp.dispose();
+      return width;
     }
 
     final lines = <String>[];

@@ -26,6 +26,9 @@ import '../community_post_detail_screen.dart';
 import '../login_screen.dart';
 import '../user_profile_screen.dart';
 
+/// 터치 영역 최소 44×44(보이는 크기는 그대로)
+const double _kMinTap = 44;
+
 /// 홈 화면 커뮤니티 대시보드 (탭 1) 섹션 컴포넌트
 class HomeCommunitySection extends StatefulWidget {
   final String currentLocation;
@@ -447,9 +450,12 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
         });
       },
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: OomuTokens.spacingLg,
-          vertical: 18,
+        // 위는 ⋯ 버튼(44px)이 늘어난 만큼 줄여 말머리·제목 위치를 유지한다
+        padding: const EdgeInsets.fromLTRB(
+          OomuTokens.spacingLg,
+          OomuTokens.s8,
+          OomuTokens.spacingLg,
+          OomuTokens.s16,
         ),
         decoration: const BoxDecoration(
           border: Border(
@@ -591,12 +597,22 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                           }
                         },
                         borderRadius: BorderRadius.circular(OomuTokens.r16),
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.more_horiz,
-                            size: 20,
-                            color: OomuTokens.textMuted,
+                        // 보이는 아이콘(20)은 오른쪽 끝 그대로, 터치 영역만 44×44
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(
+                            minWidth: _kMinTap,
+                            minHeight: _kMinTap,
+                          ),
+                          child: const Align(
+                            alignment: Alignment.centerRight,
+                            child: Padding(
+                              padding: EdgeInsets.all(4),
+                              child: Icon(
+                                Icons.more_horiz,
+                                size: 20,
+                                color: OomuTokens.textMuted,
+                              ),
+                            ),
                           ),
                         ),
                       ),
@@ -638,7 +654,7 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                     overflow: TextOverflow.ellipsis,
                   ),
 
-                  const SizedBox(height: OomuTokens.spacingMd - 4),
+                  const SizedBox(height: OomuTokens.s8),
 
                   // 작성자 · 장소 · 시간 + 좋아요/댓글
                   Row(
@@ -658,13 +674,21 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                             ),
                           );
                         },
-                        child: OomuAvatar(
-                          imageUrl: authorAvatar,
-                          name: authorName,
-                          radius: 10,
+                        // 보이는 크기(20)는 그대로, 터치 영역만 44×44
+                        child: SizedBox(
+                          width: _kMinTap,
+                          height: _kMinTap,
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: OomuAvatar(
+                              imageUrl: authorAvatar,
+                              name: authorName,
+                              radius: 10,
+                            ),
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: OomuTokens.s4),
                       Expanded(
                         // 사진 글은 썸네일 옆이라 줄 폭이 좁다(360px에서 약 110px). 좁으면 매너온도 뱃지를 빼고
                         // 메타는 시간만 보여 이름·시간이 0폭으로 사라지지 않게 한다(체크리스트 49번).
@@ -757,8 +781,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                         },
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 36,
+                            minWidth: _kMinTap,
+                            minHeight: _kMinTap,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -801,8 +825,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                         },
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
-                            minWidth: 44,
-                            minHeight: 36,
+                            minWidth: _kMinTap,
+                            minHeight: _kMinTap,
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
