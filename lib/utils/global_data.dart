@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import 'guest_location_store.dart';
+
 class GlobalData {
   static final GlobalData _instance = GlobalData._internal();
   factory GlobalData() => _instance;
@@ -49,6 +51,12 @@ class GlobalData {
     }
     if (normalized == 'guest') {
       resetSession();
+      // 게스트가 이 기기에서 골랐던 동네를 되살린다. 홈이 계정 변경 알림에서
+      // 바로 읽도록 currentUserId 보다 먼저 넣는다.
+      final savedGuestLocation = GuestLocationStore.load();
+      if (savedGuestLocation != null) {
+        userLocation.value = savedGuestLocation;
+      }
       currentUserId.value = 'guest';
       return;
     }
@@ -807,6 +815,10 @@ class GlobalData {
 
   void updateLocation(String newLocation) {
     userLocation.value = newLocation;
+    // 게스트는 서버에 쓰지 않으므로 이 기기에만 기억한다(새로고침 뒤 유지).
+    if (isGuest) {
+      GuestLocationStore.save(newLocation);
+    }
     if (_canSyncUserDoc) {
       try {
         FirebaseFirestore.instance.collection('users').doc(activeUserId).set({

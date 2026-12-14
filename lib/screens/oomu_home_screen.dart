@@ -478,17 +478,17 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 );
                               }
                             },
+                      // 보조 버튼이라 코랄·그라데이션·테두리 없이 보조면 단색으로 둔다.
+                      // 코랄은 화면당 주요 버튼·선택 표시에만 쓴다(디자인 시스템 §1·§3).
                       child: Container(
                         width: double.infinity,
+                        constraints: const BoxConstraints(
+                            minHeight: OomuTokens.touchTarget),
                         padding: const EdgeInsets.symmetric(
-                            vertical: 14, horizontal: 16),
+                            vertical: 12, horizontal: 16),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
-                            colors: [OomuTokens.primarySubtle, OomuTokens.primarySubtle],
-                          ),
-                          borderRadius: BorderRadius.circular(OomuTokens.r16),
-                          border: Border.all(
-                              color: coralAccent.withValues(alpha: 0.3)),
+                          color: OomuTokens.surfaceMuted,
+                          borderRadius: BorderRadius.circular(OomuTokens.r12),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -498,19 +498,24 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   width: 18,
                                   height: 18,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: OomuTokens.coral))
+                                      strokeWidth: 2,
+                                      color: OomuTokens.textSecondary))
                             else
-                              Icon(Icons.my_location,
-                                  color: coralAccent, size: 18),
+                              const Icon(Icons.my_location_rounded,
+                                  color: OomuTokens.textPrimary, size: 18),
                             const SizedBox(width: 8),
-                            Text(
-                              isGpsLocating
-                                  ? 'GPS 위치 확인 및 동네 분석 중...'
-                                  : '현재 위치로 동네 자동 찾기 (GPS 연동)',
-                              style: TextStyle(
-                                  color: coralAccent,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: OomuTokens.fs14),
+                            Flexible(
+                              child: Text(
+                                isGpsLocating
+                                    ? '내 위치를 찾고 있어요'
+                                    : '현재 위치로 동네 찾기',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    color: OomuTokens.textPrimary,
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: OomuTokens.fs14),
+                              ),
                             ),
                           ],
                         ),
