@@ -127,7 +127,13 @@
    "tab": "동네모임(홈)",
    "title": "동네 발견 칩(전체·우리동네·콘서트…)",
    "kind": "검수",
-   "target": true
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "칩 8개·칩별 목록 변경 확인(샘플 주입). 우리동네 실제 필터는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
   },
   {
    "id": "H17",
@@ -346,7 +352,13 @@
    "tab": "커뮤니티",
    "title": "그 외 UI 수준",
    "kind": "검수",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "카드·빈 상태·스켈레톤 있음(샘플 주입), 오류 상태 화면 없음(오류 시 빈 상태로 떨어짐)",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
   },
   {
    "id": "C5",
@@ -365,7 +377,13 @@
    "tab": "커뮤니티",
    "title": "좋아요·대댓글 반영",
    "kind": "관리자 실측",
-   "target": true
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "대댓글 구조 없음(lib 전체 0건+화면 확인). 좋아요 하트 동작은 샘플 주입에서만 확인, 저장·새로고침 유지는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
   },
   {
    "id": "CA1",
