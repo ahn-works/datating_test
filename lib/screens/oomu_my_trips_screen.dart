@@ -66,7 +66,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
           controller: _tabController,
           labelColor: textPrimary,
           unselectedLabelColor: textSecondary,
-          indicatorColor: accentColor,
+          indicatorColor: OomuTokens.coral,
           indicatorWeight: 3,
           labelStyle:
               const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs16),

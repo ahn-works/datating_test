@@ -29,13 +29,38 @@ class MeetupParticipationAction extends StatelessWidget {
             child: Text(text, textAlign: TextAlign.center)),
       );
 
+  /// 마감된 모임: 비활성 스타일이지만 눌렀을 때 이유를 알려 준다(#50). 코랄은 쓰지 않는다.
+  static const String closedLabel = '모집이 마감됐어요';
+  Widget _closedButton(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: ElevatedButton(
+            onPressed: () {
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(const SnackBar(
+                  content: Text(closedLabel),
+                  duration: Duration(seconds: 2),
+                ));
+            },
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(48, 52),
+              elevation: 0,
+              backgroundColor: OomuTokens.surfaceMuted,
+              foregroundColor: OomuTokens.textMuted,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(OomuTokens.r12)),
+            ),
+            child: const Text(closedLabel, textAlign: TextAlign.center)),
+      );
+
   @override
   Widget build(BuildContext context) {
     final closed = MeetupMemberHelper.isClosed(meetup);
     final id = meetup?['id']?.toString() ?? '';
-    if (Firebase.apps.isEmpty || id.isEmpty) return closed ? _button('마감된 모임', null) : _button('참여 신청하기', onApply);
+    if (Firebase.apps.isEmpty || id.isEmpty) return closed ? _closedButton(context) : _button('참여 신청하기', onApply);
     if (!MeetupApplicationService.enabled) {
-      if (closed) return _button('마감된 모임', null);
+      if (closed) return _closedButton(context);
       return SizedBox(
         width: double.infinity,
         height: 52,
@@ -56,7 +81,9 @@ class MeetupParticipationAction extends StatelessWidget {
       );
     }
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null) return _button('참여 신청하기', onApply);
+    if (uid == null) {
+      return closed ? _closedButton(context) : _button('참여 신청하기', onApply);
+    }
     final meetupTitle = (meetup?['title'] ?? '우리 동네 모임').toString();
     final memberCount = MeetupApplicationService.attendance(meetup ?? const {});
 
@@ -133,7 +160,7 @@ class MeetupParticipationAction extends StatelessWidget {
           case 'rejected':
             return _button('이번 신청은 승인되지 않았어요', null);
           default:
-            return closed ? _button('마감된 모임', null) : _button('참여 신청하기', onApply);
+            return closed ? _closedButton(context) : _button('참여 신청하기', onApply);
         }
       },
     );

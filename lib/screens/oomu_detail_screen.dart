@@ -356,7 +356,16 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
 
   // 참여 신청 바텀시트 (OomuSheet 표준 컴포넌트 적용)
   void _showApplicationBottomSheet(BuildContext context) {
+    // 마감 안내가 로그인 안내보다 먼저다(#50). 조용히 return 하면 눌러도 반응이 없어 보인다.
     if (MeetupMemberHelper.isClosed(_effectiveMeetup)) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('모집이 마감됐어요'),
+            duration: Duration(seconds: 2),
+          ),
+        );
       return;
     }
     // 비로그인이면 신청 시트 대신 로그인 안내 (#33)
