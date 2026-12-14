@@ -87,6 +87,13 @@
 
 - **일하는 도중 갱신(12/14)**: 도구를 쓸 때마다(`PostToolUse`) 60초에 한 번 '작업 중' + OOMU 현황을 다시 올린다(`ai-office-sync.sh tick`). 이전에는 답변을 마칠 때만 올라가서, 긴 작업 중에는 보드가 멈춰 보였다. 이 세션이 아닌 다른 세션(다른 채팅)은 올리지 않는다 — 그 세션에도 같은 훅이 있어야 한다.
 
+## 8-3. AI 오피스 키 사용 규칙 (모든 에이전트, 12/14 대표님 지시)
+- 키 값은 `ahn-works/ai-office` → Settings → Environments → `AI_OFFICE_KEY` 의 시크릿 `X_API_SECRET` 에만 있다. 사람도 에이전트도 값을 읽을 수 없고 Actions 작업만 쓴다.
+- 에이전트는 키를 **묻지 않고, 쓰지 않고, 복사하지 않는다**(채팅·이슈·PR·문서·코드·로그 모두). 저장소가 공개라서다.
+- 상태·활동 올리기: `gh workflow run office-post.yml -R ahn-works/ai-office -f kind=status -f id=<직원ID> -f status=working -f text="한 줄"` (활동은 `kind=activity -f activity_kind=test`). 12/14 `claude-sub-1` 로 시험해 HTTP 200 으로 올라갔다.
+- Claude 클라우드 세션은 네트워크 시크릿이 자동으로 키를 붙이므로 훅(`ai-office-sync.sh`)이 그대로 쓴다.
+- 안티그래비티·뮤즈 등 다른 에이전트는 키를 받지 못한다. GitHub 쓰기 권한이 있으면 위 `office-post` 를 쓴다.
+
 ## 9. 확인되지 않은 것 (UNVERIFIED)
 - 안티가 만든 사람형 몸통 캐릭터의 실제 화면.
 - 회의 시각(월·목)과 팀별 시간대는 제안이다. 

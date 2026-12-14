@@ -22,6 +22,7 @@
 - 사진은 R2 에 올리고 **URL 만** 저장(기능 고정). 가짜 데이터는 지우는 게 아니라 **실데이터 연결**, 샘플은 스토어 제출 직전에 지운다.
 - **급한 것부터.** 테스트 계정은 이미 받았다(다시 묻지 않음, Firebase 로그인 시키지 않음). 서버 Vercel · 문자 Solapi→알림톡 · 지도 네이버만 · DB·인증 Firebase Spark.
 - 같은 질문을 되풀이하지 않는다. 비밀값·개인정보는 채팅·이슈·레포 어디에도 쓰지 않는다(저장소는 공개).
+- **AI 오피스 키**: 값은 `ahn-works/ai-office` 환경 `AI_OFFICE_KEY` 의 `X_API_SECRET` 에만 있다. 묻지·쓰지·복사하지 않는다. 상태·활동은 Actions `office-post`(`gh workflow run office-post.yml -R ahn-works/ai-office …`) 또는 Claude 세션의 자동 훅으로 올린다. 자세히: [`docs/AI_OFFICE_운영안.md`](docs/AI_OFFICE_운영안.md) §8-3.
 
 ## 4. "완료"와 보고
 - 체크는 **프론트와 백엔드가 둘 다 동작**할 때만: 화면에 보인다 + 값이 맞다 + 서버·DB 저장 + 새로고침 후 유지. 못 본 건 `UNVERIFIED(무엇을)`. PASS 에는 **검증한 SHA** 를 붙인다.
