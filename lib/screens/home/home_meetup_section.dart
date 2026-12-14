@@ -403,13 +403,6 @@ class HomeMeetupSection extends StatelessWidget {
                         borderRadius: BorderRadius.circular(OomuTokens.r12),
                         border: Border.all(
                             color: OomuTokens.border, width: 1),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,

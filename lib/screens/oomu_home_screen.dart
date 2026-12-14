@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../ui/oomu_tokens.dart';
+import 'home/home_bottom_inset.dart';
 import '../utils/firestore_time.dart';
 import '../utils/global_data.dart';
 import '../utils/app_image.dart';
@@ -1606,8 +1607,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           ),
         ),
 
-        // 하단 여백: 플로팅 버튼('모임 열기')과 바텀 네비게이션에 콘텐츠가 가려지지 않도록 넉넉하게 110px 확보
-        const SliverToBoxAdapter(child: SizedBox(height: 110)),
+        // 하단 여백: 플로팅 바·'모임 열기' 버튼 높이 + 16(최소 110)만큼 비워 마지막 카드가 가려지지 않게(#53-1)
+        SliverToBoxAdapter(
+            child: SizedBox(height: homeListBottomPadding(context))),
       ],
     );
   }
@@ -1621,7 +1623,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   Widget _buildDiscoveryDashboard() {
     return ListView(
-      padding: const EdgeInsets.only(bottom: 110, top: 8),
+      padding: EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
       children: [
         OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
       ],

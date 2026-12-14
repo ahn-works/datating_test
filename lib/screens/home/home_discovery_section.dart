@@ -186,7 +186,12 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: widget.onShowAllBottomSheet,
-                child: const Padding(
+                // 터치 영역 최소 44x44(#53-5). 보이는 글자 위치는 그대로.
+                child: Container(
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
+                  alignment: Alignment.center,
+                  child: const Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: OomuTokens.spacingSm,
                     vertical: OomuTokens.spacingXs,
@@ -209,6 +214,7 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
                         color: OomuTokens.textSecondary,
                       ),
                     ],
+                  ),
                   ),
                 ),
               ),
