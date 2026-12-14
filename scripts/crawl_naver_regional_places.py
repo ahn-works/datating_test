@@ -143,16 +143,43 @@ def write_doc(base_url, path, data, headers):
     request_json(base_url + '/' + path, headers, {'fields': fields}, method='PATCH')
 
 
+KEY_PAIRS = [
+    ('naverApihubClientId', 'naverApihubClientSecret'),
+    ('naverClientId', 'naverClientSecret'),
+    ('naverMapClientId', 'naverMapClientSecret'),
+]
+
+
+def keys_from_firestore(base_url, headers):
+    """서버(functions/app.js)가 쓰는 것과 같은 Firestore config/api_keys 에서 키를 읽는다.
+    값은 메모리에만 두고 출력·로그에 남기지 않는다."""
+    try:
+        doc = request_json(base_url + '/config/api_keys', headers)
+    except Exception:
+        return '', ''
+    fields = doc.get('fields', {})
+    for id_name, secret_name in KEY_PAIRS:
+        key_id = fields.get(id_name, {}).get('stringValue', '').strip()
+        key_secret = fields.get(secret_name, {}).get('stringValue', '').strip()
+        if key_id and key_secret:
+            return key_id, key_secret
+    return '', ''
+
+
 def main():
     account_json = os.environ.get('FIREBASE_SERVICE_ACCOUNT_JSON', '')
     client_id = os.environ.get('NAVER_API_HUB_CLIENT_ID') or os.environ.get('NAVER_MAP_CLIENT_ID', '')
     client_secret = os.environ.get('NAVER_API_HUB_CLIENT_SECRET') or os.environ.get('NAVER_MAP_CLIENT_SECRET', '')
-    if not account_json or not client_id or not client_secret:
-        raise SystemExit('Required GitHub Actions secrets are missing; no data was written.')
+    if not account_json:
+        raise SystemExit('FIREBASE_SERVICE_ACCOUNT_JSON is missing; no data was written.')
     account = json.loads(account_json)
     credentials = service_account.Credentials.from_service_account_info(account, scopes=[SCOPE])
     base = 'https://firestore.googleapis.com/v1/projects/' + account['project_id'] + '/databases/(default)/documents'
     headers = firestore_headers(credentials)
+    if not client_id or not client_secret:
+        client_id, client_secret = keys_from_firestore(base, headers)
+    if not client_id or not client_secret:
+        raise SystemExit('Naver API keys are missing (GitHub secrets and Firestore config/api_keys); no data was written.')
     regions = user_regions(base, headers)
     if not regions:
         raise SystemExit('No registered member regions found; no data was written.')
