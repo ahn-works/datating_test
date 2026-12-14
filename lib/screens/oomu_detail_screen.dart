@@ -1032,7 +1032,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                           '$categoryDisplay${locName.isNotEmpty && locName != "장소 정보 없음" ? " · $locName" : ""}',
                           style: const TextStyle(
                             fontSize: OomuTokens.fs13,
-                            color: OomuTokens.textTertiary,
+                            color: OomuTokens.textSecondary,
                             fontWeight: OomuTokens.w500,
                             fontFamily: OomuTokens.fontFamily,
                           ),
