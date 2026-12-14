@@ -226,11 +226,13 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "H19 재검수 시작",
-   "updated": "2026-12-14T06:56Z",
+   "status": "done",
+   "note": "H19: 오늘 아닌 모임 제외 PASS, 오늘 모임 노출은 데이터 없어 UNVERIFIED. 증거 docs/evidence/2026-12-15-claude-sub-1",
+   "updated": "2026-12-14T07:02Z",
    "session": "C1215-claude-sub-1",
-   "understood": "yes"
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "1"
   },
   {
    "date": "2026-12-15",
@@ -243,11 +245,13 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "HA3 재검수 시작",
-   "updated": "2026-12-14T06:56Z",
+   "status": "done",
+   "note": "HA3: 비로그인 로그인 유도 PASS(3폭), 로그인 후 AC UNVERIFIED. 증거 docs/evidence/2026-12-15-claude-sub-2",
+   "updated": "2026-12-14T07:00Z",
    "session": "C1215-claude-sub-2",
-   "understood": "yes"
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "1"
   },
   {
    "date": "2026-12-15",
@@ -258,11 +262,13 @@
    "kind": "decide",
    "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "C5 결정자료 작성 시작",
-   "updated": "2026-12-14T06:56Z",
+   "status": "done",
+   "note": "C5: 추천(하트) 코드 연결, 움짤 UI만 일부(죽은 주소 2/6)·문구 오류. 선택지 A/B/C 추천 B. 증거 docs/evidence/2026-12-15-claude-sub-3",
+   "updated": "2026-12-14T07:00Z",
    "session": "C1215-claude-sub-3",
-   "understood": "yes"
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "0"
   },
   {
    "date": "2026-12-15",
@@ -275,11 +281,13 @@
    "kind": "reverify",
    "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
    "approval": false,
-   "status": "doing",
-   "note": "D2 재검수 시작",
-   "updated": "2026-12-14T06:56Z",
+   "status": "done",
+   "note": "D2: FAIL(맛집이 날씨와 무관·일부 가상 이름, 날씨 좌표 #29 재현). 증거 docs/evidence/2026-12-15-claude-sub-4",
+   "updated": "2026-12-14T07:01Z",
    "session": "C1215-claude-sub-4",
-   "understood": "yes"
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "1"
   },
   {
    "date": "2026-12-15",
