@@ -9,6 +9,7 @@ import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
 import '../ui/oomu_sheet.dart';
 import '../widgets/place_search_map_modal.dart';
+import '../widgets/meetup_schedule_sheet.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
@@ -261,43 +262,26 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   static const String _pastScheduleMessage = '지난 시각은 고를 수 없어요. 지금 이후로 골라 주세요.';
 
-  Future<void> _pickDate() async {
-    final now = MeetupSchedule.kstNow();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate != null && !_selectedDate!.isBefore(today)
-          ? _selectedDate!
-          : today,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+  // 날짜·시각을 한 시트에서 고른다(#58 OA2 후속). 날짜 칸·시간 칸 어느 쪽을 눌러도 같은 시트.
+  Future<void> _openScheduleSheet() async {
+    final picked = await MeetupScheduleSheet.show(
+      context,
+      initialDate: _selectedDate,
+      initialTime: _selectedTime,
     );
     if (picked != null && mounted) {
       setState(() {
-        _selectedDate = picked;
+        _selectedDate = picked.date;
+        _selectedTime = picked.time;
         _isScheduleFlexible = false;
-        if (_selectedTime != null) {
-          _scheduleError = _isPickedScheduleInPast() ? _pastScheduleMessage : null;
-        }
+        _scheduleError = _isPickedScheduleInPast() ? _pastScheduleMessage : null;
       });
     }
   }
 
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _selectedTime ?? const TimeOfDay(hour: 19, minute: 0),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedTime = picked;
-        _isScheduleFlexible = false;
-        if (_selectedDate != null) {
-          _scheduleError = _isPickedScheduleInPast() ? _pastScheduleMessage : null;
-        }
-      });
-    }
-  }
+  Future<void> _pickDate() => _openScheduleSheet();
+
+  Future<void> _pickTime() => _openScheduleSheet();
 
   void _showCoverImagePickerBottomSheet() {
     bool isUploading = false;
