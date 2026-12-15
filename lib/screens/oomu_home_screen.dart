@@ -33,6 +33,7 @@ import 'home/home_discovery_section.dart';
 import 'home/home_header.dart';
 import 'home/home_lightning_section.dart';
 import 'home/home_meetup_section.dart';
+import '../widgets/gps_error_note.dart';
 import '../utils/korean_text.dart';
 
 class OOMUHomeScreen extends StatefulWidget {
@@ -354,6 +355,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     String searchQuery = '';
     String selectedRegionTab = '서울';
     bool isGpsLocating = false;
+    // GPS 실패 안내는 시트 안에 그린다(스낵바는 모달 뒤에 깔려 안 보인다, #67).
+    String? gpsError;
 
     showModalBottomSheet(
       context: context,
@@ -429,7 +432,10 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       onTap: isGpsLocating
                           ? null
                           : () async {
-                              setModalState(() => isGpsLocating = true);
+                              setModalState(() {
+                                isGpsLocating = true;
+                                gpsError = null;
+                              });
                               final detected =
                                   await LocationHelper.getCurrentDongName();
                               setModalState(() => isGpsLocating = false);
@@ -471,12 +477,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   ),
                                 );
                               } else {
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                      content: Text(
-                                          '위치를 못 찾았어요. 권한을 확인하거나 동네를 직접 검색해 주세요.')),
-                                );
+                                if (!ctx.mounted) return;
+                                setModalState(() => gpsError = kGpsFailMessage);
                               }
                             },
                       child: Container(
@@ -517,6 +519,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         ),
                       ),
                     ),
+
+                    if (gpsError != null) GpsErrorNote(message: gpsError!),
 
                     const SizedBox(height: 14),
 
