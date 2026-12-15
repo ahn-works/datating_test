@@ -34,6 +34,7 @@ import 'home/home_header.dart';
 import 'home/home_lightning_section.dart';
 import 'home/home_meetup_section.dart';
 import '../widgets/gps_error_note.dart';
+import '../utils/home_location_label.dart';
 import '../utils/korean_text.dart';
 
 class OOMUHomeScreen extends StatefulWidget {
@@ -231,6 +232,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   }
 
   String _currentLocation = '마포구 서교동';
+  // 내 동네가 정해지기 전에는 기본값(서교동)을 보이지 않는다(#57: 서교동 → 신길동 깜빡임).
+  // 정해진 때: 앱 시작 때 이미 값이 있음 / 사용자 문서를 읽음 / 게스트 기본값이 아닌 값이 들어옴 / 1초 경과(게스트).
+  bool _locationResolved = false;
+  bool _guestSeeding = false;
+  Timer? _locationResolveTimer;
   String? _selectedVibe;
   int _selectedCategoryIndex = 0;
   String _selectedSubCategory = '전체';
@@ -682,7 +688,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     super.initState();
     if (globalData.userLocation.value.isNotEmpty) {
       _currentLocation = globalData.userLocation.value;
+      _locationResolved = true;
     }
+    _locationResolveTimer = Timer(const Duration(milliseconds: 1000), () {
+      if (mounted && !_locationResolved) setState(() => _locationResolved = true);
+    });
     _homeDashboardTab = widget.initialTab;
     _loadUserLocation();
     _loadDevicePosition();
@@ -699,7 +709,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (globalData.isGuest && globalData.userLocation.value.isEmpty) {
+        _guestSeeding = true;
         globalData.userLocation.value = _currentLocation;
+        _guestSeeding = false;
       }
     });
   }
@@ -708,6 +720,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   void dispose() {
     _meetupSubscription?.cancel();
     _meetupsTimeout?.cancel();
+    _locationResolveTimer?.cancel();
     globalData.userLocation.removeListener(_onGlobalLocationChanged);
     globalData.currentUserId.removeListener(_onActiveUserChanged);
     super.dispose();
@@ -811,6 +824,16 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _onActiveUserChanged() {
     if (mounted) {
+      // 계정이 바뀌어 동네가 비면 새 동네가 정해질 때까지 기본값(서교동)을 숨긴다(#57).
+      if (globalData.userLocation.value.isEmpty) {
+        _locationResolveTimer?.cancel();
+        _locationResolveTimer = Timer(const Duration(milliseconds: 1000), () {
+          if (mounted && !_locationResolved) {
+            setState(() => _locationResolved = true);
+          }
+        });
+        setState(() => _locationResolved = false);
+      }
       final targetLoc = globalData.userLocation.value.isNotEmpty
           ? globalData.userLocation.value
           : '마포구 서교동';
@@ -826,6 +849,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _onGlobalLocationChanged() {
     if (!mounted) return;
+    if (!_guestSeeding &&
+        !_locationResolved &&
+        globalData.userLocation.value.isNotEmpty) {
+      setState(() => _locationResolved = true);
+    }
     final targetLoc = globalData.userLocation.value.isNotEmpty
         ? globalData.userLocation.value
         : '마포구 서교동';
@@ -860,6 +888,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
             !globalData.isActiveSession(reqSession, uid)) {
           return;
         }
+        if (!_locationResolved) setState(() => _locationResolved = true);
         if (doc.exists && doc.data() != null) {
           final data = doc.data()!;
           final loc = data['location'] as String?;
@@ -1512,7 +1541,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       extendBody: true,
       appBar: _homeDashboardTab == 0
           ? HomeHeaderAppBar(
-              currentLocation: _currentLocation,
+              currentLocation:
+                  homeLocationLabel(_currentLocation, _locationResolved),
               onLocationTap: _showLocationPickerBottomSheet,
               onNotificationTabSelected: (tab) {
                 if (mounted) setState(() => _homeDashboardTab = tab);
@@ -1708,7 +1738,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       );
     }
 
-    if (_isMeetupsLoading && _loadedMeetups.isEmpty) {
+    if ((_isMeetupsLoading && _loadedMeetups.isEmpty) || !_locationResolved) {
       return HomeMeetupSection(
         currentLocation: _currentLocation,
         selectedCategoryIndex: _selectedCategoryIndex,
