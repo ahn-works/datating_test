@@ -86,4 +86,37 @@ void main() {
       expect(res.isSuccess, isFalse);
     }
   });
+
+  test('findEmailByPhone returns masked accounts from the server only', () async {
+    final service = SolapiSmsService.withClient(MockClient((request) async {
+      expect(request.url.path, endsWith('/api/auth/find-email'));
+      expect(jsonDecode(request.body), {'phone': phone, 'code': '123456'});
+      return http.Response(
+          '{"success":true,"accounts":[{"provider":"email","email":"abc***@x.com"},{"provider":"kakao","email":""}]}',
+          200);
+    }));
+    final res =
+        await service.findEmailByPhone(rawPhone: phone, inputCode: '123456');
+    expect(res.accounts!.length, 2);
+    expect(res.accounts!.first.maskedEmail, 'abc***@x.com');
+    expect(res.accounts!.last.provider, 'kakao');
+  });
+
+  test('findEmailByPhone fails closed on 400, 500 and bad input', () async {
+    for (final response in [
+      http.Response('{"success":false}', 400),
+      http.Response('oops', 500),
+    ]) {
+      final service =
+          SolapiSmsService.withClient(MockClient((_) async => response));
+      final res =
+          await service.findEmailByPhone(rawPhone: phone, inputCode: '123456');
+      expect(res.accounts, isNull);
+      expect(res.errorMessage, isNotNull);
+    }
+    final never = SolapiSmsService.withClient(
+        MockClient((_) async => fail('must not reach network')));
+    expect((await never.findEmailByPhone(rawPhone: phone, inputCode: 'abc'))
+        .accounts, isNull);
+  });
 }

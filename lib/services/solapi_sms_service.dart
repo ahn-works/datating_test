@@ -24,6 +24,20 @@ class SolapiSendResult {
           isSuccess: false, errorMessage: message, alreadyRegistered: true);
 }
 
+/// 이메일 찾기 결과 한 건. [maskedEmail] 이 비어 있으면 소셜 가입이라 [provider] 로만 안내한다.
+class FoundAccount {
+  final String provider;
+  final String maskedEmail;
+  const FoundAccount({required this.provider, required this.maskedEmail});
+}
+
+/// [accounts] 가 null 이면 인증 실패/오류([errorMessage]), 빈 목록이면 가입된 계정 없음.
+class FindEmailResult {
+  final List<FoundAccount>? accounts;
+  final String? errorMessage;
+  const FindEmailResult({this.accounts, this.errorMessage});
+}
+
 /// OTP generation, secrets, expiry and verification belong to the server.
 /// Never cache an OTP or treat previous success as new verification proof.
 class SolapiSmsService {
@@ -93,6 +107,48 @@ class SolapiSmsService {
     } catch (_) {
       return false;
     }
+  }
+
+  /// 가입한 번호로 이메일 찾기(#55). 인증번호 확인과 계정 조회를 서버가 한 번에 한다(이메일은 가려서 온다).
+  Future<FindEmailResult> findEmailByPhone(
+      {required String rawPhone, required String inputCode}) async {
+    final phone = normalizePhone(rawPhone);
+    final code = inputCode.trim();
+    if (!RegExp(r'^010\d{8}$').hasMatch(phone) ||
+        !RegExp(r'^\d{6}$').hasMatch(code)) {
+      return const FindEmailResult(errorMessage: '전화번호와 인증번호를 확인해 주세요.');
+    }
+    try {
+      final response = await _client
+          .post(
+            Uri.parse('${ServerConfig.serverProxyUrl}/api/auth/find-email'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'phone': phone, 'code': code}),
+          )
+          .timeout(const Duration(seconds: 15));
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 &&
+          data['success'] == true &&
+          data['accounts'] is List) {
+        return FindEmailResult(
+          accounts: [
+            for (final a in (data['accounts'] as List))
+              if (a is Map)
+                FoundAccount(
+                  provider: (a['provider'] ?? 'other').toString(),
+                  maskedEmail: (a['email'] ?? '').toString(),
+                ),
+          ],
+        );
+      }
+      if (response.statusCode == 400) {
+        return const FindEmailResult(errorMessage: '인증번호가 맞지 않거나 시간이 지났어요');
+      }
+    } catch (_) {
+      // Do not log phone numbers, OTPs or response bodies.
+    }
+    return const FindEmailResult(
+        errorMessage: '이메일을 찾지 못했어요. 잠시 후 다시 시도해 주세요.');
   }
 }
 
