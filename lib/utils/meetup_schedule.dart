@@ -24,6 +24,15 @@ class MeetupSchedule {
   /// 지금 시각의 KST 벽시계 값.
   static DateTime kstNow() => toKstWall(DateTime.now());
 
+  /// 모임 열기에서 고른 날짜·시각([date] 의 연월일 + [hour]:[minute])이 지금(KST)보다 이전인지(#58 OA2).
+  /// 같은 분이면 지난 것으로 보지 않는다(지금 시각 그대로 고르는 건 허용).
+  static bool isBeforeNow(DateTime date, int hour, int minute, {DateTime? now}) {
+    final n = now ?? kstNow();
+    final picked = DateTime(date.year, date.month, date.day, hour, minute);
+    final nowMinute = DateTime(n.year, n.month, n.day, n.hour, n.minute);
+    return picked.isBefore(nowMinute);
+  }
+
   /// 모임 시작 시각(한국 시각 벽시계 값). 알 수 없으면 null.
   static DateTime? startOf(Map<String, dynamic>? data) {
     if (data == null) return null;
