@@ -413,7 +413,9 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
         .isBefore(MeetupScheduleMath.lastDay(_now));
 
     return Container(
-      padding: const EdgeInsets.all(OomuTokens.s12),
+      // 좌우를 좁혀 360px 에서도 날짜 칸이 44px 이상(7칸)
+      padding: const EdgeInsets.symmetric(
+          horizontal: OomuTokens.s4, vertical: OomuTokens.s12),
       decoration: BoxDecoration(
         color: OomuTokens.surfaceMuted,
         borderRadius: BorderRadius.circular(OomuTokens.r16),
@@ -453,13 +455,13 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
             ],
           ),
           const SizedBox(height: OomuTokens.s8),
-          GridView.count(
-            crossAxisCount: 7,
+          GridView(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.0,
-            mainAxisSpacing: 2,
-            crossAxisSpacing: 2,
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 7,
+              mainAxisExtent: 44,
+            ),
             children: cells,
           ),
         ],
@@ -485,7 +487,9 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
             height: 48,
             semanticsLabel: MeetupScheduleMath.timeLabel(h, m),
             onTap: () => _pickQuick(h, m),
-            child: FittedBox(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s4),
+              child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
                 MeetupScheduleMath.timeLabel(h, m),
@@ -499,6 +503,7 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
                           : OomuTokens.textPrimary),
                 ),
               ),
+            ),
             ),
           ),
         ),
