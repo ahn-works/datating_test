@@ -690,9 +690,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       _currentLocation = globalData.userLocation.value;
       _locationResolved = true;
     }
-    _locationResolveTimer = Timer(const Duration(milliseconds: 1000), () {
-      if (mounted && !_locationResolved) setState(() => _locationResolved = true);
-    });
+    _scheduleLocationResolve();
     _homeDashboardTab = widget.initialTab;
     _loadUserLocation();
     _loadDevicePosition();
@@ -700,6 +698,29 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     globalData.currentUserId.addListener(_onActiveUserChanged);
     _subscribeMeetups();
     _seedGuestLocation();
+  }
+
+  /// 내 동네가 '정해짐'으로 바뀌는 시점을 예약한다(#57).
+  /// - 로그인 복원 확인이 끝났는데 로그인한 사람이 없으면(게스트) 바로 정해짐.
+  /// - 로그인한 사람이면 사용자 문서를 읽을 때 정해진다(_loadUserLocation). 로그인 복원 중에
+  ///   고정 시간으로 먼저 끊으면 서교동이 한 번 더 깜빡인다(안티 12/15 H1).
+  /// - 어느 쪽도 안 오면 5초 뒤 정해짐(무한 대기 방지). Firebase 가 없으면(테스트) 1초.
+  void _scheduleLocationResolve() {
+    _locationResolveTimer?.cancel();
+    void resolve() {
+      if (mounted && !_locationResolved) setState(() => _locationResolved = true);
+    }
+
+    if (Firebase.apps.isEmpty) {
+      _locationResolveTimer = Timer(const Duration(milliseconds: 1000), resolve);
+      return;
+    }
+    _locationResolveTimer = Timer(const Duration(seconds: 5), resolve);
+    FirebaseAuth.instance.authStateChanges().first.then((user) {
+      if (user == null) resolve();
+    }).catchError((Object err) {
+      debugPrint('[oomu_home_screen] 로그인 복원 확인 실패: $err');
+    });
   }
 
   /// 게스트는 동네가 비어 있어 상세·지도에서 거리가 '정보 없음'으로 나온다(지적 1번).
@@ -826,13 +847,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     if (mounted) {
       // 계정이 바뀌어 동네가 비면 새 동네가 정해질 때까지 기본값(서교동)을 숨긴다(#57).
       if (globalData.userLocation.value.isEmpty) {
-        _locationResolveTimer?.cancel();
-        _locationResolveTimer = Timer(const Duration(milliseconds: 1000), () {
-          if (mounted && !_locationResolved) {
-            setState(() => _locationResolved = true);
-          }
-        });
         setState(() => _locationResolved = false);
+        _scheduleLocationResolve();
       }
       final targetLoc = globalData.userLocation.value.isNotEmpty
           ? globalData.userLocation.value
