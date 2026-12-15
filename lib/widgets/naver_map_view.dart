@@ -17,6 +17,11 @@ class NaverMapView extends StatelessWidget {
   /// true 면 마커를 점으로 찍고 고른 곳만 이름표를 단다(검색 결과 지도). 지도를 다시 열지 않고 갱신한다.
   final bool compactMarkers;
 
+  /// 웹에서 마우스 휠이 지도로 새어 페이지가 안 내려가는 것을 막는다(#69).
+  /// true 면 지도를 한 번 눌러야 움직이고, 마우스가 지도 밖으로 나가면 다시 잠긴다.
+  /// 터치 기기(폰)에서는 영향이 없다.
+  final bool scrollGuard;
+
   const NaverMapView({
     super.key,
     required this.lat,
@@ -30,6 +35,7 @@ class NaverMapView extends StatelessWidget {
     this.zoomLevel = 3,
     this.onMarkerTap,
     this.compactMarkers = false,
+    this.scrollGuard = false,
   });
 
   @override
@@ -46,6 +52,7 @@ class NaverMapView extends StatelessWidget {
       zoomLevel: zoomLevel,
       onMarkerTap: onMarkerTap,
       compactMarkers: compactMarkers,
+      scrollGuard: scrollGuard,
     );
   }
 }

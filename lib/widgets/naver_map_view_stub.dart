@@ -14,6 +14,7 @@ Widget buildNaverMapWidget({
   int zoomLevel = 3,
   void Function(String markerId, bool shouldOpenDetail)? onMarkerTap,
   bool compactMarkers = false,
+  bool scrollGuard = false,
 }) {
   return Container(
     width: width,

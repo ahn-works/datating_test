@@ -22,6 +22,7 @@ Widget buildNaverMapWidget({
   int zoomLevel = 3,
   void Function(String markerId, bool shouldOpenDetail)? onMarkerTap,
   bool compactMarkers = false,
+  bool scrollGuard = false,
 }) {
   return _NaverMapWebView(
     lat: lat,
@@ -35,6 +36,7 @@ Widget buildNaverMapWidget({
     zoomLevel: zoomLevel,
     onMarkerTap: onMarkerTap,
     compactMarkers: compactMarkers,
+    scrollGuard: scrollGuard,
   );
 }
 
@@ -53,6 +55,7 @@ class _NaverMapWebView extends StatefulWidget {
   final int zoomLevel;
   final void Function(String markerId, bool shouldOpenDetail)? onMarkerTap;
   final bool compactMarkers;
+  final bool scrollGuard;
 
   const _NaverMapWebView({
     required this.lat,
@@ -66,6 +69,7 @@ class _NaverMapWebView extends StatefulWidget {
     required this.zoomLevel,
     this.onMarkerTap,
     this.compactMarkers = false,
+    this.scrollGuard = false,
   });
 
   @override
@@ -81,6 +85,18 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
   html.IFrameElement? _compactFrame;
   final String _frameId = DateTime.now().microsecondsSinceEpoch.toString();
   bool _compactReady = false;
+
+  // 휠 가로채기 방지(#69). 마우스 환경에서만 켠다. 폰(터치)은 그대로 둔다.
+  late final bool _useGuard = widget.scrollGuard &&
+      !widget.compactMarkers &&
+      html.window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  html.IFrameElement? _guardFrame;
+  bool _mapActive = false;
+
+  void _setMapActive(bool active) {
+    _guardFrame?.style.pointerEvents = active ? 'auto' : 'none';
+    if (mounted && _mapActive != active) setState(() => _mapActive = active);
+  }
 
   @override
   void initState() {
@@ -186,9 +202,11 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
             ? NaverMapService.naverClientId
             : 'p91m5d3qax');
     // 점 마커 모드에서는 마커 수·선택·확대가 바뀌어도 같은 지도 창을 쓴다(다시 열면 지도가 깜박이고 느려진다).
+    // 잠금을 쓰면 화면마다 자기 지도 창을 따로 등록한다(등록된 창을 다시 쓰면 잠금 대상 창을 못 찾는다).
+    final guardSuffix = _useGuard ? '-g$_frameId' : '';
     final viewType = _isCompact
         ? 'naver-map-c-${identityHashCode(this)}$actionSuffix-k$naverId-${_keysReady ? 1 : 0}'
-        : 'naver-map-v3-${widget.lat.toStringAsFixed(4)}-${widget.lng.toStringAsFixed(4)}-$cleanName$actionSuffix-m$markersCount-s$selId-z${widget.zoomLevel}-k$naverId-${_keysReady ? 1 : 0}';
+        : 'naver-map-v3-${widget.lat.toStringAsFixed(4)}-${widget.lng.toStringAsFixed(4)}-$cleanName$actionSuffix-m$markersCount-s$selId-z${widget.zoomLevel}-k$naverId-${_keysReady ? 1 : 0}$guardSuffix';
 
     String markersQuery = '';
     if (widget.markers != null && widget.markers!.isNotEmpty) {
@@ -230,6 +248,10 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
           _compactFrame = iframe;
           _compactReady = false;
         }
+        if (_useGuard) {
+          iframe.style.pointerEvents = 'none';
+          _guardFrame = iframe;
+        }
         return iframe;
       });
     }
@@ -239,7 +261,43 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
       child: SizedBox(
         width: widget.width,
         height: widget.height,
-        child: HtmlElementView(viewType: viewType),
+        child: _useGuard
+            ? MouseRegion(
+                onExit: (_) => _setMapActive(false),
+                child: Stack(
+                  children: [
+                    Positioned.fill(child: HtmlElementView(viewType: viewType)),
+                    if (!_mapActive)
+                      Positioned.fill(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: () => _setMapActive(true),
+                          child: Align(
+                            alignment: Alignment.bottomLeft,
+                            child: Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: OomuTokens.textPrimary
+                                      .withValues(alpha: 0.7),
+                                  borderRadius:
+                                      BorderRadius.circular(OomuTokens.r8),
+                                ),
+                                child: const Text('지도를 누르면 움직일 수 있어요',
+                                    style: TextStyle(
+                                        fontSize: OomuTokens.fs12,
+                                        color: Colors.white)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              )
+            : HtmlElementView(viewType: viewType),
       ),
     );
   }

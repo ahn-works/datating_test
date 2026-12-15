@@ -1762,6 +1762,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                       locationName: locName,
                       height: 200,
                       hideActions: true,
+                      scrollGuard: true,
                     ),
                     // 전체화면 지도 버튼 삭제(대표 지시 2026-11-28, 사용 안 함)
                   ],
