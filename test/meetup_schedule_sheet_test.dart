@@ -133,6 +133,17 @@ void main() {
       expect(find.text('1월 20일 오후 6시 30분으로 정하기'), findsOneWidget);
     });
 
+    testWidgets('360px 에서도 달력 날짜 칸은 44px 이상이다', (tester) async {
+      await _open(tester);
+      tester.view.physicalSize = const Size(360 * 2, 800 * 2);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('날짜 직접 정하기'));
+      await tester.pumpAndSettle();
+      final size = tester.getSize(find.byKey(const ValueKey('cal_12_20')));
+      expect(size.width, greaterThanOrEqualTo(44));
+      expect(size.height, greaterThanOrEqualTo(44));
+    });
+
     testWidgets('달력은 이번 달보다 앞으로 못 간다', (tester) async {
       await _open(tester);
       await tester.tap(find.text('날짜 직접 정하기'));
