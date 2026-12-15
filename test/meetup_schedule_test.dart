@@ -6,6 +6,7 @@ import 'package:oomu_app/utils/meetup_schedule.dart';
 
 // 체크리스트 82번(2026-12-01): 모임 일정 단일 기준 = scheduledAt, 없으면 날짜 글자
 void main() {
+  pastScheduleTests();
   test('scheduledAt 이 있으면 그 값을 쓴다(글자보다 우선)', () {
     // 한국 시각 17:00 = UTC 08:00. 기기 시간대와 무관하게 17시로 읽어야 한다(#57).
     final at = DateTime.utc(2026, 12, 5, 8);
@@ -109,6 +110,25 @@ void kstWallTests() {
       final data = {'scheduledAt': DateTime.utc(2026, 12, 20, 11).toIso8601String()};
       expect(MeetupSchedule.isPast(data, now: DateTime(2026, 12, 20, 21)), isTrue);
       expect(MeetupSchedule.isPast(data, now: DateTime(2026, 12, 20, 19)), isFalse);
+    });
+  });
+}
+
+
+void pastScheduleTests() {
+  group('MeetupSchedule.isBeforeNow (OA2 과거 시각)', () {
+    final now = DateTime(2026, 12, 15, 15, 30);
+    test('오늘 이미 지난 시각은 과거', () {
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 15), 9, 0, now: now), isTrue);
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 15), 15, 29, now: now), isTrue);
+    });
+    test('지금 분과 이후는 허용', () {
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 15), 15, 30, now: now), isFalse);
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 15), 19, 0, now: now), isFalse);
+    });
+    test('내일 새벽은 과거가 아니고 어제는 과거', () {
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 16), 1, 0, now: now), isFalse);
+      expect(MeetupSchedule.isBeforeNow(DateTime(2026, 12, 14), 23, 59, now: now), isTrue);
     });
   });
 }
