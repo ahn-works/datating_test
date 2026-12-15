@@ -84,8 +84,10 @@ class _LoginScreenState extends State<LoginScreen>
   Timer? _feCountdownTimer;
   int _feSecondsRemaining = 0;
   bool _feShowResult = false;
-  // 서버에 이메일 조회 API 가 없어 실제 이메일은 보여줄 수 없다. 빈 값 = '인증만 확인됨'(가짜 이메일을 보여주지 않는다, #55).
+  // 서버가 인증번호를 확인한 뒤 돌려준 가린 이메일(여러 개면 줄바꿈). 비어 있으면 소셜 가입 또는 계정 없음(#55).
   String _feFoundEmail = '';
+  Set<String> _feSocialProviders = {};
+  bool _feNoAccount = false;
 
   @override
   void initState() {
@@ -384,6 +386,8 @@ class _LoginScreenState extends State<LoginScreen>
                     }
                     Navigator.pop(ctx);
                     try {
+                      // 메일 문구를 한국어 기본 양식으로 보낸다.
+                      await FirebaseAuth.instance.setLanguageCode('ko');
                       await FirebaseAuth.instance
                           .sendPasswordResetEmail(email: email);
                       _showToast('비밀번호 재설정 이메일을 발송했어요');
@@ -2304,19 +2308,28 @@ class _LoginScreenState extends State<LoginScreen>
                   _showToast('인증번호를 입력해 주세요');
                   return;
                 }
-                // 인증번호를 서버에서 실제로 확인한다(이전엔 확인 없이 가짜 이메일을 보여줬다).
-                final ok = await solapiSmsService.verifyCode(
+                // 인증번호 확인과 이메일 조회를 서버가 한 번에 한다(이메일은 가려서 온다, #55).
+                final found = await solapiSmsService.findEmailByPhone(
                   rawPhone: _fePhoneCtrl.text,
                   inputCode: _feCodeCtrl.text,
                 );
                 if (!mounted) return;
-                if (!ok) {
-                  _showToast('인증번호가 맞지 않거나 시간이 지났어요');
+                final accounts = found.accounts;
+                if (accounts == null) {
+                  _showToast(found.errorMessage ?? '인증번호가 맞지 않거나 시간이 지났어요');
                   return;
                 }
                 _feCountdownTimer?.cancel();
                 setState(() {
-                  _feFoundEmail = '';
+                  _feFoundEmail = accounts
+                      .where((a) => a.maskedEmail.isNotEmpty)
+                      .map((a) => a.maskedEmail)
+                      .join('\n');
+                  _feSocialProviders = accounts
+                      .where((a) => a.maskedEmail.isEmpty)
+                      .map((a) => a.provider)
+                      .toSet();
+                  _feNoAccount = accounts.isEmpty;
                   _feShowResult = true;
                 });
               },
@@ -2388,7 +2401,9 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                   const SizedBox(height: 20),
                   Text(
-                    _feFoundEmail.isEmpty ? '휴대폰 인증이 확인됐어요' : '가입된 이메일을 찾았어요',
+                    _feFoundEmail.isNotEmpty
+                        ? '가입된 이메일을 찾았어요'
+                        : (_feNoAccount ? '가입된 계정이 없어요' : '소셜 계정으로 가입하셨어요'),
                     style: const TextStyle(
                       fontSize: OomuTokens.fs20,
                       fontWeight: FontWeight.w700,
@@ -2397,9 +2412,11 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _feFoundEmail.isEmpty
-                        ? '이메일은 보안상 화면에 보여드리지 않아요.\n이 번호로 가입하셨다면 휴대폰 번호로 로그인해 주세요.'
-                        : '고객님의 OOMU 계정 이메일이에요',
+                    _feFoundEmail.isNotEmpty
+                        ? '고객님의 OOMU 계정 이메일이에요\n(개인정보 보호를 위해 일부를 가렸어요)'
+                        : (_feNoAccount
+                            ? '이 번호로 가입한 계정을 찾지 못했어요.\n다른 번호로 시도하거나 새로 가입해 주세요.'
+                            : '${_feSocialProviders.map((p) => p == 'kakao' ? '카카오' : p == 'naver' ? '네이버' : '소셜').join('·')} 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontSize: OomuTokens.fs14, color: colorTextMuted),

@@ -244,6 +244,41 @@ async function runTests() {
     assert.strictEqual(await app.isPhoneRegistered(fakeDb([]), '01012345678'), false);
   });
 
+  // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
+  await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
+    assert.strictEqual(app.maskEmail('test11@naver.com'), 'tes***@naver.com');
+    assert.strictEqual(app.maskEmail('ab@x.com'), 'a***@x.com');
+    assert.strictEqual(app.maskEmail('nope'), '');
+    assert.deepStrictEqual(app.describeAccount('u1', 'hello@x.com'), { provider: 'email', email: 'hel***@x.com' });
+    assert.deepStrictEqual(app.describeAccount('kakao_9', 'kakao_9@oomu.app'), { provider: 'kakao', email: '' });
+    assert.deepStrictEqual(app.describeAccount('naver_9', 'naver_9@oomu.app'), { provider: 'naver', email: '' });
+  });
+
+  await test('POST /api/auth/find-email rejects bad phone or code before touching the DB', async () => {
+    for (const body of [{}, { phone: '123', code: '123456' }, { phone: '01012345678', code: '12' }]) {
+      const res = await request('/api/auth/find-email', { method: 'POST', body });
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body.success, false);
+    }
+  });
+
+  await test('consumePhoneCode: 틀린 번호는 시도 횟수만 올리고, 맞으면 소비한다', async () => {
+    const salt = 'abc';
+    const hashedCode = require('crypto').createHash('sha256').update('123456' + salt).digest('hex');
+    const state = { data: { hashedCode, salt, expiresAt: Date.now() + 60000, attempts: 0 }, updates: [] };
+    const db = { collection: () => ({ doc: () => ({
+      get: async () => ({ exists: true, data: () => state.data }),
+      update: async (u) => { state.updates.push(u); }
+    }) }) };
+    const bad = await app.consumePhoneCode(db, '01012345678', '000000');
+    assert.strictEqual(bad.ok, false);
+    assert.strictEqual(state.updates.length, 1);
+    const good = await app.consumePhoneCode(db, '01012345678', '123456');
+    assert.strictEqual(good.ok, true);
+    assert.strictEqual(state.updates.length, 2);
+    assert.strictEqual(state.updates[1].verified, true);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);
