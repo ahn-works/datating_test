@@ -246,7 +246,7 @@ async function runTests() {
 
   // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
   await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
-    assert.strictEqual(app.maskEmail('test11@naver.com'), 'tes***@naver.com');
+    assert.strictEqual(app.maskEmail('sample11@example.com'), 'sam*****@example.com');
     assert.strictEqual(app.maskEmail('ab@x.com'), 'a***@x.com');
     assert.strictEqual(app.maskEmail('nope'), '');
     assert.deepStrictEqual(app.describeAccount('u1', 'hello@x.com'), { provider: 'email', email: 'hel***@x.com' });
