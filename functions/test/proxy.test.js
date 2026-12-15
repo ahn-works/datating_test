@@ -228,6 +228,22 @@ async function runTests() {
     }), /boom/);
   });
 
+  // #56: 가입 화면의 번호 중복 확인은 계정 정보 없이 true/false 만 돌려준다.
+  await test('isPhoneRegistered: private/contact 에 같은 번호가 있으면 true, 다른 문서 id 만 있으면 false', async () => {
+    const fakeDb = (docs) => ({
+      collectionGroup: (name) => {
+        assert.strictEqual(name, 'private');
+        return { where: (field, op, value) => {
+          assert.deepStrictEqual([field, op, value], ['phone', '==', '01012345678']);
+          return { limit: () => ({ get: async () => ({ docs }) }) };
+        } };
+      }
+    });
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'contact' }]), '01012345678'), true);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'other' }]), '01012345678'), false);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([]), '01012345678'), false);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);

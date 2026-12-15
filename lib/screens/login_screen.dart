@@ -490,16 +490,16 @@ class _LoginScreenState extends State<LoginScreen>
             .limit(1)
             .get();
         if (dupSnap.docs.isNotEmpty) {
-          final existingData = dupSnap.docs.first.data();
-          final existingEmail = (existingData['email'] ?? '기존 계정').toString();
-          _showToast('이미 가입된 번호예요 ($existingEmail). 기존 계정으로 로그인해 주세요.');
+          _showToast('이미 가입된 번호예요. 기존 계정으로 로그인해 주세요.');
           return;
         }
       } catch (_) {}
     }
 
     try {
-      final res = await solapiSmsService.sendVerificationCode(cleanPhone);
+      // 번호는 본인 외 못 읽는 private/contact 에 있어서 중복 확인은 서버가 한다(#56).
+      final res = await solapiSmsService.sendVerificationCode(cleanPhone,
+          checkDuplicate: true);
       if (res.isSuccess) {
         setState(() {
           _suPhoneCodeSent = true;

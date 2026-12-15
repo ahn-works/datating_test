@@ -60,4 +60,30 @@ void main() {
           isFalse);
     }
   });
+
+  test('checkDuplicate sends the flag and maps 409 to alreadyRegistered', () async {
+    final service = SolapiSmsService.withClient(MockClient((request) async {
+      expect(jsonDecode(request.body), {'phone': phone, 'checkDuplicate': true});
+      return http.Response(
+          '{"success":false,"code":"PHONE_ALREADY_REGISTERED"}', 409);
+    }));
+    final res =
+        await service.sendVerificationCode(phone, checkDuplicate: true);
+    expect(res.isSuccess, isFalse);
+    expect(res.alreadyRegistered, isTrue);
+  });
+
+  test('a plain 409 or 500 is not treated as already registered', () async {
+    for (final response in [
+      http.Response('{"success":false}', 409),
+      http.Response('{"success":false,"code":"X"}', 500),
+    ]) {
+      final service =
+          SolapiSmsService.withClient(MockClient((_) async => response));
+      final res =
+          await service.sendVerificationCode(phone, checkDuplicate: true);
+      expect(res.alreadyRegistered, isFalse);
+      expect(res.isSuccess, isFalse);
+    }
+  });
 }
