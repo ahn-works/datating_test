@@ -244,6 +244,14 @@ function getDb() {
   return admin.firestore();
 }
 
+// 가입 화면에서 번호 인증번호를 보내기 전에, 이미 그 번호로 가입한 계정이 있는지 서버가 확인한다(#56).
+// 번호는 users/{uid}/private/contact 에만 있고 클라이언트는 남의 문서를 읽을 수 없으므로 서버(Admin)만 조회할 수 있다.
+// 돌려주는 것은 true/false 뿐이다(이메일·uid·닉네임 등 계정 정보는 절대 응답에 담지 않는다).
+async function isPhoneRegistered(db, phone) {
+  const result = await db.collectionGroup('private').where('phone', '==', phone).limit(5).get();
+  return result.docs.some((doc) => doc.id === 'contact');
+}
+
 // -------------------------------------------------------------
 // 0. Health Check
 // -------------------------------------------------------------
@@ -265,6 +273,23 @@ app.post('/api/sms/send', async (req, res) => {
     }
 
     const db = getDb();
+
+    // 가입 화면만 checkDuplicate:true 로 부른다. 이미 가입된 번호면 문자를 보내지 않고(비용·스팸 방지) 알려준다.
+    // 조회 자체가 실패하면 가입을 막지 않고 로그만 남긴다(문자 발송은 계속).
+    if (req.body.checkDuplicate === true) {
+      try {
+        if (await isPhoneRegistered(db, cleanPhone)) {
+          return res.status(409).json({
+            success: false,
+            code: 'PHONE_ALREADY_REGISTERED',
+            message: '이미 가입된 번호예요. 기존 계정으로 로그인해 주세요.'
+          });
+        }
+      } catch (e) {
+        console.warn('[ServerProxy] phone duplicate lookup failed:', e.code || e.message);
+      }
+    }
+
     const verificationRef = db.collection('phone_verifications').doc(cleanPhone);
     const existingSnap = await verificationRef.get().catch(() => null);
 
@@ -804,4 +829,5 @@ module.exports = app;
 module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;
+module.exports.isPhoneRegistered = isPhoneRegistered;
 
