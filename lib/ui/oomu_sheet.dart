@@ -29,6 +29,9 @@ class OomuSheet extends StatelessWidget {
     // false 면 시트를 끌어서 닫는 동작을 끈다. 시트 안에서 칸을 누르는 일이 많은 시트는
     // PC 마우스가 클릭 중 살짝만 움직여도 '끌기'로 먹혀 클릭이 사라지기 때문(모임 일시).
     bool enableDrag = true,
+    // true 면 시트 바깥(어두운 곳)을 눌러 닫는다. 이 시트 래퍼(Align)가 화면 전체를 덮어
+    // 바깥 탭을 흡수하므로 기본 동작으론 안 닫힌다. 기본값 false = 기존 시트 동작 그대로.
+    bool tapOutsideToClose = false,
   }) {
     return showModalBottomSheet<T>(
       context: context,
@@ -37,14 +40,30 @@ class OomuSheet extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       // 바텀시트는 화면 아래에 붙인다(Center 는 세로 가운데로 떠 있게 만들었음)
-      builder: (ctx) => Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints:
-              const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
-          child: builder(ctx),
-        ),
-      ),
+      builder: (ctx) {
+        final sheet = Align(
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints:
+                const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
+            child: builder(ctx),
+          ),
+        );
+        if (!tapOutsideToClose) return sheet;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => Navigator.of(ctx).maybePop(),
+          // 시트 안쪽 탭은 여기서 끝낸다(바깥 탭 닫기로 번지지 않게)
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: OomuTokens.appFrameMaxWidth),
+              child: GestureDetector(onTap: () {}, child: builder(ctx)),
+            ),
+          ),
+        );
+      },
     );
   }
 
