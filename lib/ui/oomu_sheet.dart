@@ -26,10 +26,14 @@ class OomuSheet extends StatelessWidget {
     required BuildContext context,
     required WidgetBuilder builder,
     bool isScrollControlled = true,
+    // false 면 시트를 끌어서 닫는 동작을 끈다. 시트 안에서 칸을 누르는 일이 많은 시트는
+    // PC 마우스가 클릭 중 살짝만 움직여도 '끌기'로 먹혀 클릭이 사라지기 때문(모임 일시).
+    bool enableDrag = true,
   }) {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
+      enableDrag: enableDrag,
       backgroundColor: Colors.transparent,
       elevation: 0,
       // 바텀시트는 화면 아래에 붙인다(Center 는 세로 가운데로 떠 있게 만들었음)

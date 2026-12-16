@@ -1,3 +1,4 @@
+import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/ui/oomu_button.dart';
@@ -16,16 +17,26 @@ Future<MeetupScheduleChoice?> _open(
   addTearDown(tester.view.reset);
   MeetupScheduleChoice? result;
   await tester.pumpWidget(MaterialApp(
+    // 앱(main.dart)과 같은 설정: 마우스로도 끌어서 스크롤된다 → 가로 줄 안의 클릭과 경쟁한다
+    scrollBehavior: const MaterialScrollBehavior().copyWith(
+      dragDevices: {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      },
+    ),
     home: Scaffold(
       body: Builder(
         builder: (ctx) => Center(
           child: TextButton(
             onPressed: () async {
-              result = await showModalBottomSheet<MeetupScheduleChoice>(
-                context: ctx,
-                isScrollControlled: true,
-                builder: (_) => MeetupScheduleSheet(
-                    now: _now, initialDate: date, initialTime: time),
+              // 실제 앱이 쓰는 열기 함수 그대로(끌어서 닫기 끔 포함)
+              result = await MeetupScheduleSheet.show(
+                ctx,
+                initialDate: date,
+                initialTime: time,
+                now: _now,
               );
             },
             child: const Text('열기'),
@@ -47,18 +58,22 @@ Finder OomuCta() => find.byType(OomuButton);
 void main() {
   group('MeetupScheduleMath', () {
     test('오늘 가장 이른 30분 단위 시각은 지금 이후', () {
-      expect(MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 19, 10)),
+      expect(
+          MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 19, 10)),
           19 * 60 + 30);
-      expect(MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 19, 30)),
+      expect(
+          MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 19, 30)),
           19 * 60 + 30);
-      expect(MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 23, 40)),
+      expect(
+          MeetupScheduleMath.earliestStepToday(DateTime(2026, 12, 15, 23, 40)),
           isNull);
     });
 
     test('스테퍼는 최소~23:30 안에서만 움직인다', () {
       expect(MeetupScheduleMath.stepped(19 * 60 + 30, -30, min: 19 * 60 + 30),
           19 * 60 + 30);
-      expect(MeetupScheduleMath.stepped(23 * 60 + 30, 30, min: 0), 23 * 60 + 30);
+      expect(
+          MeetupScheduleMath.stepped(23 * 60 + 30, 30, min: 0), 23 * 60 + 30);
       expect(MeetupScheduleMath.stepped(19 * 60, 30, min: 0), 19 * 60 + 30);
     });
 
@@ -99,8 +114,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('time_19_30')));
       await tester.pump();
       expect(find.text('12월 15일 오후 7시 30분으로 정하기'), findsOneWidget);
-      expect(
-          find.text('오늘은 지금(오후 7:10) 이후 시각만 고를 수 있어요.'), findsOneWidget);
+      expect(find.text('오늘은 지금(오후 7:10) 이후 시각만 고를 수 있어요.'), findsOneWidget);
     });
 
     testWidgets('고른 시각이 있는 채로 오늘로 바꾸면 지난 시각은 비워진다', (tester) async {
@@ -131,6 +145,53 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('time_18_30')));
       await tester.pump();
       expect(find.text('1월 20일 오후 6시 30분으로 정하기'), findsOneWidget);
+    });
+
+    testWidgets('PC 마우스: 클릭 중 살짝 움직여도 날짜가 눌린다', (tester) async {
+      await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('time_21_0')));
+      await tester.pump();
+      // i: 오늘(12/15)+i 일. 마우스가 클릭 중 1~6px 움직인 경우(진짜 마우스는 흔들린다)
+      for (final e in const {2: 1.0, 3: 2.0, 4: 3.0, 5: 6.0}.entries) {
+        final center = tester.getCenter(find.byKey(ValueKey('day_${e.key}')));
+        final g =
+            await tester.startGesture(center, kind: PointerDeviceKind.mouse);
+        await g.moveBy(Offset(e.value, 0));
+        await g.up();
+        await tester.pump();
+        expect(find.text('12월 ${15 + e.key}일 오후 9시로 정하기'), findsOneWidget,
+            reason: '마우스가 ${e.value}px 움직인 클릭이 먹혀야 한다(day_${e.key})');
+      }
+    });
+
+    testWidgets('PC 마우스: 시각 칩·직접 정하기·± 도 살짝 움직인 클릭이 먹힌다', (tester) async {
+      await _open(tester);
+      Future<void> mouseClick(
+          String key, double jitterX, double jitterY) async {
+        final c = tester.getCenter(find.byKey(ValueKey(key)));
+        final g = await tester.startGesture(c, kind: PointerDeviceKind.mouse);
+        await g.moveBy(Offset(jitterX, jitterY));
+        await g.up();
+        await tester.pump();
+      }
+
+      await mouseClick('day_13', 3, 3); // 14번째 날(12/28): 이제 스크롤 없이 바로 보인다
+      await mouseClick('time_19_30', 2, 4);
+      expect(find.text('12월 28일 오후 7시 30분으로 정하기'), findsOneWidget);
+      await mouseClick('time_custom', 3, 3);
+      await mouseClick('step_plus', 3, 3);
+      expect(find.text('12월 28일 오후 8시로 정하기'), findsOneWidget);
+    });
+
+    testWidgets('360px 에서도 날짜 줄 한 칸은 44px 이상이다', (tester) async {
+      await _open(tester);
+      tester.view.physicalSize = const Size(360 * 2, 800 * 2);
+      await tester.pumpAndSettle();
+      for (final k in ['day_0', 'day_6', 'day_7', 'day_13']) {
+        final size = tester.getSize(find.byKey(ValueKey(k)));
+        expect(size.width, greaterThanOrEqualTo(44), reason: k);
+        expect(size.height, greaterThanOrEqualTo(44), reason: k);
+      }
     });
 
     testWidgets('360px 에서도 달력 날짜 칸은 44px 이상이다', (tester) async {
@@ -193,11 +254,7 @@ void main() {
           body: Builder(
             builder: (ctx) => TextButton(
               onPressed: () async {
-                got = await showModalBottomSheet<MeetupScheduleChoice>(
-                  context: ctx,
-                  isScrollControlled: true,
-                  builder: (_) => MeetupScheduleSheet(now: _now),
-                );
+                got = await MeetupScheduleSheet.show(ctx, now: _now);
               },
               child: const Text('열기'),
             ),
@@ -218,13 +275,15 @@ void main() {
 
     testWidgets('이미 고른 값으로 열면 그대로 보인다', (tester) async {
       await _open(tester,
-          date: DateTime(2026, 12, 18), time: const TimeOfDay(hour: 19, minute: 30));
+          date: DateTime(2026, 12, 18),
+          time: const TimeOfDay(hour: 19, minute: 30));
       expect(find.text('12월 18일 오후 7시 30분으로 정하기'), findsOneWidget);
     });
 
     testWidgets('이미 지난 값으로 열면 비우고 다시 고르게 한다', (tester) async {
       await _open(tester,
-          date: DateTime(2026, 12, 15), time: const TimeOfDay(hour: 12, minute: 0));
+          date: DateTime(2026, 12, 15),
+          time: const TimeOfDay(hour: 12, minute: 0));
       expect(find.text('시간을 골라 주세요'), findsOneWidget);
     });
   });
