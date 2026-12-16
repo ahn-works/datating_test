@@ -16,6 +16,7 @@
 - 스킬: `oomu-work-loop`(순서) · `design-spec`(시안) · `design-20`·`ui-check`(검수) · `feature-match`(연결) · `code-health`(정리)
 - 에이전트 3개만, 늘리지 않는다: `oomu-tester`(실측) · `oomu-auditor`(검수, 작업자와 별개) · `oomu-recorder`(기록·복구 요약·위치).
 - **검수·캡처·전체 코드 읽기는 메인 대화에서 하지 않는다**(서브에이전트가 판정만 돌려준다).
+- **디자인을 바꾸는 작업은 코드 전에 시안을 먼저 대표님께 보여주고(2~3안·잃는 것), 고른 뒤에만 코드로 옮긴다**(고른 안 없이 화면 코드 수정·main 반영 금지). 시안은 대화에 바로 보이는 형태(Artifact 또는 이미지)로.
 - 백엔드 보호구역(`lib/services/`·인증·R2·DB 스키마·규칙·functions·workers)은 읽기만, 바꾸려면 커밋 메시지에 `[approved: 이유]`. 기존 `onTap`·Stream·props·상태변수·import 를 지우지 않는다. (훅 + CI 가 막는다)
 
 ## 3. 대표님이 반복해서 말한 것
