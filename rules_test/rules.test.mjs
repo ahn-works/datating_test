@@ -674,3 +674,85 @@ describe('6. notifications / reports / inquiries / 공개 컬렉션', () => {
     });
   }
 });
+
+// ---------------------------------------------------------------------------
+describe('7. users/{uid}/reviews — 모임장 후기 (M5·#65)', () => {
+  // 후기를 받는 사람 = 모임장(meetups.hostUid), 쓰는 사람 = 같은 모임 채팅방 참여자.
+  // 문서 ID = `${작성자uid}_${meetupId}` 라서 한 사람이 한 모임에 후기 1개만 남길 수 있다.
+  const review = (over = {}) => ({
+    reviewerUid: BOB,
+    meetupId: 'm1',
+    stars: 5,
+    text: '시간 약속을 잘 지켜요',
+    createdAt: serverTimestamp(),
+    ...over,
+  });
+  const path = (host = ALICE, reviewer = BOB, meetup = 'm1') => `users/${host}/reviews/${reviewer}_${meetup}`;
+
+  beforeEach(() =>
+    seed(async (db) => {
+      await setDoc(doc(db, 'meetups/m1'), { hostUid: ALICE, title: '동네 카페' });
+      await setDoc(doc(db, 'chatRooms/m1'), { participants: [ALICE, BOB], hostUid: ALICE });
+    }));
+
+  test('같은 모임 참여자는 모임장에게 후기를 남길 수 있다', async () => {
+    await assertSucceeds(setDoc(doc(as(BOB), path()), review()));
+  });
+
+  test('비로그인은 후기를 쓸 수 없다', async () => {
+    await assertFails(setDoc(doc(anon(), path()), review()));
+  });
+
+  test('모임 참여자가 아니면 쓸 수 없다', async () => {
+    await assertFails(setDoc(doc(as(CAROL), path(ALICE, CAROL)), review({ reviewerUid: CAROL })));
+  });
+
+  test('자기 자신에게는 쓸 수 없다', async () => {
+    await assertFails(setDoc(doc(as(ALICE), path(ALICE, ALICE)), review({ reviewerUid: ALICE })));
+  });
+
+  test('모임장이 아닌 사람 앞으로는 쓸 수 없다', async () => {
+    await assertFails(setDoc(doc(as(BOB), path(CAROL, BOB)), review()));
+  });
+
+  test('작성자 uid 위조·문서 ID 불일치 거부', async () => {
+    await assertFails(setDoc(doc(as(BOB), path()), review({ reviewerUid: CAROL })));
+    await assertFails(setDoc(doc(as(BOB), `users/${ALICE}/reviews/아무아이디`), review()));
+    await assertFails(setDoc(doc(as(BOB), path()), review({ meetupId: 'm2' })));
+  });
+
+  for (const [name, over] of [
+    ['별점 0', { stars: 0 }],
+    ['별점 6', { stars: 6 }],
+    ['별점 소수', { stars: 4.5 }],
+    ['빈 후기', { text: '' }],
+    ['201자 후기', { text: 'ㅇ'.repeat(201) }],
+    ['허용 안 된 필드', { verified: true }],
+    ['클라이언트가 정한 시각', { createdAt: new Date('2020-01-01') }],
+  ]) {
+    test(`${name} 거부`, async () => {
+      await assertFails(setDoc(doc(as(BOB), path()), review(over)));
+    });
+  }
+
+  test('이미 쓴 후기는 수정할 수 없다 (한 모임에 1개)', async () => {
+    await assertSucceeds(setDoc(doc(as(BOB), path()), review()));
+    await assertFails(setDoc(doc(as(BOB), path()), review({ stars: 1 })));
+    await assertFails(updateDoc(doc(as(BOB), path()), { stars: 1 }));
+  });
+
+  test('로그인 사용자는 읽을 수 있고 비로그인은 못 읽는다', async () => {
+    await seed((db) => setDoc(doc(db, path()), { reviewerUid: BOB, meetupId: 'm1', stars: 5, text: 'ㅇ', createdAt: new Date() }));
+    await assertSucceeds(getDoc(doc(as(ALICE), path())));
+    await assertSucceeds(getDoc(doc(as(CAROL), path())));
+    await assertSucceeds(getDocs(collection(as(ALICE), `users/${ALICE}/reviews`)));
+    await assertFails(getDoc(doc(anon(), path())));
+  });
+
+  test('삭제는 작성자(또는 관리자)만', async () => {
+    await seed((db) => setDoc(doc(db, path()), { reviewerUid: BOB, meetupId: 'm1', stars: 5, text: 'ㅇ', createdAt: new Date() }));
+    await assertFails(deleteDoc(doc(as(ALICE), path())));
+    await assertFails(deleteDoc(doc(as(CAROL), path())));
+    await assertSucceeds(deleteDoc(doc(as(BOB), path())));
+  });
+});

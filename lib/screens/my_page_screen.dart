@@ -1227,15 +1227,19 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              Text(
-                                hasManner
-                                    ? (reviewCount > 0
-                                        ? '받은 후기 $reviewCount개'
-                                        : '받은 후기 없음')
-                                    : '매너온도가 아직 등록되지 않았어요',
-                                style: const TextStyle(
-                                  color: OomuTokens.textSecondary,
-                                  fontSize: OomuTokens.fs12,
+                              _ReviewCount(
+                                uid: activeUid,
+                                fallback: reviewCount,
+                                builder: (liveCount) => Text(
+                                  hasManner
+                                      ? (liveCount > 0
+                                          ? '받은 후기 $liveCount개'
+                                          : '받은 후기 없음')
+                                      : '매너온도가 아직 등록되지 않았어요',
+                                  style: const TextStyle(
+                                    color: OomuTokens.textSecondary,
+                                    fontSize: OomuTokens.fs12,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1309,11 +1313,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                       );
                     },
                   ),
-                  _buildMenuItem(
-                    icon: Icons.star_outline_rounded,
-                    title: '받은 후기',
-                    badge: '$reviewCount',
-                    onTap: _showReviewsModal,
+                  _ReviewCount(
+                    uid: activeUid,
+                    fallback: reviewCount,
+                    builder: (liveCount) => _buildMenuItem(
+                      icon: Icons.star_outline_rounded,
+                      title: '받은 후기',
+                      badge: '$liveCount',
+                      onTap: _showReviewsModal,
+                    ),
                   ),
 
                   // 4. 간격 밴드 (Gap Band)
@@ -1910,6 +1918,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                   builder: (context, snapshot) {
                     final docs = snapshot.data?.docs ?? [];
                     final int count = docs.length;
+                    final bool loadFailed = snapshot.hasError;
+                    final double avgStars = count == 0
+                        ? 0
+                        : docs
+                                .map((d) => (d.data()['stars'] is num)
+                                    ? (d.data()['stars'] as num).toDouble()
+                                    : 0.0)
+                                .fold<double>(0, (a, b) => a + b) /
+                            count;
 
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1921,15 +1938,29 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 style: const TextStyle(
                                     fontSize: OomuTokens.fs18, fontWeight: FontWeight.bold)),
                             if (count > 0)
-                              const Text('100% 만족',
-                                  style: TextStyle(
+                              Text('평균 ${avgStars.toStringAsFixed(1)}점',
+                                  style: const TextStyle(
                                       fontSize: OomuTokens.fs14,
                                       fontWeight: FontWeight.bold,
                                       color: OomuTokens.coral)),
                           ],
                         ),
                         const SizedBox(height: 16),
-                        if (count == 0)
+                        if (loadFailed)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 36),
+                            child: Center(
+                              child: Text(
+                                '후기를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: OomuTokens.fs14,
+                                  color: Colors.grey.shade600,
+                                ),
+                              ),
+                            ),
+                          )
+                        else if (count == 0)
                           Padding(
                             padding: const EdgeInsets.symmetric(vertical: 36),
                             child: Center(
@@ -1975,7 +2006,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                       rData['title'] ??
                                       '동네 모임')
                                   .toString();
-                              final time = (rData['time'] ?? '최근').toString();
+                              final created = rData['createdAt'];
+                              final String time = rData['time'] != null
+                                  ? rData['time'].toString()
+                                  : (created is Timestamp
+                                      ? '${created.toDate().month}월 ${created.toDate().day}일'
+                                      : '최근');
+                              final stars = rData['stars'] is num
+                                  ? (rData['stars'] as num).toInt()
+                                  : 0;
                               return ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 leading: const CircleAvatar(
@@ -1990,7 +2029,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                       fontWeight: FontWeight.w600),
                                 ),
                                 subtitle: Text(
-                                  '$meetupTitle · $time',
+                                  stars > 0
+                                      ? '별점 $stars점 · $meetupTitle · $time'
+                                      : '$meetupTitle · $time',
                                   style: const TextStyle(
                                       fontSize: OomuTokens.fs12,
                                       color: OomuTokens.textSecondary),
@@ -2014,6 +2055,36 @@ class _MyPageScreenState extends State<MyPageScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const ReportHistoryScreen()),
+    );
+  }
+}
+
+/// 받은 후기 개수를 users/{uid}/reviews 에서 실시간으로 센다.
+/// 읽지 못하거나 로그인 전이면 [fallback] 을 쓴다.
+class _ReviewCount extends StatelessWidget {
+  const _ReviewCount({
+    required this.uid,
+    required this.fallback,
+    required this.builder,
+  });
+
+  final String uid;
+  final int fallback;
+  final Widget Function(int count) builder;
+
+  @override
+  Widget build(BuildContext context) {
+    if (uid.isEmpty || uid == 'guest' || Firebase.apps.isEmpty) {
+      return builder(fallback);
+    }
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('reviews')
+          .snapshots(),
+      builder: (context, snapshot) =>
+          builder(snapshot.hasData ? snapshot.data!.docs.length : fallback),
     );
   }
 }

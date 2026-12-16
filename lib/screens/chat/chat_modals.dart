@@ -1348,7 +1348,7 @@ class ChatModals {
                     ),
                     const SizedBox(height: OomuTokens.s8),
                     const Text(
-                      '이번 모임은 어떠셨나요? 별점과 솔직한 후기를 남겨주세요.\n작성하신 별점은 상대방의 매너 온도에 즉시 반영됩니다.',
+                      '이번 모임은 어떠셨나요? 별점과 솔직한 후기를 남겨주세요.\n작성하신 후기는 모임장의 \'받은 후기\'에 남아요.',
                       style: TextStyle(
                           color: OomuTokens.textSecondary,
                           fontSize: OomuTokens.fs12,

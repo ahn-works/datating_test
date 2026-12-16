@@ -13,6 +13,7 @@ import '../widgets/live_profile.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
+import '../utils/host_review.dart';
 import '../widgets/naver_map_view.dart';
 import 'chat/chat_modals.dart';
 import 'chat/chat_system_cards.dart';
@@ -143,6 +144,32 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         content: Text(text),
       ));
     }
+  }
+
+  /// 모임 후기: 모임장이 아닌 참여자의 후기는 모임장의 users/{uid}/reviews 에
+  /// 먼저 저장하고(모임당 1개), 저장되면 기존처럼 채팅 메시지도 남긴다.
+  Future<void> _submitReview(Map<String, dynamic> data) async {
+    final reviewer = _uid;
+    final hostUid = (_roomData?['hostUid'] ?? '').toString();
+    if (reviewer != null && hostUid.isNotEmpty && hostUid != reviewer) {
+      final result = await saveHostReview(
+        hostUid: hostUid,
+        reviewerUid: reviewer,
+        meetupId: widget.chatRoomId.trim(),
+        stars: (data['stars'] as num?)?.toInt() ?? 5,
+        text: (data['review'] ?? '').toString(),
+      );
+      if (!mounted) return;
+      if (result == HostReviewResult.alreadyReviewed) {
+        _showFailure('이 모임에는 이미 후기를 남겼어요.');
+        return;
+      }
+      if (result == HostReviewResult.failed) {
+        _showFailure('후기를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        return;
+      }
+    }
+    await _addMessage(data);
   }
 
   Future<bool> _addMessage(Map<String, dynamic> msgData) async {
@@ -346,7 +373,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         'desc': '모임 종료 후 비공개 호감 매칭이 오픈됐어요! 마음에 드는 멤버를 선택해 보세요.',
         'secretChoices': <String>[],
       }),
-      onReview: () => ChatModals.showReview(context, onCreated: _addMessage),
+      onReview: () => ChatModals.showReview(context, onCreated: _submitReview),
     );
   }
 
