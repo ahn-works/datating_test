@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:flutter/material.dart';
 
 import '../ui/oomu_button.dart';
@@ -29,8 +31,7 @@ class MeetupScheduleMath {
   /// 자정 직전이라 오늘 남은 시각이 없으면 null.
   static int? earliestStepToday(DateTime now) {
     final nowMin = now.hour * 60 + now.minute;
-    final stepped =
-        ((nowMin + stepMinutes - 1) ~/ stepMinutes) * stepMinutes;
+    final stepped = ((nowMin + stepMinutes - 1) ~/ stepMinutes) * stepMinutes;
     return stepped > lastMinuteOfDay ? null : stepped;
   }
 
@@ -95,12 +96,17 @@ class MeetupScheduleSheet extends StatefulWidget {
     BuildContext context, {
     DateTime? initialDate,
     TimeOfDay? initialTime,
+    @visibleForTesting DateTime? now,
   }) {
     return OomuSheet.show<MeetupScheduleChoice>(
       context: context,
+      // 끌어서 닫기를 끈다: PC 마우스가 클릭 중 살짝 움직이면 끌기로 먹혀 날짜·시각 클릭이 사라졌다.
+      // 닫기는 바깥 영역 탭·뒤로가기로 한다.
+      enableDrag: false,
       builder: (ctx) => MeetupScheduleSheet(
         initialDate: initialDate,
         initialTime: initialTime,
+        now: now,
       ),
     );
   }
@@ -214,52 +220,65 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
         constraints: BoxConstraints(
           maxHeight: MediaQuery.of(context).size.height * 0.8,
         ),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            OomuTokens.pagePadding,
-            0,
-            OomuTokens.pagePadding,
-            OomuTokens.s20,
+        // 앱은 마우스 끌기로도 스크롤되게 해 두었는데(main.dart), 그러면 PC 에서 클릭 중
+        // 살짝 움직인 클릭이 스크롤로 먹힌다. 시트 안에서는 마우스 끌기만 끈다(휠·터치는 그대로).
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: const {
+              PointerDeviceKind.touch,
+              PointerDeviceKind.stylus,
+              PointerDeviceKind.invertedStylus,
+              PointerDeviceKind.trackpad,
+            },
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _sectionLabel(
-                '날짜',
-                action: _calendarOpen ? '달력 닫기' : '날짜 직접 정하기',
-                onAction: () => setState(() => _calendarOpen = !_calendarOpen),
-              ),
-              const SizedBox(height: OomuTokens.s8),
-              _dayStrip(),
-              if (_calendarOpen) ...[
-                const SizedBox(height: OomuTokens.s12),
-                _calendar(),
-              ],
-              const SizedBox(height: OomuTokens.s20),
-              _sectionLabel('시간'),
-              const SizedBox(height: OomuTokens.s8),
-              _timeChips(),
-              if (_custom) ...[
-                const SizedBox(height: OomuTokens.s12),
-                _stepper(),
-              ],
-              if (_isToday) ...[
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(
+              OomuTokens.pagePadding,
+              0,
+              OomuTokens.pagePadding,
+              OomuTokens.s20,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _sectionLabel(
+                  '날짜',
+                  action: _calendarOpen ? '달력 닫기' : '날짜 직접 정하기',
+                  onAction: () =>
+                      setState(() => _calendarOpen = !_calendarOpen),
+                ),
                 const SizedBox(height: OomuTokens.s8),
-                Text(
-                  '오늘은 지금(${MeetupScheduleMath.timeLabel(_now.hour, _now.minute)}) 이후 시각만 고를 수 있어요.',
-                  style: const TextStyle(
-                    fontSize: OomuTokens.fs12,
-                    color: OomuTokens.textMuted,
+                _dayStrip(),
+                if (_calendarOpen) ...[
+                  const SizedBox(height: OomuTokens.s12),
+                  _calendar(),
+                ],
+                const SizedBox(height: OomuTokens.s20),
+                _sectionLabel('시간'),
+                const SizedBox(height: OomuTokens.s8),
+                _timeChips(),
+                if (_custom) ...[
+                  const SizedBox(height: OomuTokens.s12),
+                  _stepper(),
+                ],
+                if (_isToday) ...[
+                  const SizedBox(height: OomuTokens.s8),
+                  Text(
+                    '오늘은 지금(${MeetupScheduleMath.timeLabel(_now.hour, _now.minute)}) 이후 시각만 고를 수 있어요.',
+                    style: const TextStyle(
+                      fontSize: OomuTokens.fs12,
+                      color: OomuTokens.textMuted,
+                    ),
                   ),
+                ],
+                const SizedBox(height: OomuTokens.s20),
+                OomuButton(
+                  label: ctaLabel,
+                  onPressed: canSubmit ? _submit : null,
                 ),
               ],
-              const SizedBox(height: OomuTokens.s20),
-              OomuButton(
-                label: ctaLabel,
-                onPressed: canSubmit ? _submit : null,
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -285,8 +304,7 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 44),
               child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: OomuTokens.s8),
+                padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s8),
                 child: Align(
                   alignment: Alignment.centerRight,
                   widthFactor: 1,
@@ -306,62 +324,72 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
     );
   }
 
+  /// 오늘부터 14일을 7칸 x 2줄로 깐다. 가로 스크롤(ListView)로 두면 PC 마우스가 클릭 중
+  /// 살짝만 움직여도(앱이 마우스 끌기 스크롤을 켜 둠) 스크롤로 인식돼 클릭이 사라진다.
   Widget _dayStrip() {
     final today = MeetupScheduleMath.dayOf(_now);
-    return SizedBox(
-      height: 72,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: 14,
-        separatorBuilder: (_, __) => const SizedBox(width: OomuTokens.s8),
-        itemBuilder: (context, i) {
-          final d = today.add(Duration(days: i));
-          final selected =
-              _date != null && MeetupScheduleMath.sameDay(_date!, d);
-          final name = i == 0
-              ? '오늘'
-              : i == 1
-                  ? '내일'
-                  : _dow[d.weekday % 7];
-          final weekend = d.weekday == DateTime.sunday;
-          return _selectable(
-            key: ValueKey('day_$i'),
-            selected: selected,
-            width: 56,
-            height: 72,
-            semanticsLabel: '${d.month}월 ${d.day}일 $name',
-            onTap: () => _pickDate(d),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  name,
-                  style: TextStyle(
-                    fontSize: OomuTokens.fs12,
-                    color: selected
-                        ? OomuTokens.coralText
-                        : (weekend
-                            ? OomuTokens.coralText
-                            : OomuTokens.textMuted),
-                  ),
+    return LayoutBuilder(builder: (context, c) {
+      // 360px 에서도 한 칸이 44px 이상이 되게 좁은 화면은 간격을 줄인다.
+      final gap = c.maxWidth >= 332 ? OomuTokens.s4 : 2.0;
+      Widget cell(int i) {
+        final d = today.add(Duration(days: i));
+        final selected = _date != null && MeetupScheduleMath.sameDay(_date!, d);
+        final name = i == 0
+            ? '오늘'
+            : i == 1
+                ? '내일'
+                : _dow[d.weekday % 7];
+        final sunday = d.weekday == DateTime.sunday;
+        return _selectable(
+          key: ValueKey('day_$i'),
+          selected: selected,
+          height: 64,
+          semanticsLabel: '${d.month}월 ${d.day}일 $name',
+          onTap: () => _pickDate(d),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: OomuTokens.fs12,
+                  color: selected || sunday
+                      ? OomuTokens.coralText
+                      : OomuTokens.textMuted,
                 ),
-                const SizedBox(height: OomuTokens.s4),
-                Text(
-                  '${d.day}',
-                  style: TextStyle(
-                    fontSize: OomuTokens.fs18,
-                    fontWeight: OomuTokens.w700,
-                    color: selected
-                        ? OomuTokens.coralText
-                        : OomuTokens.textPrimary,
-                  ),
+              ),
+              const SizedBox(height: OomuTokens.s4),
+              Text(
+                '${d.day}',
+                style: TextStyle(
+                  fontSize: OomuTokens.fs16,
+                  fontWeight: OomuTokens.w700,
+                  color:
+                      selected ? OomuTokens.coralText : OomuTokens.textPrimary,
                 ),
+              ),
+            ],
+          ),
+        );
+      }
+
+      Widget weekRow(int from) => Row(
+            children: [
+              for (var k = 0; k < 7; k++) ...[
+                if (k > 0) SizedBox(width: gap),
+                Expanded(child: cell(from + k)),
               ],
-            ),
+            ],
           );
-        },
-      ),
-    );
+
+      return Column(
+        children: [
+          weekRow(0),
+          SizedBox(height: gap),
+          weekRow(7),
+        ],
+      );
+    });
   }
 
   Widget _calendar() {
@@ -490,20 +518,20 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s4),
               child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                MeetupScheduleMath.timeLabel(h, m),
-                style: TextStyle(
-                  fontSize: OomuTokens.fs14,
-                  fontWeight: OomuTokens.w600,
-                  color: past
-                      ? OomuTokens.textTertiary
-                      : (selected
-                          ? OomuTokens.coralText
-                          : OomuTokens.textPrimary),
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  MeetupScheduleMath.timeLabel(h, m),
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs14,
+                    fontWeight: OomuTokens.w600,
+                    color: past
+                        ? OomuTokens.textTertiary
+                        : (selected
+                            ? OomuTokens.coralText
+                            : OomuTokens.textPrimary),
+                  ),
                 ),
               ),
-            ),
             ),
           ),
         ),
