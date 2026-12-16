@@ -1,10 +1,10 @@
 # Spot 모임 앱 — 전국 유저 활동 권역별 모임·이벤트 & 로컬 핫플 자동 수집 현황
 
-- **최종 업데이트**: `2026-12-16 01:17:10 KST`
+- **최종 업데이트**: `2026-12-16 18:57:05 KST`
 - **커버리지 권역 수**: 18개 권역 (권역당 최소 10개 이상 로컬 핫플·트렌드 음식·지역 행사 보장)
-- **총 수집 이벤트 수**: 180건
+- **총 수집 이벤트 수**: 218건
 
-## 서울특별시 마포구 (10건)
+## 서울특별시 마포구 (13건)
 - **매칭 동네 키워드**: 서교동, 연남동, 망원동, 합정동, 홍대, 연트럴파크, 망원한강공원
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -19,8 +19,11 @@
 | 🍢 망원시장 먹방 | 망원시장 투어 (고추장불고기·수제고로케·닭강정) 소분 먹방 | 서울 마포구 망원동 망원시장 | `일상 & 푸드 > 동네 맛집 & 소셜 다이닝` | [상세 보기](https://search.naver.com/search.naver?query=%EB%A7%9D%EC%9B%90%EC%8B%9C%EC%9E%A5%20%ED%88%AC%EC%96%B4%20%28%EA%B3%A0%EC%B6%94%EC%9E%A5%EB%B6%88%EA%B3%A0%EA%B8%B0%C2%B7%EC%88%98%EC%A0%9C%EA%B3%A0%EB%A1%9C%EC%BC%80%C2%B7%EB%8B%AD%EA%B0%95%EC%A0%95%29%20%EC%86%8C%EB%B6%84%20%EB%A8%B9%EB%B0%A9) |
 | 🎨 연남 원데이 | 연남동 향수 조향 & 터프팅 공방 주말 원데이 클래스 | 서울 마포구 연남동 미로길 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%B0%EB%82%A8%EB%8F%99%20%ED%96%A5%EC%88%98%20%EC%A1%B0%ED%96%A5%20%26%20%ED%84%B0%ED%94%84%ED%8C%85%20%EA%B3%B5%EB%B0%A9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4) |
 | 🍸 합정 루프탑 | 상수·합정 한강 야경 루프탑 바 칵테일 소셜 파티 | 서울 마포구 합정동 | `일상 & 푸드 > 동네 술 한잔` | [상세 보기](https://search.naver.com/search.naver?query=%EC%83%81%EC%88%98%C2%B7%ED%95%A9%EC%A0%95%20%ED%95%9C%EA%B0%95%20%EC%95%BC%EA%B2%BD%20%EB%A3%A8%ED%94%84%ED%83%91%20%EB%B0%94%20%EC%B9%B5%ED%85%8C%EC%9D%BC%20%EC%86%8C%EC%85%9C%20%ED%8C%8C%ED%8B%B0) |
+| 🥐 서교동 핫플·맛집 | 마포 서교동 서울형 키즈카페, 성탄 맞아 「서현 크리스마스 아트 페스티벌」 연계 마술공연 | 서울특별시 서교동 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMiUEFVX3lxTE9veTNpZ2hzYVR0b3dqZXp5NU1kOFM2YVEtVDY3Ry1PVWNWZ0ZKQ3I2ZEhtZWVtSmdzSncycHlqX2RSQUxDMl9sa21WTHNvemJj?oc=5) |
+| 🎪 서교동 지역축제·행사 | 웃음으로 하나 된 마포…‘2026 서울 코미디페스티벌’ 460여 시민과 성황 | 서울특별시 서교동 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiaEFVX3lxTFBKbWl6a2VYNmlsMDI1cWlGRjJpbVpTQzhUbzZOOHFOenF4Z2E2dzE3OUg4Z2RzVWo1dUpmelV5Qzc1RUpic3RZVTlGVlBXNlBYZERuQi1mdDJyTU9OYm1EV3BSbHZKcHVw?oc=5) |
+| 🎨 서교동 원데이·클래스 | [홍대/공간대여]모임을 위한 홍대 독립 공간 5 | 서울특별시 서교동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://news.google.com/rss/articles/CBMiR0FVX3lxTFBMMlVOSUdfWkc1M2o0OFl4UUtqV3BjRVZ4SW03XzBPUVdlWWRyRjdFN0hPalhCQWdfZndrLUl3dHJEcnBwVmln?oc=5) |
 
-## 서울특별시 성동구 (10건)
+## 서울특별시 성동구 (13건)
 - **매칭 동네 키워드**: 성수동, 성수, 서울숲, 뚝섬, 왕십리
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -35,8 +38,11 @@
 | 🏃 성수동 나이트런 | 성수동 야간 5km 러닝 크루 & 건강 스무디 번개 | 서울특별시 성수동 공원 | `문화 & 엔터 > 러닝 & 피트니스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%84%B1%EC%88%98%EB%8F%99%20%EC%95%BC%EA%B0%84%205km%20%EB%9F%AC%EB%8B%9D%20%ED%81%AC%EB%A3%A8%20%26%20%EA%B1%B4%EA%B0%95%20%EC%8A%A4%EB%AC%B4%EB%94%94%20%EB%B2%88%EA%B0%9C) |
 | 🍷 서울숲 와인·LP바 | 서울숲 감성 LP 바이닐 바 & 하이볼·내추럴 와인 소셜 모임 | 서울특별시 서울숲 | `일상 & 푸드 > 동네 술 한잔` | [상세 보기](https://search.naver.com/search.naver?query=%EC%84%9C%EC%9A%B8%EC%88%B2%20%EA%B0%90%EC%84%B1%20LP%20%EB%B0%94%EC%9D%B4%EB%8B%90%20%EB%B0%94%20%26%20%ED%95%98%EC%9D%B4%EB%B3%BC%C2%B7%EB%82%B4%EC%B6%94%EB%9F%B4%20%EC%99%80%EC%9D%B8%20%EC%86%8C%EC%85%9C%20%EB%AA%A8%EC%9E%84) |
 | ✨ 성수동 팝업·마켓 | 성수동 주말 플리마켓 & 로컬 팝업스토어 동행 투어 | 서울특별시 성수동 문화거리 | `문화 & 엔터 > 전시 & 팝업스토어` | [상세 보기](https://search.naver.com/search.naver?query=%EC%84%B1%EC%88%98%EB%8F%99%20%EC%A3%BC%EB%A7%90%20%ED%94%8C%EB%A6%AC%EB%A7%88%EC%BC%93%20%26%20%EB%A1%9C%EC%BB%AC%20%ED%8C%9D%EC%97%85%EC%8A%A4%ED%86%A0%EC%96%B4%20%EB%8F%99%ED%96%89%20%ED%88%AC%EC%96%B4) |
+| 🥐 성수동 핫플·맛집 | 10월 성수에서 뭐 하지?｜놓치면 아쉬운 성수 팝업 일정 총정리 | 서울특별시 성수동 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMiVkFVX3lxTFBuVTJsamt2TDcwQ1VsY1JrVkNIN1V6NGZqTkdzQU1QMjBDQjVPcmFUOHhzYy1lV0t5SXYzeUZZYXhrRGhGeldPdkZlWUtTNWU1Qnk2MTdB?oc=5) |
+| 🥐 성수동 핫플·맛집 | "백화점이 성수동을 삼켰다"···2030 몰린 신세계 강남, '4조' 눈앞 | 서울특별시 성수동 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMickFVX3lxTFBJR3BkbFJQek1tZS0zUUVRNF9zSkJLcHJ6MWZ1S2tKLWJGMWFNb2ZKWTRWb3FWaVRSYnllRzdTUGladWk1ZEozZkNlRTJGSlFLMFJLSnBYcWtXMjJiRUJzaVZ3YUNEOHJiR19xdDB1MGdIUQ?oc=5) |
+| 🥐 성수동 핫플·맛집 | "제품명에 '성수' 넣자 매출 1위"…GS25 디저트 브랜드 전략 통했다 | 서울특별시 성수동 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMiVkFVX3lxTFBKU3BDSzlJYnphWlVGV3F2NDVZNlBhZERVcFpueEJXZlNkRmg3QWM3LVVKRzNJcElPTVI0T0ZRM2dpaFhHc29XSk5teEtlNWs2dlZUZHVn?oc=5) |
 
-## 서울특별시 강남·송파·용산 (10건)
+## 서울특별시 강남·송파·용산 (13건)
 - **매칭 동네 키워드**: 강남구, 신사동, 역삼동, 송파구, 잠실동, 잠실, 용산구, 한남동, 이태원동, 여의도동
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -51,8 +57,11 @@
 | 🎨 역삼동 원데이클래스 | 역삼동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 서울특별시 역삼동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%AD%EC%82%BC%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 신사동 보드게임 | 신사동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 서울특별시 신사동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%8B%A0%EC%82%AC%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 강남구 버스킹·축제 | 강남구 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 서울특별시 강남구 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B0%95%EB%82%A8%EA%B5%AC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 강남구 지역축제·행사 | 서울시 강남구, ‘2026 강남페스티벌’ 중간점검… 그랜드 퍼레이드 준비 본격화 | 서울특별시 강남구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiX0FVX3lxTFBWQzVXcEdBMzBPYWVid3ZWRnZNOXRrbnkzakJSaWtmQTQwZ0VzQl9IcnlDeXN5QVppTlhBZVE3bmVtUklpV1FETDNUVmRhMUJGdUZQVTBjbDFINnNvN1ZV?oc=5) |
+| 🎨 강남구 원데이·클래스 | 유관기관소식 | 서울특별시 강남구 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://news.google.com/rss/articles/CBMipgFBVV95cUxQb2VnS0JDeXRKOWg5VlpOMEFJdzNnNG9zUEl3dVhRdi1UQnZHazJMcktRUzNxdWlibkFiV2FTTW1LQ0tBUk9YeC1ZbTgzX29VT0dibVY0SmljUmVURm42WjdwaVBaUWwwZkFDczhoR1Zkd1BCN0ZveVZtSm83Zk0xdjZGcDJGU0R0bHFZejUzX1hNZ1daOWNDTFJjeWpfVmVncjJXUTdn?oc=5) |
+| 🎨 강남구 원데이·클래스 | 유관기관소식 | 서울특별시 강남구 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://news.google.com/rss/articles/CBMizwFBVV95cUxQamhyZTQzNVY5ZG9FYWotVDBzLUNvMTBUeUtHVnFqWlhON2xRYl8wbUQ3YjRfVWtPSldBRTBBcHhkR1J1SGhXVk9wMlQ3YmNLUjJuR0Y5cUZfU3VWNTZob1oweGd2YUlkWWpCVkxTNmhtRDdtbURZRDlSU0tUUno1WTl3YzQ3LWcwbUM2Z0JkcXI5Ml9WRzZnNTBNUlR4VjhKYlFSTEhLRktXQ3FULUhWaEU2ZXRxWktqNlVKNF9YTTdjVk84NjFpSlZJTDJIM2c?oc=5) |
 
-## 경기도 성남시 (10건)
+## 경기도 성남시 (11건)
 - **매칭 동네 키워드**: 분당구, 판교동, 판교, 정자동, 서현, 위례, 분당
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -67,8 +76,9 @@
 | 🏃 분당구 나이트런 | 분당구 야간 5km 러닝 크루 & 건강 스무디 번개 | 경기도 분당구 공원 | `문화 & 엔터 > 러닝 & 피트니스` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B6%84%EB%8B%B9%EA%B5%AC%20%EC%95%BC%EA%B0%84%205km%20%EB%9F%AC%EB%8B%9D%20%ED%81%AC%EB%A3%A8%20%26%20%EA%B1%B4%EA%B0%95%20%EC%8A%A4%EB%AC%B4%EB%94%94%20%EB%B2%88%EA%B0%9C) |
 | 🍷 판교 와인·LP바 | 판교 감성 LP 바이닐 바 & 하이볼·내추럴 와인 소셜 모임 | 경기도 판교 | `일상 & 푸드 > 동네 술 한잔` | [상세 보기](https://search.naver.com/search.naver?query=%ED%8C%90%EA%B5%90%20%EA%B0%90%EC%84%B1%20LP%20%EB%B0%94%EC%9D%B4%EB%8B%90%20%EB%B0%94%20%26%20%ED%95%98%EC%9D%B4%EB%B3%BC%C2%B7%EB%82%B4%EC%B6%94%EB%9F%B4%20%EC%99%80%EC%9D%B8%20%EC%86%8C%EC%85%9C%20%EB%AA%A8%EC%9E%84) |
 | ✨ 분당구 팝업·마켓 | 분당구 주말 플리마켓 & 로컬 팝업스토어 동행 투어 | 경기도 분당구 문화거리 | `문화 & 엔터 > 전시 & 팝업스토어` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B6%84%EB%8B%B9%EA%B5%AC%20%EC%A3%BC%EB%A7%90%20%ED%94%8C%EB%A6%AC%EB%A7%88%EC%BC%93%20%26%20%EB%A1%9C%EC%BB%AC%20%ED%8C%9D%EC%97%85%EC%8A%A4%ED%86%A0%EC%96%B4%20%EB%8F%99%ED%96%89%20%ED%88%AC%EC%96%B4) |
+| 🎪 분당구 지역축제·행사 | '2026 성남테크아트페스티벌' 10월 23일 판교역 광장에서 개막! | 경기도 분당구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMibkFVX3lxTE4tOHlPVXdXWXh1RWo4QUljYnFwdS02dThheDhnWllIY0ZjeWFua0hjQ21hcllpSXhKZHNQQmVVRi1ZX2VwTGZYNW95WkloZTU3Yi1EZnhBazFoWms0cjI0a180TU9yNzhidVM5VE5B?oc=5) |
 
-## 경기도 수원시 (10건)
+## 경기도 수원시 (12건)
 - **매칭 동네 키워드**: 영통구, 광교동, 광교, 인계동, 행궁동, 수원화성, 팔달구
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -83,8 +93,10 @@
 | 🎨 광교 원데이클래스 | 광교 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 경기도 광교 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B4%91%EA%B5%90%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 광교동 보드게임 | 광교동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 경기도 광교동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B4%91%EA%B5%90%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 영통구 버스킹·축제 | 영통구 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 경기도 영통구 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EC%98%81%ED%86%B5%EA%B5%AC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 영통구 지역축제·행사 | 수원 대유평공원에서 만난 ‘안녕, 우리의 문화도시’ | 경기도 영통구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMijAFBVV95cUxNRWNZM29HTTFVaHVCRDM0WVJBTUt4T1BCa3A0aVBMN0JOd0RmSjB1Y1hfM09uckMwdGZOOVBLSlQ0U0tZbmhVSk1yOGQtRkhLMklFYVVkSE1vN1FuWU9qcUU3dWhLVldfM0g0Qkptb0ZueW9iRE05LVlLTjZoM3ozSFhwREpjQmZRdE5oYw?oc=5) |
+| 🎪 영통구 지역축제·행사 | 수원 곳곳 가을축제로 물든다…10월 문화·체험행사 풍성 | 경기도 영통구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiWEFVX3lxTFBWbEZUelhDSGhCcVdRN0pXR1RickJuQkU4Q3VfVGF5dk5nbE55Ym1YWEVzZmE2LUxJOU5qbGpDRnhVQllZV19YcnNMTjBMWTdrN3o5WVo0TXk?oc=5) |
 
-## 경기도 고양시 (10건)
+## 경기도 고양시 (12건)
 - **매칭 동네 키워드**: 일산동구, 장항동, 일산, 일산호수공원, 정발산, 킨텍스
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -99,6 +111,8 @@
 | 🎨 일산 원데이클래스 | 일산 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 경기도 일산 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9D%BC%EC%82%B0%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 장항동 보드게임 | 장항동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 경기도 장항동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9E%A5%ED%95%AD%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 일산동구 버스킹·축제 | 일산동구 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 경기도 일산동구 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9D%BC%EC%82%B0%EB%8F%99%EA%B5%AC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 일산동구 지역축제·행사 | [축제] 고양 푸드앤비어페스티벌 | 경기도 일산동구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMic0FVX3lxTFBzaWdPZzhFOS11WnUtaGNMYmpQTmtDRS01QjRDY1pQVUJjak9jQnY1bnkxODZQckVncURGN3pGZUxjLWtWb0ZPVjFnRHFDU0xpWUZvN252ME4yQ3Q1MkxLemtCa2RxLVlIT0pHTGFGTlVDc0U?oc=5) |
+| 🎪 일산동구 지역축제·행사 | 고양 푸드앤비어페스티벌 | 경기도 일산동구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiZEFVX3lxTFBWZ2haSGxLWHNjQW9fY3c5RkVKNmtEc2gyQjZpZmFkRmNSSzdQUXFQY1M0aEZsOC1VV0QwNVVzVmE3emEwSWNCUmVpWHJDVU5CR0xsbFR0OUM2MmwxR1AxUlFXb3k?oc=5) |
 
 ## 경기도 용인·하남·안양·부천 (10건)
 - **매칭 동네 키워드**: 용인시, 수지구, 풍덕천동, 기흥, 하남시, 미사동, 안양시, 평촌동, 부천시, 중동
@@ -116,7 +130,7 @@
 | 🎲 수지구 보드게임 | 수지구 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 경기도 수지구 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%88%98%EC%A7%80%EA%B5%AC%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 용인시 버스킹·축제 | 용인시 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 경기도 용인시 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9A%A9%EC%9D%B8%EC%8B%9C%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
 
-## 인천광역시 연수구·부평 (10건)
+## 인천광역시 연수구·부평 (13건)
 - **매칭 동네 키워드**: 인천, 연수구, 송도동, 송도, 부평, 구월동
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -131,8 +145,11 @@
 | 🎨 송도동 원데이클래스 | 송도동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 인천광역시 송도동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%86%A1%EB%8F%84%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 연수구 보드게임 | 연수구 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 인천광역시 연수구 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%B0%EC%88%98%EA%B5%AC%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 인천 버스킹·축제 | 인천 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 인천광역시 인천 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9D%B8%EC%B2%9C%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 인천 지역축제·행사 | [축제] 2026 인천공항 온-아트 페스티벌 | 인천광역시 인천 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMic0FVX3lxTFBrZUtrbXdib1N4QlRkWE9DM1JjZ09HcVRCRloyN1BQZUZtUkxmSy1IN1Rja21XV1ZjcWFramQzZ0ZhSnpSejdHdGNRVHFWc1l5VmtwR290akhOSjR1YUlERXUxcUlzV2lMV2d0OU5RV21YTkk?oc=5) |
+| 🎪 인천 지역축제·행사 | [인천 9월 문화행사] 개항장 공연·어린이극·섬마을 축제·전시 등 20개 | 인천광역시 인천 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMicEFVX3lxTE8zUEVoS1QxQjhBRWZLY1ZpUl85Sy1pckVKVEFNbEJ1TVhDQWo2QWtaODNNRll1dUNvb1ZXZ3BBYXZUSHEzeEJjUWJjRENrVExJS3ZhS0FxRTNXOVZ0TW5ld2txdGkxcXk0enZYZEN6Mkk?oc=5) |
+| 🎪 인천 지역축제·행사 | 홈>관광ㆍ문화정보>인천의 축제 \| 재외동포정보허브 | 인천광역시 인천 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiggFBVV95cUxPY0JXRHBWYV92WWJ6ZG1EWmpwcHdzU0Qtbm43NWt4WHZIUW5tTExuRmI1eGJ1ZlY2aWV5cGpUR2ZDellXakM4cE1IeW93Ym5kMnkyQW11bEd6TGxUVHJXQ3RZV2lMdVhsWHVWNEhjSWlYOGdlMEt6ekFpN29vUmh4RkdB?oc=5) |
 
-## 부산광역시 해운대·부산진·수영 (10건)
+## 부산광역시 해운대·부산진·수영 (14건)
 - **매칭 동네 키워드**: 부산, 해운대구, 우동, 중동, 부산진구, 전포동, 서면, 수영구, 광안동, 광안리
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -147,8 +164,12 @@
 | 🏃 부산 나이트런 | 부산 야간 5km 러닝 크루 & 건강 스무디 번개 | 부산광역시 부산 공원 | `문화 & 엔터 > 러닝 & 피트니스` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B6%80%EC%82%B0%20%EC%95%BC%EA%B0%84%205km%20%EB%9F%AC%EB%8B%9D%20%ED%81%AC%EB%A3%A8%20%26%20%EA%B1%B4%EA%B0%95%20%EC%8A%A4%EB%AC%B4%EB%94%94%20%EB%B2%88%EA%B0%9C) |
 | 🍷 우동 와인·LP바 | 우동 감성 LP 바이닐 바 & 하이볼·내추럴 와인 소셜 모임 | 부산광역시 우동 | `일상 & 푸드 > 동네 술 한잔` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9A%B0%EB%8F%99%20%EA%B0%90%EC%84%B1%20LP%20%EB%B0%94%EC%9D%B4%EB%8B%90%20%EB%B0%94%20%26%20%ED%95%98%EC%9D%B4%EB%B3%BC%C2%B7%EB%82%B4%EC%B6%94%EB%9F%B4%20%EC%99%80%EC%9D%B8%20%EC%86%8C%EC%85%9C%20%EB%AA%A8%EC%9E%84) |
 | ✨ 부산 팝업·마켓 | 부산 주말 플리마켓 & 로컬 팝업스토어 동행 투어 | 부산광역시 부산 문화거리 | `문화 & 엔터 > 전시 & 팝업스토어` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B6%80%EC%82%B0%20%EC%A3%BC%EB%A7%90%20%ED%94%8C%EB%A6%AC%EB%A7%88%EC%BC%93%20%26%20%EB%A1%9C%EC%BB%AC%20%ED%8C%9D%EC%97%85%EC%8A%A4%ED%86%A0%EC%96%B4%20%EB%8F%99%ED%96%89%20%ED%88%AC%EC%96%B4) |
+| 🥐 부산 핫플·맛집 | 현대백화점, 부산에 신개념 리테일 ‘커넥트현대’ 선보인다 | 부산광역시 부산 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMiaEFVX3lxTFBDZm1kQ0lubFM0ZWJIX29yV2JIU2hSUGpjb3ZfRnZPZ045c1hSR3o5eHF4WEtJeFJtNWgwUHU0MnAxa2xGbWpWS3ZZVkpSbXdtN2FtVFdRdDlSaWd1RVhCYkFNSXFVSkk1?oc=5) |
+| 🎪 부산 지역축제·행사 | 크리스마스 @광안리, 12월 24일 부산 광안리 해변서 개최 | 부산광역시 부산 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiXEFVX3lxTE5XMm93TEFoN0lva3JwMEVNbjBKazFCQXlaNjB3UTJsM3pwNUl4amt0WWEzQTdoLTlKRkFySkdrck9tVmZMNk1DcUMwT1hmN3ZRaDd3eWtTQkxkRVo1?oc=5) |
+| 🎪 부산 지역축제·행사 | 부산 대표 축제 통합 브랜드 '2026 페스티벌 시월' 개막… 10월 한 달간 3개 테마·22개 행사 연계 | 부산광역시 부산 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMickFVX3lxTE1KNmV5akNzMS0yMXpab195ZkUwZXdod29OdlNHTHVjQXJqd3RodkVNdTk2MXgwdHZUQWRwTm9uSkxTaDg5RzZHaE9MVU01UU1wdmdXdXpabURwSTNHUGEwdFhfLU84Q2ZFOXE4aFliblBTUQ?oc=5) |
+| 🎪 부산 지역축제·행사 | "10월, 부산에 가면" 축제가 기다린다 | 부산광역시 부산 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMia0FVX3lxTE42eVd0M0QwX0xZSk84dUZBdFdqSFBkSVpfc2tPV0pFY1d0N3B1SFFxZng3bVN1WmRuUnd2eGUxejdFalF1aVdSaUU4d00xYmNQaWZXdng2YzdYWHNrdU9EWEd1U3hRbHV0Uzlv?oc=5) |
 
-## 대구·울산·경남 대구·울산·창원 (10건)
+## 대구·울산·경남 대구·울산·창원 (13건)
 - **매칭 동네 키워드**: 대구, 수성구, 범어동, 동성로, 울산, 삼산동, 창원시, 상남동
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -163,8 +184,11 @@
 | 🎨 범어동 원데이클래스 | 범어동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 대구·울산·경남 범어동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B2%94%EC%96%B4%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 수성구 보드게임 | 수성구 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 대구·울산·경남 수성구 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%88%98%EC%84%B1%EA%B5%AC%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 대구 버스킹·축제 | 대구 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 대구·울산·경남 대구 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EB%8C%80%EA%B5%AC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 대구 지역축제·행사 | 2027 대구핫페스티벌, 시민기획단 ‘핫메이커스’ 모집 | 대구·울산·경남 대구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMibkFVX3lxTE5TcTR5U3BLbENNT0QxMGl3VGs3YldPbHQyRXdLcG5TdDBzX1ZPWkJ1b0ZCbkkzLTR2OFo2bzVKV0JPa1JHaGZnVFBtWXNyeEtXOFRITURiTmpwQVdMRGFrVVRiYVBvZ0N1MlZOSk9n?oc=5) |
+| 🎪 대구 지역축제·행사 | 코리아 그랜드 페스티벌과 함께하는 알뜰 장보기…대구 전통시장 사은행사 개최 | 대구·울산·경남 대구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiW0FVX3lxTE50M2lKZ1YyZHFaLU1mYVF1enZvTS1kN1NMVVdIcHA1d0xJV0dGaTdGUGJJVktWU3RpOUtsWHpMT0o2eWJGaGgwbHBqV3JFLXdjUjZMeTRNR1EwbEk?oc=5) |
+| 🎪 대구 지역축제·행사 | 대구 남구. ‘2026 인디뮤직데이’ 개최 | 대구·울산·경남 대구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiZkFVX3lxTFBxN21BdUdBTGVsbDZTNWx2YVFJd3R0TTRCazRSY0FGQjdOcS1tTkdOWkFWUUR0em9Xd0hwX3pMQWdRdFRzd3k0SFBwMXlRaTk1YnFQaTNvWl9rZGlNNjI5RjBPaE1QQQ?oc=5) |
 
-## 대전·세종·충청 대전·세종·천안·청주 (10건)
+## 대전·세종·충청 대전·세종·천안·청주 (15건)
 - **매칭 동네 키워드**: 대전, 유성구, 봉명동, 서구, 둔산동, 세종시, 나성동, 천안시, 불당동, 청주시
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -179,8 +203,13 @@
 | 🎨 봉명동 원데이클래스 | 봉명동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 대전·세종·충청 봉명동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EB%B4%89%EB%AA%85%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 유성구 보드게임 | 유성구 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 대전·세종·충청 유성구 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%9C%A0%EC%84%B1%EA%B5%AC%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 대전 버스킹·축제 | 대전 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 대전·세종·충청 대전 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EB%8C%80%EC%A0%84%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🥐 대전 핫플·맛집 | 대전 여행, '성심당' 빵 하나로 끝? '인생 맛집' 찍고 힙플까지 가는 코스 대공개! | 대전·세종·충청 대전 | `일상 & 푸드 > 카페 & 디저트` | [상세 보기](https://news.google.com/rss/articles/CBMia0FVX3lxTE44eGVxOXU4NktVeG9zMTkxSlFTZUFMc3FVY1lMdHBQQjZVbEVvZERsNDlfX3hZOEt4WEQ4cmVFdW1wcGg4NjFTZGFHNjFVN0RwV2xUS0JrQkF2ZjF2Tkw2MGF5cXU2UEplNTVn?oc=5) |
+| 🎪 대전 지역축제·행사 | 2026 대전 서구아트페스티벌, 피너클어워드 금상 수상 | 대전·세종·충청 대전 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiaEFVX3lxTFBsVFlpWlJDZlBXWHZLcV95cGRtUjM1ODcxN0NaU09qRzdmZXA3ekJ6MVN5cjB3eEU1b1VDZ3JsMkxkU205RVBfZUpLU0x5M3d6blR6Wm9TalNxc2ZxTDRpNThCR2xEdUZM0gFsQVVfeXFMTy12THFxZXRKOXZjTDkwRFFQOG13QVRqZTlGbXhhM0VpaVo4c0FjU2JpaDZvNEdzOGZSMDRNRlFzYUhDa1JLQmxocXowU3dxSjZIR0s4Y1huWUZsY2dTbjBSdXROUG9DYmttUzk0?oc=5) |
+| 🎪 대전 지역축제·행사 | 2026 대전콘텐츠페어 10월 개막... 캐릭터 페스티벌 주목 | 대전·세종·충청 대전 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMic0FVX3lxTE9CNWs0Uy10aTNpRm1vR3o2cUI4RWpWajk1blpuOG1LQS1vR0NUVkZPOW12VkJWVkMzbFhsQ3dxMkxBMGVjLUJfMVg0UVFpSzhRamFOaVQ0cWQ5elN2NmVMbkNBb0ZJZ3NHSU1BU3ZXX1hQUjTSAXdBVV95cUxORjA4NEVIb2gySFBvOTUwNzlUM0tranZsaFh0d1VGN1ZLdVBFNzZJU2NfMUxVX0VrVzZCVjQ2SDE2bmItMF80VVVaSUdNeHFJTkpvcHRaVjVxTXRIY1ltTnF6WFpfYTFGTVozNWVYZEc2cjRqeFdzbw?oc=5) |
+| 🎪 대전 지역축제·행사 | 계룡시문화관광재단, 대전복합터미널 방문객 대상 계룡軍문화축제 홍보 | 대전·세종·충청 대전 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiZEFVX3lxTE1PODZFQ09QMlNGaDdncHgzRkxGUHRBZEoyRVlFMWdYRUtVUS1WZmpLNGowbmJMcTFQWkJNMHVtV284bURBNTFqZmJJak1UX0RzOVYybGNFVmdkcFJsRUFtcUxKMzM?oc=5) |
+| 🎨 대전 원데이·클래스 | [대전 대표 청년복합문화공간 ‘청춘두두두’ ⑦] 한정된 공간, 활동 범위는 ‘무궁무진’ | 대전·세종·충청 대전 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://news.google.com/rss/articles/CBMibkFVX3lxTE5PM25oa0tiT2pFWkkzNHo5THlyNnN2Y1FXcng5bGpMWU85SzZFc2JVMmYzWndFcW9aR0hvX0FSVjUwYlJ1V3BHMDlZVDUxSFFKTTFnWGI0aXdxa3laQl9Pcm03VVlSNl9mM0lIT0FB?oc=5) |
 
-## 전라남도 여수시 (10건)
+## 전라남도 여수시 (13건)
 - **매칭 동네 키워드**: 여수시, 여수, 화장동, 학동, 웅천동, 여서동, 문수동, 신월동, 교동, 이순신광장
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -195,8 +224,11 @@
 | 📸 돌산 일몰출사 | 여수 돌산읍 무슬목 감성 오션뷰 카페 & 일몰 사진 출사 모임 | 전남 여수시 돌산읍 | `문화 & 엔터 > 전시 & 팝업스토어` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%AC%EC%88%98%20%EB%8F%8C%EC%82%B0%EC%9D%8D%20%EB%AC%B4%EC%8A%AC%EB%AA%A9%20%EA%B0%90%EC%84%B1%20%EC%98%A4%EC%85%98%EB%B7%B0%20%EC%B9%B4%ED%8E%98%20%26%20%EC%9D%BC%EB%AA%B0%20%EC%82%AC%EC%A7%84%20%EC%B6%9C%EC%82%AC%20%EB%AA%A8%EC%9E%84) |
 | 🎲 학동 보드게임 | 여수 학동·화장동 보드게임 카페 & 방탈출 도장깨기 팟 | 전남 여수시 학동 시청로 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%AC%EC%88%98%20%ED%95%99%EB%8F%99%C2%B7%ED%99%94%EC%9E%A5%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%EC%B9%B4%ED%8E%98%20%26%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EB%8F%84%EC%9E%A5%EA%B9%A8%EA%B8%B0%20%ED%8C%9F) |
 | 🖼️ 예울마루 전시 | 여수 예울마루 현대미술 전시 관람 & 장도 예술의섬 산책 | 전남 여수시 시전동 예울마루 | `문화 & 엔터 > 전시 & 팝업스토어` | [상세 보기](https://search.naver.com/search.naver?query=%EC%97%AC%EC%88%98%20%EC%98%88%EC%9A%B8%EB%A7%88%EB%A3%A8%20%ED%98%84%EB%8C%80%EB%AF%B8%EC%88%A0%20%EC%A0%84%EC%8B%9C%20%EA%B4%80%EB%9E%8C%20%26%20%EC%9E%A5%EB%8F%84%20%EC%98%88%EC%88%A0%EC%9D%98%EC%84%AC%20%EC%82%B0%EC%B1%85) |
+| 🎪 여수시 지역축제·행사 | 여수서 ‘김밥·소금’ 큰 잔치…세계 김밥&소금 페스티벌 열린다 | 전라남도 여수시 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiakFVX3lxTE1xNXlVdnI4QkFKM21aSlZOVU95WklaTkRBcHM3NmVQWUttS3NKRFA3UzVtZTNQYzBFSHRhLXRlRXlVTVpTWDRTT3Q3M2hQVFVjdk5uc19MbDlCTFdfQWtWT0d5eWJjTlJOeGc?oc=5) |
+| 🎪 여수시 지역축제·행사 | 여름 별미 총출동…여수 옥수수 축제 개막 | 전라남도 여수시 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMib0FVX3lxTE1IeHpwRXgxbXRpRlkzNmpUQ3lCM0l2WEhTT1pjWHhYSEVoZlhjbEpybHdkSEFYd1lLZ001UTl2aVVrRmdYYkxzcU0xLW5NZ3NwNGQ3cXF4NnljWk8xV1NKeEtWYzdLanZ2TEdXcVRpMA?oc=5) |
+| 🎪 여수시 지역축제·행사 | 여수 도심이 ‘정원’으로 변한다…황지해 작가 ‘가시나무 몽상’ 첫선 | 전라남도 여수시 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiYkFVX3lxTE5NUmt6Ui1FcVJ3ZDFzV0t2ZlNjMDcxems5OExfUHBEUlhvbEUxNGFXdEloZTBNTHVwS0VkNWszamJGNnR6ZXBpRTA5bXdRSG51ZXYxSHVLSy1nOWFZVlZCWUdB0gFmQVVfeXFMTS10UmViVVFyc0pOLVRRT3liQVFFcmpOd1B6d21SaUJTX281UnZyZGkxTE1ZcTlnZFRVWlBtRDF1X2E2LS1qa2NjVnhLY0VtWGw0S3IxdVNMNG9qbGwwUE5QczFPclJn?oc=5) |
 
-## 전라남도 순천·광양·목포·나주 (10건)
+## 전라남도 순천·광양·목포·나주 (12건)
 - **매칭 동네 키워드**: 순천시, 순천, 조례동, 연향동, 신대지구, 중앙동, 광양시, 중마동, 광영동, 목포시
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -211,8 +243,10 @@
 | 🎨 조례동 원데이클래스 | 조례동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 전라남도 조례동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%A1%B0%EB%A1%80%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 순천 보드게임 | 순천 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 전라남도 순천 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%88%9C%EC%B2%9C%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 순천시 버스킹·축제 | 순천시 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 전라남도 순천시 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EC%88%9C%EC%B2%9C%EC%8B%9C%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 순천시 지역축제·행사 | 청년친화도시 순천, ‘대학 연합 e-스포츠 페스티벌 ’ … 700여 명 참여 | 전라남도 순천시 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiakFVX3lxTE5uTmZzQ2l3MEw0WW9rVlNRdzVJMkdwY0VaY3EwT1BSSmpONjBDejhxWElEYmoxcHc5OFhpMWdUZWN0bF9NLXZ5dzlrNnpNZ19EcTlOZHUwcFVnRG01Vzd1dGdwU1g1MWQ5TVE?oc=5) |
+| 🎪 순천시 지역축제·행사 | ‘2026 순천 푸드앤아트페스티벌’ 16일 개막 | 전라남도 순천시 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiakFVX3lxTFBGc3dNWTF0ZGhhaEZvZVpLZ1pPcy1VNmpIM2RHb2dXQ3Y0YlhNUThIclJvTmduVG4zcTFKc21YUXQzRzhVMjE1UmRWRHpIUmZjVUNKTHp5NTZGcXpyT1NVWlQwWVZYeVBRZmc?oc=5) |
 
-## 광주·전북 광주·전주·익산·군산 (10건)
+## 광주·전북 광주·전주·익산·군산 (11건)
 - **매칭 동네 키워드**: 광주, 상무동, 동명동, 수완동, 봉선동, 용봉동, 첨단동, 전주시, 효자동, 송천동
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -227,8 +261,9 @@
 | 🎨 동명동 원데이클래스 | 동명동 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 광주·전북 동명동 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EB%8F%99%EB%AA%85%EB%8F%99%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 상무동 보드게임 | 상무동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 광주·전북 상무동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EC%83%81%EB%AC%B4%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 광주 버스킹·축제 | 광주 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 광주·전북 광주 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B4%91%EC%A3%BC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 광주 지역축제·행사 | 넬·신인류·더픽스 광주 온다…사직공원서 이틀간 음악축제 | 광주·전북 광주 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMib0FVX3lxTE5WNXpVQ3ozVWJMTjUyeXhEVnpZenU4eEF0cng1TFBGbmRoRmNDbVlHOGxkRUlsbWdRMjlIWW4zVG1VeDRXSFAtNDZrU3NGRjdndklKX05TcFB5MnFqWEp2VUVTT0xGTHJPay1zN1BYVQ?oc=5) |
 
-## 강원·제주 강릉·속초·춘천·제주 (10건)
+## 강원·제주 강릉·속초·춘천·제주 (11건)
 - **매칭 동네 키워드**: 강릉시, 교동, 속초시, 조양동, 춘천시, 제주시, 노형동, 연동, 아라동, 서귀포시
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -243,8 +278,9 @@
 | 🎨 속초시 원데이클래스 | 속초시 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 강원·제주 속초시 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EC%86%8D%EC%B4%88%EC%8B%9C%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 교동 보드게임 | 교동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 강원·제주 교동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B5%90%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 강릉시 버스킹·축제 | 강릉시 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 강원·제주 강릉시 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B0%95%EB%A6%89%EC%8B%9C%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎨 강릉시 원데이·클래스 | 강릉시 예산 삭감 둘러싼 공방…민생사업 차질 우려에 국힘 반박 | 강원·제주 강릉시 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://news.google.com/rss/articles/CBMiYEFVX3lxTFBJYmFkbE5xa0JxQkxnRHYyZ3BLajBoVEo3NV9IellMWU11dEpSTjMwc3VOYzY2UTM0VEtGVTE0WGUxdGhyRmR6dk9IbHBTMWJJSi1jS0ZPVExEV3hnQ3RjRNIBYEFVX3lxTFBJYmFkbE5xa0JxQkxnRHYyZ3BLajBoVEo3NV9IellMWU11dEpSTjMwc3VOYzY2UTM0VEtGVTE0WGUxdGhyRmR6dk9IbHBTMWJJSi1jS0ZPVExEV3hnQ3RjRA?oc=5) |
 
-## 전국 광진구 (10건)
+## 전국 광진구 (12건)
 - **매칭 동네 키워드**: 광진구, 화양동
 
 | 앱 태그 | 모임·이벤트·핫플 제목 | 장소 | 카테고리 | 링크 |
@@ -259,6 +295,8 @@
 | 🎨 광진구 원데이클래스 | 광진구 향수 공방 & 베이킹 주말 원데이 클래스 메이트 | 전국 광진구 | `문화 & 엔터 > 원데이 클래스` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B4%91%EC%A7%84%EA%B5%AC%20%ED%96%A5%EC%88%98%20%EA%B3%B5%EB%B0%A9%20%26%20%EB%B2%A0%EC%9D%B4%ED%82%B9%20%EC%A3%BC%EB%A7%90%20%EC%9B%90%EB%8D%B0%EC%9D%B4%20%ED%81%B4%EB%9E%98%EC%8A%A4%20%EB%A9%94%EC%9D%B4%ED%8A%B8) |
 | 🎲 화양동 보드게임 | 화양동 보드게임 & 공포/감성 방탈출 주말 파티원 모집 | 전국 화양동 중심상가 | `문화 & 엔터 > 보드게임·방탈출` | [상세 보기](https://search.naver.com/search.naver?query=%ED%99%94%EC%96%91%EB%8F%99%20%EB%B3%B4%EB%93%9C%EA%B2%8C%EC%9E%84%20%26%20%EA%B3%B5%ED%8F%AC/%EA%B0%90%EC%84%B1%20%EB%B0%A9%ED%83%88%EC%B6%9C%20%EC%A3%BC%EB%A7%90%20%ED%8C%8C%ED%8B%B0%EC%9B%90%20%EB%AA%A8%EC%A7%91) |
 | 🎶 광진구 버스킹·축제 | 광진구 야외 버스킹 공연 직관 & 수제맥주 피크닉 모임 | 전국 광진구 광장 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://search.naver.com/search.naver?query=%EA%B4%91%EC%A7%84%EA%B5%AC%20%EC%95%BC%EC%99%B8%20%EB%B2%84%EC%8A%A4%ED%82%B9%20%EA%B3%B5%EC%97%B0%20%EC%A7%81%EA%B4%80%20%26%20%EC%88%98%EC%A0%9C%EB%A7%A5%EC%A3%BC%20%ED%94%BC%ED%81%AC%EB%8B%89%20%EB%AA%A8%EC%9E%84) |
+| 🎪 광진구 지역축제·행사 | 구립여성합창단, ‘남도 전국합창경연 페스티벌’ 대상 | 전국 광진구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiQ0FVX3lxTE1fQjZsZ0xRRzJ3MWhMZnZiRXhuR2tMampNRFpib0gwWHdnSEpEUW1DSXFrblVFNzRIeXZVVE4xMVdVR0E?oc=5) |
+| 🎪 광진구 지역축제·행사 | 광진구, 오는 10일 온 가족이 즐기는 ‘2026 광진가족페스티벌’ 개최 | 전국 광진구 | `문화 & 엔터 > 페스티벌 & 공연` | [상세 보기](https://news.google.com/rss/articles/CBMiVEFVX3lxTE9PUjNUNlFyZEJhNVB3Q1VlMTFTal9QNEFiWTVKd0VVUG10aHNzWWZvVjNXNDRyaXpHNldFbG53QzB0eFlFZUhKTkFINEpfY0d2dnU3Yg?oc=5) |
 
 ## 전국 영등포구 (10건)
 - **매칭 동네 키워드**: 영등포구, 신길동
