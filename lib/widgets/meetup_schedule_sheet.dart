@@ -103,6 +103,7 @@ class MeetupScheduleSheet extends StatefulWidget {
       // 끌어서 닫기를 끈다: PC 마우스가 클릭 중 살짝 움직이면 끌기로 먹혀 날짜·시각 클릭이 사라졌다.
       // 닫기는 바깥 영역 탭·뒤로가기로 한다.
       enableDrag: false,
+      tapOutsideToClose: true,
       builder: (ctx) => MeetupScheduleSheet(
         initialDate: initialDate,
         initialTime: initialTime,
@@ -215,6 +216,15 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
 
     return OomuSheet(
       title: '언제 만날까요?',
+      // 끌어서 닫기를 껐으니 눈에 보이는 닫기 버튼을 둔다
+      trailing: IconButton(
+        key: const ValueKey('sheet_close'),
+        tooltip: '닫기',
+        constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+        icon: const Icon(Icons.close_rounded,
+            size: 24, color: OomuTokens.textPrimary),
+        onPressed: () => Navigator.of(context).maybePop(),
+      ),
       child: ConstrainedBox(
         // 키가 작은 화면·글자 크게에서도 넘치지 않게 시트 안에서 스크롤
         constraints: BoxConstraints(

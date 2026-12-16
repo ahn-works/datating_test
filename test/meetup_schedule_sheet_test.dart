@@ -1,5 +1,6 @@
 import 'dart:ui' show PointerDeviceKind;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/ui/oomu_button.dart';
 import 'package:oomu_app/widgets/meetup_schedule_sheet.dart';
@@ -181,6 +182,28 @@ void main() {
       await mouseClick('time_custom', 3, 3);
       await mouseClick('step_plus', 3, 3);
       expect(find.text('12월 28일 오후 8시로 정하기'), findsOneWidget);
+    });
+
+    testWidgets('시트 바깥(어두운 곳)을 누르면 닫힌다', (tester) async {
+      await _open(tester);
+      expect(find.text('언제 만날까요?'), findsOneWidget);
+      await tester.tapAt(const Offset(195, 60));
+      await tester.pumpAndSettle();
+      expect(find.text('언제 만날까요?'), findsNothing);
+    });
+
+    testWidgets('Esc 로 닫힌다', (tester) async {
+      await _open(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('언제 만날까요?'), findsNothing);
+    });
+
+    testWidgets('닫기(X) 버튼으로 값 없이 닫을 수 있다', (tester) async {
+      await _open(tester);
+      await tester.tap(find.byKey(const ValueKey('sheet_close')));
+      await tester.pumpAndSettle();
+      expect(find.text('언제 만날까요?'), findsNothing);
     });
 
     testWidgets('360px 에서도 날짜 줄 한 칸은 44px 이상이다', (tester) async {
