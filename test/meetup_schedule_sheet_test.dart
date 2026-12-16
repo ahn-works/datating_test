@@ -184,6 +184,17 @@ void main() {
       expect(find.text('12월 28일 오후 8시로 정하기'), findsOneWidget);
     });
 
+    testWidgets('오늘을 고르거나 바꿔도 날짜 줄이 움직이지 않는다', (tester) async {
+      await _open(tester);
+      final before = tester.getTopLeft(find.byKey(const ValueKey('day_0'))).dy;
+      await tester.tap(find.byKey(const ValueKey('day_0'))); // 오늘: 안내 문구가 나타난다
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('day_0'))).dy, before);
+      await tester.tap(find.byKey(const ValueKey('day_1')));
+      await tester.pump();
+      expect(tester.getTopLeft(find.byKey(const ValueKey('day_0'))).dy, before);
+    });
+
     testWidgets('시트 바깥(어두운 곳)을 누르면 닫힌다', (tester) async {
       await _open(tester);
       expect(find.text('언제 만날까요?'), findsOneWidget);

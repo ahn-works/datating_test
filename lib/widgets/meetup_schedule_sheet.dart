@@ -272,16 +272,22 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
                   const SizedBox(height: OomuTokens.s12),
                   _stepper(),
                 ],
-                if (_isToday) ...[
-                  const SizedBox(height: OomuTokens.s8),
-                  Text(
+                // 오늘을 고를 때만 보이지만 자리는 늘 잡아 둔다. 시트가 아래에 붙어 있어서 줄이 생기면
+                // 위의 날짜 줄이 26px 튀어 올라 눌러야 할 칸이 움직인다.
+                const SizedBox(height: OomuTokens.s8),
+                Visibility(
+                  visible: _isToday,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: Text(
                     '오늘은 지금(${MeetupScheduleMath.timeLabel(_now.hour, _now.minute)}) 이후 시각만 고를 수 있어요.',
                     style: const TextStyle(
                       fontSize: OomuTokens.fs12,
                       color: OomuTokens.textMuted,
                     ),
                   ),
-                ],
+                ),
                 const SizedBox(height: OomuTokens.s20),
                 OomuButton(
                   label: ctaLabel,
