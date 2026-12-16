@@ -104,6 +104,8 @@ class MeetupScheduleSheet extends StatefulWidget {
       // 닫기는 바깥 영역 탭·뒤로가기로 한다.
       enableDrag: false,
       tapOutsideToClose: true,
+      // 뒤의 지도(iframe)가 시트와 겹친 칸의 클릭을 가로채던 문제(#74)
+      shieldPlatformViews: true,
       builder: (ctx) => MeetupScheduleSheet(
         initialDate: initialDate,
         initialTime: initialTime,

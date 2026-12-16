@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../utils/platform_view_shield.dart';
 import 'oomu_tokens.dart';
 
 /// OOMU 공통 바텀시트 컨테이너
@@ -32,8 +33,12 @@ class OomuSheet extends StatelessWidget {
     // true 면 시트 바깥(어두운 곳)을 눌러 닫는다. 이 시트 래퍼(Align)가 화면 전체를 덮어
     // 바깥 탭을 흡수하므로 기본 동작으론 안 닫힌다. 기본값 false = 기존 시트 동작 그대로.
     bool tapOutsideToClose = false,
+    // true 면 시트가 떠 있는 동안 웹 지도(iframe)가 클릭을 가로채지 못하게 막는다(#74).
+    // 시트 안에 지도가 있는 시트에는 켜지 않는다. 기본 false = 기존 시트 동작 그대로.
+    bool shieldPlatformViews = false,
   }) {
-    return showModalBottomSheet<T>(
+    if (shieldPlatformViews) PlatformViewShield.acquire();
+    final shown = showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
       enableDrag: enableDrag,
@@ -65,6 +70,9 @@ class OomuSheet extends StatelessWidget {
         );
       },
     );
+    return shieldPlatformViews
+        ? shown.whenComplete(PlatformViewShield.release)
+        : shown;
   }
 
   /// 삭제 같은 되돌릴 수 없는 동작의 확인 시트. 확인하면 true.

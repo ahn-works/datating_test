@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/ui/oomu_button.dart';
+import 'package:oomu_app/utils/platform_view_shield.dart';
 import 'package:oomu_app/widgets/meetup_schedule_sheet.dart';
 
 // 지금 = 2026-12-15 19:10 (KST 벽시계)
@@ -99,6 +100,7 @@ void main() {
   });
 
   group('MeetupScheduleSheet', () {
+    setUp(PlatformViewShield.resetForTest);
     testWidgets('처음엔 정하기 버튼이 막혀 있다', (tester) async {
       await _open(tester);
       expect(find.text('날짜를 골라 주세요'), findsOneWidget);
@@ -193,6 +195,26 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('day_1')));
       await tester.pump();
       expect(tester.getTopLeft(find.byKey(const ValueKey('day_0'))).dy, before);
+    });
+
+    testWidgets('시트가 떠 있는 동안만 뒤의 지도(iframe) 클릭을 막는다(#74)', (tester) async {
+      var applied = 0;
+      var restored = 0;
+      final oldApply = PlatformViewShield.applyHook;
+      final oldRestore = PlatformViewShield.restoreHook;
+      PlatformViewShield.applyHook = () => applied++;
+      PlatformViewShield.restoreHook = () => restored++;
+      addTearDown(() {
+        PlatformViewShield.applyHook = oldApply;
+        PlatformViewShield.restoreHook = oldRestore;
+      });
+      await _open(tester);
+      expect(applied, 1);
+      expect(restored, 0);
+      await tester.tap(find.byKey(const ValueKey('sheet_close')));
+      await tester.pumpAndSettle();
+      expect(restored, 1);
+      expect(PlatformViewShield.depth, 0);
     });
 
     testWidgets('시트 바깥(어두운 곳)을 누르면 닫힌다', (tester) async {
