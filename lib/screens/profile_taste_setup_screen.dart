@@ -11,6 +11,7 @@ import '../ui/oomu_button.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/crowd_tags.dart';
 import '../utils/global_data.dart';
+import '../utils/gps_verify.dart';
 import '../utils/location_helper.dart';
 import '../utils/app_image.dart';
 import '../utils/profile_presence.dart';
@@ -39,6 +40,7 @@ class ProfileTasteSetupScreen extends StatefulWidget {
     this.positionResolver,
     this.crowdTagSubmitter,
     this.crowdTagLoader,
+    this.gpsVerifier,
   });
 
   final ProfileTaste initialTaste;
@@ -69,6 +71,9 @@ class ProfileTasteSetupScreen extends StatefulWidget {
 
   /// 테스트용: 다른 분들이 추천한 태그를 가져오는 함수(기본은 서버 API). 실패하면 빈 목록.
   final Future<List<String>> Function(String pillar)? crowdTagLoader;
+
+  /// 테스트용: 현재 좌표를 서버에 보내 동네 인증을 받는 함수(기본은 서버 API). 인증 여부는 서버가 정한다.
+  final Future<GpsVerifyResult> Function(double lat, double lng)? gpsVerifier;
 
   @override
   State<ProfileTasteSetupScreen> createState() =>
@@ -103,7 +108,6 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
   late bool _blitzOn;
   late bool _stepBlitz;
   (double, double)? _geo;
-  (double, double)? _stepGeo;
   late final TextEditingController _bioController;
   final TextEditingController _customOutfitController = TextEditingController();
   final TextEditingController _customTagController = TextEditingController();
@@ -150,8 +154,6 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
         ..._taste.toMap(),
         'bio': _bioController.text.trim(),
         ...ProfilePresence.blitzPayload(_blitzOn, DateTime.now()),
-        // 동네 GPS 인증으로 새로 얻은 좌표만 넣는다(약 1km 격자로 뭉갬). 못 얻었으면 키 자체를 뺀다.
-        if (_geo != null) ...ProfilePresence.geoPayload(_geo!.$1, _geo!.$2),
       };
 
   bool get _dirty => jsonEncode(_payload()) != _lastPayload;
@@ -188,8 +190,8 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     _savedTaste = _taste;
     _savedPresence = ProfilePresence(
       blitzTodayDate: data['blitzTodayDate'] as String,
-      geoLat: _geo != null ? ProfilePresence.cell(_geo!.$1) : _presence.geoLat,
-      geoLng: _geo != null ? ProfilePresence.cell(_geo!.$2) : _presence.geoLng,
+      geoLat: _presence.geoLat,
+      geoLng: _presence.geoLng,
     );
     final bio = data['bio'] as String;
     if (globalData.userBio.value != bio) globalData.userBio.value = bio;
@@ -240,7 +242,6 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       _stepTaste = _taste;
       _stepBio = _bioController.text;
       _stepBlitz = _blitzOn;
-      _stepGeo = _geo;
     });
     if (n == _lastStep) _ensureCrowd(_activePillar);
   }
@@ -260,10 +261,11 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     if (_saving) return;
     // 이 단계에서 고른 건 저장하지 않고 되돌린 뒤 넘어간다.
     setState(() {
-      _taste = _stepTaste;
+      // 동네 인증은 서버가 이미 기록한 사실이라 건너뛰어도 되돌리지 않는다.
+      _taste = _stepTaste.copyWith(
+          trust: _stepTaste.trust.copyWith(gps: _taste.trust.gps));
       _bioController.text = _stepBio;
       _blitzOn = _stepBlitz;
-      _geo = _stepGeo;
     });
     if (_step >= _lastStep) {
       _finish();
@@ -288,8 +290,16 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
         (_) => false,
       );
     } else {
-      Navigator.of(context).pop(
-          ProfileSetupResult(taste: _savedTaste, presence: _savedPresence));
+      Navigator.of(context).pop(ProfileSetupResult(
+        taste: _savedTaste.copyWith(
+            trust: _savedTaste.trust.copyWith(gps: _taste.trust.gps)),
+        // 대략 위치는 서버가 기록한 값(방금 인증했다면 그 값)을 돌려준다.
+        presence: ProfilePresence(
+          blitzTodayDate: _savedPresence.blitzTodayDate,
+          geoLat: _geo?.$1 ?? _savedPresence.geoLat,
+          geoLng: _geo?.$2 ?? _savedPresence.geoLng,
+        ),
+      ));
     }
   }
 
@@ -336,17 +346,32 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       return;
     }
     if (saved.contains(now)) {
-      // 거리 표시용 대략 위치(약 1km 격자)는 인증이 된 때만, 얻을 수 있을 때만 함께 둔다.
+      // 같은 동이면 현재 좌표를 서버에 보내 확인받는다. 인증 시각·대략 위치는 서버가 기록한다(#82).
       (double, double)? pos;
       try {
         pos = await (widget.positionResolver ?? _defaultPosition)();
       } catch (e) {
-        debugPrint('대략 위치 확인 실패: $e');
+        debugPrint('현재 좌표 확인 실패: $e');
       }
       if (!mounted) return;
+      if (pos == null) {
+        _toast('현재 위치를 확인하지 못했어요. 위치 권한을 켜고 다시 해주세요.');
+        return;
+      }
+      setState(() => _gpsBusy = true);
+      final result =
+          await (widget.gpsVerifier ?? verifyGpsOnServer)(pos.$1, pos.$2);
+      if (!mounted) return;
+      setState(() => _gpsBusy = false);
+      if (result.status != GpsVerifyStatus.ok) {
+        _toast(result.message);
+        return;
+      }
       setState(() {
         _taste = _taste.copyWith(trust: _taste.trust.copyWith(gps: true));
-        if (pos != null) _geo = pos;
+        if (result.geoLat != null && result.geoLng != null) {
+          _geo = (result.geoLat!, result.geoLng!);
+        }
       });
       _toast('동네 인증을 마쳤어요.');
     } else {

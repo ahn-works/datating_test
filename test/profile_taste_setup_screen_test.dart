@@ -5,6 +5,7 @@ import 'package:oomu_app/screens/profile_edit_screen.dart';
 import 'package:oomu_app/screens/profile_taste_setup_screen.dart';
 import 'package:oomu_app/utils/oomu_ui_helpers.dart';
 import 'package:oomu_app/utils/global_data.dart';
+import 'package:oomu_app/utils/gps_verify.dart';
 import 'package:oomu_app/utils/profile_presence.dart';
 import 'package:oomu_app/utils/profile_taste.dart';
 
@@ -26,6 +27,7 @@ class _Harness {
     ProfilePresence presence = const ProfilePresence(),
     Future<bool> Function(String tag, String pillar)? crowdSubmit,
     Future<List<String>> Function(String pillar)? crowdLoad,
+    Future<GpsVerifyResult> Function(double lat, double lng)? gpsVerify,
     Size size = const Size(390, 844),
     double textScale = 1.0,
   }) async {
@@ -51,7 +53,14 @@ class _Harness {
                         phoneVerified: phoneVerified,
                         gpsResolver: gps,
                         // 테스트가 기기 위치 플러그인을 건드리지 않게 기본은 '못 얻음'.
-                        positionResolver: position ?? () async => null,
+                        positionResolver:
+                            position ?? () async => (37.5446, 127.0557),
+                        // 서버가 '인증됨'이라고 답하는 것으로 가정(서버 쪽 판정은 functions 테스트가 확인).
+                        gpsVerifier: gpsVerify ??
+                            (lat, lng) async => const GpsVerifyResult(
+                                GpsVerifyStatus.ok,
+                                geoLat: 37.54,
+                                geoLng: 127.06),
                         initialPresence: presence,
                         // 테스트가 서버를 건드리지 않게 기본은 '아무것도 안 함'.
                         crowdTagSubmitter: crowdSubmit ?? (_, __) async => true,
@@ -379,34 +388,88 @@ void main() {
       expect(h.saved, isEmpty);
     });
 
-    testWidgets('GPS 인증이 되면 약 1km 격자로 뭉갠 좌표가 같이 저장된다', (tester) async {
+    testWidgets('GPS 인증은 현재 좌표를 서버에 보내 확인받고, 앱은 인증·좌표를 직접 저장하지 않는다 (#82)',
+        (tester) async {
+      final asked = <(double, double)>[];
       final h = _Harness(tester);
       await h.pump(
-          gps: () async => '성수동', position: () async => (37.54449, 127.05611));
+        gps: () async => '성수동',
+        position: () async => (37.54449, 127.05611),
+        gpsVerify: (lat, lng) async {
+          asked.add((lat, lng));
+          return const GpsVerifyResult(GpsVerifyStatus.ok,
+              geoLat: 37.54, geoLng: 127.06);
+        },
+      );
       await h.tapText('현재 위치로 인증');
-      await h.next();
-      final cell = h.saved.last['geoCell'] as Map;
-      expect(cell['lat'], 37.54);
-      expect(cell['lng'], 127.06);
-    });
-
-    testWidgets('위치를 못 얻으면 좌표는 저장하지 않고 인증만 된다', (tester) async {
-      final h = _Harness(tester);
-      await h.pump(gps: () async => '성수동', position: () async => null);
-      await h.tapText('현재 위치로 인증');
-      await h.next();
-      expect(h.saved.last.containsKey('geoCell'), isFalse);
-      expect((h.saved.last['trustPledges'] as Map)['gpsVerified'], true);
-    });
-
-    testWidgets('동네가 다르면 인증도 좌표도 저장하지 않는다', (tester) async {
-      final h = _Harness(tester);
-      await h.pump(
-          gps: () async => '강남동', position: () async => (37.5, 127.0));
-      await h.tapText('현재 위치로 인증');
+      expect(asked, [(37.54449, 127.05611)]);
+      expect(find.text('40.0°C'), findsOneWidget);
       await h.tapText('노쇼 ZERO 약속 서약');
       await h.next();
-      expect(h.saved.last.containsKey('geoCell'), isFalse);
+      final p = h.saved.last;
+      expect(p.containsKey('geoCell'), isFalse);
+      expect(p.containsKey('gpsVerifiedAt'), isFalse);
+      expect((p['trustPledges'] as Map).containsKey('gpsVerified'), isFalse);
+    });
+
+    testWidgets('서버가 멀다고 하면 인증하지 않고 서버가 준 이유를 보여준다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(
+        gps: () async => '성수동',
+        gpsVerify: (lat, lng) async => const GpsVerifyResult(
+            GpsVerifyStatus.tooFar,
+            message: '지금 위치가 설정한 동네와 달라요.'),
+      );
+      await h.tapText('현재 위치로 인증');
+      expect(find.text('지금 위치가 설정한 동네와 달라요.'), findsOneWidget);
+      expect(find.text('40.0°C'), findsNothing);
+    });
+
+    testWidgets('좌표를 못 얻으면 서버에 묻지 않고 인증도 안 된다', (tester) async {
+      var asked = false;
+      final h = _Harness(tester);
+      await h.pump(
+        gps: () async => '성수동',
+        position: () async => null,
+        gpsVerify: (lat, lng) async {
+          asked = true;
+          return const GpsVerifyResult(GpsVerifyStatus.ok,
+              geoLat: 37.5, geoLng: 127.0);
+        },
+      );
+      await h.tapText('현재 위치로 인증');
+      expect(asked, isFalse);
+      expect(find.textContaining('현재 위치를 확인하지 못했어요'), findsOneWidget);
+      expect(find.text('40.0°C'), findsNothing);
+    });
+
+    testWidgets('동네 이름이 다르면 서버에 묻지도 않는다', (tester) async {
+      var asked = false;
+      final h = _Harness(tester);
+      await h.pump(
+        gps: () async => '강남동',
+        gpsVerify: (lat, lng) async {
+          asked = true;
+          return const GpsVerifyResult(GpsVerifyStatus.ok,
+              geoLat: 37.5, geoLng: 127.0);
+        },
+      );
+      await h.tapText('현재 위치로 인증');
+      expect(asked, isFalse);
+      expect(find.text('40.0°C'), findsNothing);
+    });
+
+    testWidgets('인증 뒤 1단계를 건너뛰어도 인증 표시는 남는다(서버가 이미 기록)', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(gps: () async => '성수동');
+      await h.tapText('현재 위치로 인증');
+      await h.tapText('건너뛰기');
+      await h.tapText('건너뛰기');
+      await h.tapText('건너뛰기');
+      await h.tapText('건너뛰기');
+      await h.tapText('건너뛰기');
+      expect(h.result!.taste.trust.gps, isTrue);
+      expect(h.result!.presence.geoLat, 37.54);
     });
 
     testWidgets('끝나면 저장된 번개 상태가 결과에 담겨 돌아간다', (tester) async {

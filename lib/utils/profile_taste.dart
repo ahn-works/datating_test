@@ -166,7 +166,8 @@ class ProfileTaste {
           d['leisureTagsByPillar'], ProfileTasteOptions.leisurePillars),
       friendPreferences: _strList(d['friendPreferences']),
       trust: TrustPledges(
-        gps: pledges['gpsVerified'] == true,
+        // 동네 인증은 서버가 적는 gpsVerifiedAt 만 믿는다(스스로 적은 값은 무시, #82).
+        gps: d['gpsVerifiedAt'] != null && d['gpsVerifiedAt'] != false,
         // 휴대폰 인증만은 실제 인증 결과(isPhoneVerified)에서 읽는다.
         phone: d['isPhoneVerified'] == true,
         noShow: pledges['noShowPledge'] == true,
@@ -177,6 +178,7 @@ class ProfileTaste {
   }
 
   /// users 문서에 merge 로 쓸 새 필드만. 온도·전화·이메일·권한은 절대 담지 않는다.
+  /// 동네 인증(gpsVerifiedAt)·대략 위치(geoCell)도 서버만 쓰므로 담지 않는다.
   Map<String, dynamic> toMap() => {
         'outfitStyles': outfitStyles,
         'preferredDays': preferredDays,
@@ -193,7 +195,6 @@ class ProfileTaste {
         'leisureTagsByPillar': leisureTagsByPillar,
         'friendPreferences': friendPreferences,
         'trustPledges': {
-          'gpsVerified': trust.gps,
           'noShowPledge': trust.noShow,
           'transparentSplit': trust.transparentSplit,
           'cleanManner': trust.cleanManner,

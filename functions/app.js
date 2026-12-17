@@ -983,6 +983,95 @@ app.get('/api/v1/tags/crowdsourced', async (req, res) => {
   }
 });
 
+// -------------------------------------------------------------
+// 동네 GPS 인증을 서버가 확인 (#82)
+// 앱이 보낸 현재 좌표가 프로필에 저장된 동네(서버가 직접 읽음) 중심에서 3km 안일 때만,
+// 서버(Admin SDK)가 users/{uid} 에 gpsVerifiedAt·geoCell 을 기록한다. 클라이언트는 이 두 필드를 못 바꾼다(보안 규칙).
+// 한계: 좌표 자체는 앱이 보내는 값이라, 일부러 조작한 요청까지 가려내지는 못한다. '인증 표시를 앱이 마음대로 켜는' 길을 막는 것이다.
+// -------------------------------------------------------------
+const GPS_VERIFY_MAX_METERS = 3000;
+const GPS_VERIFY_DAILY_LIMIT = 10;
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// 주소 하나를 좌표로. 못 찾으면 null, 네이버 호출이 실패하면 예외.
+async function naverGeocodeOne(address) {
+  const { id, secret } = await naverCredentials();
+  if (!id || !secret) throw new Error('naver geocode not configured');
+  const upstream = await fetch(`https://maps.apigw.ntruss.com/map-geocode/v2/geocode?query=${encodeURIComponent(address)}`, {
+    headers: { 'X-NCP-APIGW-API-KEY-ID': id, 'X-NCP-APIGW-API-KEY': secret },
+  });
+  if (!upstream.ok) throw new Error(`naver geocode ${upstream.status}`);
+  const data = await upstream.json();
+  const first = Array.isArray(data.addresses) ? data.addresses[0] : null;
+  const lat = coordinate(first?.y, 30, 45);
+  const lng = coordinate(first?.x, 120, 135);
+  return lat === null || lng === null ? null : { lat, lng };
+}
+
+// 실패 이유는 error.code: no_location · geocode_failed · far · limit
+async function verifyGps(db, uid, lat, lng, geocode, { now = Date.now(), today = kstDay(now) } = {}) {
+  const fail = (code) => Object.assign(new Error(code), { code });
+  const userRef = db.collection('users').doc(uid);
+  const snap = await userRef.get();
+  const location = snap.exists ? String((snap.data() || {}).location || '').trim() : '';
+  if (!location || location === '동네 미설정') throw fail('no_location');
+
+  // 시도 횟수는 맞든 틀리든 센다(좌표를 바꿔 가며 계속 찔러 보는 것을 막는다).
+  const limitRef = db.collection('gps_verify_limits').doc(uid);
+  await db.runTransaction(async (tx) => {
+    const ls = await tx.get(limitRef);
+    const d = ls.exists ? ls.data() : {};
+    const used = d.date === today ? (d.count || 0) : 0;
+    if (used >= GPS_VERIFY_DAILY_LIMIT) throw fail('limit');
+    tx.set(limitRef, { date: today, count: used + 1 }, { merge: true });
+  });
+
+  let center = null;
+  try {
+    center = await geocode(location);
+  } catch (e) {
+    console.error('[GPS Verify] geocode', e.message);
+    throw fail('geocode_failed');
+  }
+  if (!center) throw fail('geocode_failed');
+  if (haversineMeters(lat, lng, center.lat, center.lng) > GPS_VERIFY_MAX_METERS) throw fail('far');
+
+  // 정확한 좌표는 저장하지 않고 소수 둘째 자리(약 1km 격자)로 뭉갠다.
+  const cell = (v) => Math.round(v * 100) / 100;
+  const geoCell = { lat: cell(lat), lng: cell(lng) };
+  await userRef.set({ gpsVerifiedAt: now, geoCell }, { merge: true });
+  return { verified: true, geoCell };
+}
+
+app.post('/api/v1/profile/verify-gps', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const lat = coordinate(req.body?.lat, 30, 45);
+  const lng = coordinate(req.body?.lng, 120, 135);
+  if (lat === null || lng === null) return res.status(400).json({ error: '현재 위치를 확인해 주세요.', code: 'BAD_COORDS' });
+  try {
+    const r = await verifyGps(getDb(), req.authUid, lat, lng, naverGeocodeOne);
+    return res.json({ verified: true, geoCell: r.geoCell });
+  } catch (error) {
+    switch (error.code) {
+      case 'no_location': return res.status(409).json({ error: '먼저 프로필에서 동네를 설정해 주세요.', code: 'NO_LOCATION' });
+      case 'far': return res.status(403).json({ error: '지금 위치가 설정한 동네와 달라요.', code: 'GPS_TOO_FAR' });
+      case 'limit': return res.status(429).json({ error: '오늘 인증 시도를 다 썼어요. 내일 다시 해주세요.', code: 'LIMIT' });
+      case 'geocode_failed': return res.status(502).json({ error: '설정한 동네 위치를 확인하지 못했어요.', code: 'GEOCODE_FAILED' });
+      default:
+        console.error('[GPS Verify]', error);
+        return res.status(503).json({ error: '동네 인증을 마치지 못했어요. 잠시 후 다시 해주세요.', code: 'FAILED' });
+    }
+  }
+});
+
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.searchNaverLocal = searchNaverLocal;
@@ -995,4 +1084,6 @@ module.exports.describeAccount = describeAccount;
 module.exports.normalizeCrowdTag = normalizeCrowdTag;
 module.exports.recordCrowdTag = recordCrowdTag;
 module.exports.listCrowdTags = listCrowdTags;
+module.exports.haversineMeters = haversineMeters;
+module.exports.verifyGps = verifyGps;
 
