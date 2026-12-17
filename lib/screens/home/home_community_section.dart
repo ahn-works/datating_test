@@ -9,6 +9,7 @@ import '../../ui/oomu_avatar.dart';
 import '../../widgets/live_profile.dart';
 import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_empty_state.dart';
+import '../../ui/oomu_login_prompt.dart';
 import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tag.dart';
 import '../../ui/oomu_sheet.dart';
@@ -16,6 +17,7 @@ import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
 import '../../utils/firestore_time.dart';
 import '../../utils/global_data.dart';
+import '../../utils/like_tap_guard.dart';
 import '../../utils/oomu_ui_helpers.dart';
 import '../../widgets/balanced_text.dart';
 import '../../widgets/bouncy_tap.dart';
@@ -38,7 +40,11 @@ class HomeCommunitySection extends StatefulWidget {
     super.key,
     required this.currentLocation,
     required this.initialPosts,
+    this.likeWriter,
   });
+
+  /// 테스트용 주입 지점. 비우면 실제 저장(setCommunityLike)을 쓴다.
+  final Future<List<String>> Function(String postId, bool liked)? likeWriter;
 
   @override
   State<HomeCommunitySection> createState() => _HomeCommunitySectionState();
@@ -48,6 +54,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
   String _categoryFilter = '전체';
   String? _keywordFilter;
   late List<Map<String, dynamic>> _posts;
+  // 하트 연타 잠금 + 즉시 반응(#77)
+  final LikeTapGuard _likeGuard = LikeTapGuard();
 
   static const List<String> _topics = [
     '전체',
@@ -407,10 +415,16 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
     final authorName = LiveProfile.name(authorUid, post['author'] ?? '동네주민');
     final authorAvatar = LiveProfile.avatar(authorUid, post['authorAvatar']);
     final authorManner = OomuUiHelpers.parseMannerTemp(post);
-    final isLiked = post['isLiked'] == true;
-    final likes = (post['likes'] ?? 0) as int;
     final comments = (post['comments'] ?? 0) as int;
     final postId = (post['id'] ?? '').toString();
+    // 누른 직후에는 서버 값이 오기 전에도 바로 보여준다(#77). 서버 값이 따라오면 서버 값.
+    final likeView = _likeGuard.resolve(
+      postId,
+      liked: post['isLiked'] == true,
+      count: (post['likes'] ?? 0) as int,
+    );
+    final isLiked = likeView.liked;
+    final likes = likeView.count;
     final tag = (post['tag'] ?? '').toString();
     final title = (post['title'] ?? '').toString();
     final image = (post['image'] ?? '').toString();
@@ -773,11 +787,31 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
                         onTap: () async {
-                          try {
-                            await setCommunityLike(postId, !isLiked);
-                          } catch (_) {
-                            if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('좋아요를 저장하지 못했어요.')));
+                          // 비로그인은 저장하지 않고 로그인 안내(#75)
+                          if (globalData.isGuest) {
+                            await promptLogin(context,
+                                message: '좋아요를 누르려면 먼저 로그인해 주세요.');
+                            return;
                           }
+                          // 저장 중에 또 누르면 무시(연타해도 한 번만), 누르면 바로 반응(#77)
+                          final next =
+                              _likeGuard.begin(postId, liked: isLiked, count: likes);
+                          if (next == null) return;
+                          setState(() {});
+                          final Future<List<String>> Function(String, bool) write =
+                              widget.likeWriter ?? setCommunityLike;
+                          try {
+                            final ids = await write(postId, next.liked);
+                            _likeGuard.succeed(postId, count: ids.length);
+                          } catch (e) {
+                            debugPrint('[HomeCommunitySection] like error: $e');
+                            _likeGuard.fail(postId);
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('좋아요를 저장하지 못했어요.')));
+                            }
+                          }
+                          if (mounted) setState(() {});
                         },
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
