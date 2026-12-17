@@ -279,6 +279,118 @@ async function runTests() {
     assert.strictEqual(state.updates[1].verified, true);
   });
 
+
+  // ── 직접 추가 태그 모으기 (#81) ─────────────────────────────
+  // 서버(Admin SDK)만 crowd_tags 를 쓴다. 실제 Firestore 대신 메모리 가짜 DB 로 규칙을 확인한다.
+  function fakeCrowdDb() {
+    const store = new Map(); // path -> data
+    const docRef = (path) => ({
+      path,
+      collection: (name) => collRef(`${path}/${name}`),
+    });
+    const collRef = (path) => ({
+      doc: (id) => docRef(`${path}/${id}`),
+      where: (field, op, value) => ({
+        limit: () => ({
+          get: async () => {
+            const docs = [];
+            for (const [k, v] of store) {
+              const parts = k.split('/');
+              const parent = parts.slice(0, -1).join('/');
+              if (parent === path && v[field] === value) docs.push({ id: parts[parts.length - 1], data: () => v });
+            }
+            return { docs };
+          },
+        }),
+      }),
+      limit: () => ({
+        get: async () => {
+          const docs = [];
+          for (const [k, v] of store) {
+            const parts = k.split('/');
+            if (parts.slice(0, -1).join('/') === path) docs.push({ id: parts[parts.length - 1], data: () => v });
+          }
+          return { docs };
+        },
+      }),
+    });
+    return {
+      store,
+      collection: (name) => collRef(name),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (ref) => ({ exists: store.has(ref.path), data: () => store.get(ref.path) }),
+          set: (ref, data, opts) => writes.push(() => store.set(ref.path, opts && opts.merge ? { ...(store.get(ref.path) || {}), ...data } : data)),
+        };
+        const out = await fn(tx);
+        writes.forEach((w) => w());
+        return out;
+      },
+    };
+  }
+
+  await test('normalizeCrowdTag: 공백 정리·# 제거, 너무 짧거나 길거나 링크·번호·욕설은 거절', async () => {
+    assert.deepStrictEqual(app.normalizeCrowdTag('  #보드게임   카페 탐방 '), { ok: true, tag: '보드게임 카페 탐방' });
+    assert.strictEqual(app.normalizeCrowdTag('').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(21)).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(20)).ok, true);
+    assert.strictEqual(app.normalizeCrowdTag('www.test.com 가자').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('연락주세요 01012345678').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('a@b.kr').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('시발 모임').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(null).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(12345).ok, false);
+  });
+
+  await test('recordCrowdTag: 같은 사람이 같은 태그를 또 보내도 횟수는 1번만, 다른 사람이면 올라간다', async () => {
+    const db = fakeCrowdDb();
+    const a1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a1, { counted: true, count: 1 });
+    const a2 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a2, { counted: false, count: 1 });
+    const b1 = await app.recordCrowdTag(db, 'userB', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(b1, { counted: true, count: 2 });
+    // 같은 글자라도 다른 놀거리 구역이면 따로 센다
+    const c1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'movie');
+    assert.deepStrictEqual(c1, { counted: true, count: 1 });
+  });
+
+  await test('recordCrowdTag: 하루 한도(20개)를 넘기면 거절하고, 이미 센 태그 재시도는 한도를 쓰지 않는다', async () => {
+    const db = fakeCrowdDb();
+    for (let i = 0; i < 20; i++) {
+      await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00 + i)}`, 'food');
+    }
+    await assert.rejects(() => app.recordCrowdTag(db, 'spammer', '스물한번째', 'food'), (e) => e.code === 'limit');
+    const again = await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00)}`, 'food');
+    assert.strictEqual(again.counted, false);
+    // 다음 날이면 다시 쓸 수 있다
+    const next = await app.recordCrowdTag(db, 'spammer', '스물한번째', 'food', '2999-01-01');
+    assert.strictEqual(next.counted, true);
+  });
+
+  await test('listCrowdTags: 기준(기본 3명) 이상만, 많은 순서로, 구역별로', async () => {
+    const db = fakeCrowdDb();
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '심야 보드게임', 'game');
+    for (const u of ['u1', 'u2', 'u3', 'u4']) await app.recordCrowdTag(db, u, '레고 조립 모임', 'game');
+    for (const u of ['u1', 'u2']) await app.recordCrowdTag(db, u, '두 명뿐인 태그', 'game');
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '영화 태그', 'movie');
+    const list = await app.listCrowdTags(db, 'game');
+    assert.deepStrictEqual(list.map((x) => [x.tag, x.count]), [['레고 조립 모임', 4], ['심야 보드게임', 3]]);
+    assert.ok(!JSON.stringify(list).includes('u1'), '누가 추가했는지는 응답에 없다');
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2 })).length, 3);
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2, limit: 1 })).length, 1);
+    assert.deepStrictEqual((await app.listCrowdTags(db, 'movie')).map((x) => x.tag), ['영화 태그']);
+  });
+
+  await test('POST/GET /api/v1/tags/crowdsourced 는 로그인한 계정만', async () => {
+    const post = await request('/api/v1/tags/crowdsourced', { method: 'POST', body: { tag: '보드게임', pillar: 'game' } });
+    assert.strictEqual(post.status, 401);
+    const get = await request('/api/v1/tags/crowdsourced?pillar=game');
+    assert.strictEqual(get.status, 401);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);

@@ -24,6 +24,8 @@ class _Harness {
     Future<String?> Function()? gps,
     Future<(double, double)?> Function()? position,
     ProfilePresence presence = const ProfilePresence(),
+    Future<bool> Function(String tag, String pillar)? crowdSubmit,
+    Future<List<String>> Function(String pillar)? crowdLoad,
     Size size = const Size(390, 844),
     double textScale = 1.0,
   }) async {
@@ -51,6 +53,9 @@ class _Harness {
                         // 테스트가 기기 위치 플러그인을 건드리지 않게 기본은 '못 얻음'.
                         positionResolver: position ?? () async => null,
                         initialPresence: presence,
+                        // 테스트가 서버를 건드리지 않게 기본은 '아무것도 안 함'.
+                        crowdTagSubmitter: crowdSubmit ?? (_, __) async => true,
+                        crowdTagLoader: crowdLoad ?? (_) async => const [],
                         saveWriter: (data) async {
                           if (throwOnSave) throw StateError('boom');
                           saved.add(data);
@@ -421,6 +426,111 @@ void main() {
       final h = _Harness(tester);
       await h.pump();
       expect(find.textContaining('약 1km'), findsOneWidget);
+    });
+  });
+
+  group('직접 추가 태그 모으기 (#81)', () {
+    Future<void> toStep5(_Harness h) async {
+      for (var i = 0; i < 4; i++) {
+        await h.next();
+      }
+    }
+
+    Future<void> addCustom(WidgetTester tester, _Harness h, String v) async {
+      await tester.enterText(find.byKey(const ValueKey('custom_tag_field')), v);
+      await h.tapText('추천 태그 추가');
+    }
+
+    testWidgets('새로 직접 추가한 태그만, 저장이 된 뒤에 구역과 함께 서버로 보낸다', (tester) async {
+      final sent = <String>[];
+      final h = _Harness(tester);
+      await h.pump(crowdSubmit: (t, p) async {
+        sent.add('$p:$t');
+        return true;
+      });
+      await toStep5(h);
+      await h.tapText(ProfileTasteOptions.leisurePillars.first.items.first);
+      await addCustom(tester, h, '보드게임 카페 탐방');
+      expect(sent, isEmpty, reason: '추가만 해서는 보내지 않는다(건너뛰면 취소되므로)');
+      await h.tapText('완료');
+      expect(sent, ['${ProfileTasteOptions.leisurePillars.first.id}:보드게임 카페 탐방']);
+    });
+
+    testWidgets('이미 가지고 있던 직접 추가 태그는 다시 보내지 않는다', (tester) async {
+      final sent = <String>[];
+      final id = ProfileTasteOptions.leisurePillars.first.id;
+      final h = _Harness(tester);
+      await h.pump(
+        initial: ProfileTaste(leisureTagsByPillar: {
+          id: const ['예전에 쓴 태그']
+        }),
+        crowdSubmit: (t, p) async {
+          sent.add(t);
+          return true;
+        },
+      );
+      await toStep5(h);
+      await h.tapText(ProfileTasteOptions.leisurePillars.first.items.first);
+      await h.tapText('완료');
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('건너뛰면 그 단계에서 추가한 태그는 보내지 않는다', (tester) async {
+      final sent = <String>[];
+      final h = _Harness(tester);
+      await h.pump(crowdSubmit: (t, p) async {
+        sent.add(t);
+        return true;
+      });
+      await toStep5(h);
+      await addCustom(tester, h, '건너뛸 태그');
+      await h.tapText('건너뛰기');
+      expect(sent, isEmpty);
+    });
+
+    testWidgets('서버 전송이 실패해도 프로필 저장과 마무리는 그대로 된다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(crowdSubmit: (t, p) async => throw StateError('down'));
+      await toStep5(h);
+      await addCustom(tester, h, '실패해도 저장');
+      await h.tapText('완료');
+      expect(h.closed, isTrue);
+      final id = ProfileTasteOptions.leisurePillars.first.id;
+      expect((h.saved.last['leisureTagsByPillar'] as Map)[id], ['실패해도 저장']);
+    });
+
+    testWidgets('다른 분들이 추천한 태그가 보이고, 누르면 내 태그로 선택된다', (tester) async {
+      final asked = <String>[];
+      final h = _Harness(tester);
+      await h.pump(crowdLoad: (p) async {
+        asked.add(p);
+        return ['레고 조립 모임', ProfileTasteOptions.leisurePillars.first.items.first];
+      });
+      await toStep5(h);
+      expect(asked, [ProfileTasteOptions.leisurePillars.first.id]);
+      expect(find.text('다른 분들이 추천한 태그'), findsOneWidget);
+      // 이미 기본 목록에 있는 태그는 추천 구역에 또 나오지 않는다 → 기본 목록 1개 + 추천 0개
+      expect(find.text(ProfileTasteOptions.leisurePillars.first.items.first),
+          findsOneWidget);
+      await h.tapText('레고 조립 모임');
+      await h.tapText('완료');
+      final id = ProfileTasteOptions.leisurePillars.first.id;
+      expect((h.saved.last['leisureTagsByPillar'] as Map)[id], ['레고 조립 모임']);
+    });
+
+    testWidgets('추천이 없으면 구역이 아예 안 보인다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      await toStep5(h);
+      expect(find.text('다른 분들이 추천한 태그'), findsNothing);
+    });
+
+    testWidgets('추천을 못 불러와도 화면은 정상이다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(crowdLoad: (p) async => throw StateError('down'));
+      await toStep5(h);
+      expect(find.text('다른 분들이 추천한 태그'), findsNothing);
+      expect(find.text('추천 태그 추가'), findsOneWidget);
     });
   });
 }

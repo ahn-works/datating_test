@@ -885,6 +885,104 @@ app.post('/api/auth/kakao', async (req, res) => {
   }
 });
 
+// -------------------------------------------------------------
+// 직접 추가한 놀거리 태그 모으기 (#81)
+// 5단계 설정에서 사람들이 직접 쓴 태그를 서버(Admin)만 crowd_tags 에 센다. 클라이언트 접근은 규칙상 기본 거부.
+// - 한 사람이 같은 태그는 한 번만 센다(crowd_tags/{id}/votes/{uid}). 하루 20개까지.
+// - 기준(기본 3명) 이상 모인 태그만 추천 목록에 나간다. 응답에는 누가 썼는지 담지 않는다.
+// -------------------------------------------------------------
+const CROWD_TAG_MIN_LEN = 2;
+const CROWD_TAG_MAX_LEN = 20; // 앱의 ProfileTasteOptions.maxCustomTagLength 와 같다
+const CROWD_TAG_DAILY_LIMIT = 20;
+const CROWD_TAG_MIN_COUNT = 3;
+const CROWD_PILLAR = /^[a-z]{2,20}$/;
+// 최소한만 거른다(심한 욕설). 신고·검수는 별도 운영 과제.
+const CROWD_TAG_BLOCKED = ['시발', '씨발', '병신', '개새끼', '좆', '지랄'];
+
+function normalizeCrowdTag(raw) {
+  if (typeof raw !== 'string') return { ok: false, message: '태그를 입력해 주세요.' };
+  const tag = raw.replace(/^[#\s]+/, '').replace(/\s+/g, ' ').trim();
+  if (tag.length < CROWD_TAG_MIN_LEN) return { ok: false, message: '태그는 2자 이상이에요.' };
+  if (tag.length > CROWD_TAG_MAX_LEN) return { ok: false, message: `태그는 ${CROWD_TAG_MAX_LEN}자까지 쓸 수 있어요.` };
+  if (!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ·&+\-!?~.,'()]+$/.test(tag)) return { ok: false, message: '쓸 수 없는 글자가 있어요.' };
+  if (/https?:|www\.|\.(com|kr|net|org|io)\b|@/i.test(tag)) return { ok: false, message: '주소나 계정은 태그로 쓸 수 없어요.' };
+  if (/\d[\d\s.\-]{4,}\d/.test(tag)) return { ok: false, message: '전화번호 같은 숫자는 태그로 쓸 수 없어요.' };
+  const flat = tag.replace(/[\s·.\-]/g, '');
+  if (CROWD_TAG_BLOCKED.some((w) => flat.includes(w))) return { ok: false, message: '쓸 수 없는 표현이 들어 있어요.' };
+  return { ok: true, tag };
+}
+
+function crowdTagDocId(pillar, tag) {
+  const h = crypto.createHash('sha256').update(tag.toLowerCase()).digest('hex').slice(0, 32);
+  return `${pillar}_${h}`;
+}
+
+function kstDay(now = Date.now()) {
+  return new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// 이미 센 태그면 아무것도 바꾸지 않고(한도도 쓰지 않음), 새로 세면 횟수+1. 한도를 넘으면 code 'limit' 예외.
+async function recordCrowdTag(db, uid, tag, pillar, today = kstDay()) {
+  const tagRef = db.collection('crowd_tags').doc(crowdTagDocId(pillar, tag));
+  const voteRef = tagRef.collection('votes').doc(uid);
+  const limitRef = db.collection('crowd_tag_limits').doc(uid);
+  return db.runTransaction(async (tx) => {
+    const tagSnap = await tx.get(tagRef);
+    const voteSnap = await tx.get(voteRef);
+    const limitSnap = await tx.get(limitRef);
+    const before = tagSnap.exists ? (tagSnap.data().count || 0) : 0;
+    if (voteSnap.exists) return { counted: false, count: before };
+    const ld = limitSnap.exists ? limitSnap.data() : {};
+    const used = ld.date === today ? (ld.count || 0) : 0;
+    if (used >= CROWD_TAG_DAILY_LIMIT) throw Object.assign(new Error('daily limit'), { code: 'limit' });
+    const now = Date.now();
+    tx.set(voteRef, { at: now });
+    tx.set(tagRef, { tag, pillar, count: before + 1, updatedAt: now }, { merge: true });
+    tx.set(limitRef, { date: today, count: used + 1 }, { merge: true });
+    return { counted: true, count: before + 1 };
+  });
+}
+
+async function listCrowdTags(db, pillar, { min = CROWD_TAG_MIN_COUNT, limit = 20 } = {}) {
+  const snap = await db.collection('crowd_tags').where('pillar', '==', pillar).limit(300).get();
+  return snap.docs
+    .map((d) => d.data())
+    .filter((d) => typeof d.tag === 'string' && (d.count || 0) >= min)
+    .sort((a, b) => (b.count || 0) - (a.count || 0) || a.tag.localeCompare(b.tag))
+    .slice(0, Math.max(1, Math.min(50, limit)))
+    .map((d) => ({ tag: d.tag, count: d.count }));
+}
+
+app.post('/api/v1/tags/crowdsourced', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const pillar = String(req.body?.pillar || '');
+  if (!CROWD_PILLAR.test(pillar)) return res.status(400).json({ error: '놀거리 구역을 확인해 주세요.' });
+  const norm = normalizeCrowdTag(req.body?.tag);
+  if (!norm.ok) return res.status(400).json({ error: norm.message });
+  try {
+    const result = await recordCrowdTag(getDb(), req.authUid, norm.tag, pillar);
+    return res.json({ ok: true, counted: result.counted, count: result.count });
+  } catch (error) {
+    if (error.code === 'limit') return res.status(429).json({ error: '오늘 추가할 수 있는 태그를 다 썼어요.' });
+    console.error('[Crowd Tags POST]', error);
+    return res.status(503).json({ error: '태그를 보내지 못했어요. 잠시 후 다시 해주세요.' });
+  }
+});
+
+app.get('/api/v1/tags/crowdsourced', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const pillar = String(req.query?.pillar || '');
+  if (!CROWD_PILLAR.test(pillar)) return res.status(400).json({ error: '놀거리 구역을 확인해 주세요.' });
+  const limit = parseInt(String(req.query?.limit || '20'), 10);
+  try {
+    const tags = await listCrowdTags(getDb(), pillar, { limit: Number.isFinite(limit) ? limit : 20 });
+    return res.json({ tags });
+  } catch (error) {
+    console.error('[Crowd Tags GET]', error);
+    return res.status(503).json({ error: '추천 태그를 불러오지 못했어요.' });
+  }
+});
+
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.searchNaverLocal = searchNaverLocal;
@@ -894,4 +992,7 @@ module.exports.isPhoneRegistered = isPhoneRegistered;
 module.exports.consumePhoneCode = consumePhoneCode;
 module.exports.maskEmail = maskEmail;
 module.exports.describeAccount = describeAccount;
+module.exports.normalizeCrowdTag = normalizeCrowdTag;
+module.exports.recordCrowdTag = recordCrowdTag;
+module.exports.listCrowdTags = listCrowdTags;
 

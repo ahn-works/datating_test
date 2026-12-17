@@ -9,6 +9,7 @@ import 'package:geolocator/geolocator.dart';
 import '../constants/profile_taste_options.dart';
 import '../ui/oomu_button.dart';
 import '../ui/oomu_tokens.dart';
+import '../utils/crowd_tags.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
 import '../utils/app_image.dart';
@@ -36,6 +37,8 @@ class ProfileTasteSetupScreen extends StatefulWidget {
     this.saveWriter,
     this.initialPresence = const ProfilePresence(),
     this.positionResolver,
+    this.crowdTagSubmitter,
+    this.crowdTagLoader,
   });
 
   final ProfileTaste initialTaste;
@@ -60,6 +63,12 @@ class ProfileTasteSetupScreen extends StatefulWidget {
 
   /// 테스트용: 현재 좌표(위도, 경도). 못 얻으면 null. 기본은 기기 위치(낮은 정확도).
   final Future<(double, double)?> Function()? positionResolver;
+
+  /// 테스트용: 직접 추가한 태그를 서버로 보내는 함수(기본은 서버 API). 실패해도 화면은 계속된다.
+  final Future<bool> Function(String tag, String pillar)? crowdTagSubmitter;
+
+  /// 테스트용: 다른 분들이 추천한 태그를 가져오는 함수(기본은 서버 API). 실패하면 빈 목록.
+  final Future<List<String>> Function(String pillar)? crowdTagLoader;
 
   @override
   State<ProfileTasteSetupScreen> createState() =>
@@ -101,6 +110,8 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
   final TextEditingController _leisureQueryController = TextEditingController();
 
   bool _saving = false;
+  final Map<String, List<String>> _crowd = {};
+  final Set<String> _crowdAsked = {};
   bool _gpsBusy = false;
   bool _showCustomOutfit = false;
   int _presetIndex = 0;
@@ -173,6 +184,7 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     }
     if (!mounted) return true;
     _lastPayload = jsonEncode(data);
+    _submitNewCustomTags(before: _savedTaste, after: _taste);
     _savedTaste = _taste;
     _savedPresence = ProfilePresence(
       blitzTodayDate: data['blitzTodayDate'] as String,
@@ -185,6 +197,41 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     return true;
   }
 
+  // ── 직접 추가 태그 모으기 (#81) ─────────────────────────
+
+  /// 이번 저장으로 새로 생긴 '직접 추가' 태그(기본 목록에 없는 것)만 서버에 알린다.
+  /// 서버가 실패해도 내 프로필 저장은 이미 끝났으므로 조용히 로그만 남긴다.
+  void _submitNewCustomTags(
+      {required ProfileTaste before, required ProfileTaste after}) {
+    final submit = widget.crowdTagSubmitter ?? submitCrowdTag;
+    for (final pillar in ProfileTasteOptions.leisurePillars) {
+      final now = after.leisureTagsByPillar[pillar.id] ?? const <String>[];
+      final old = before.leisureTagsByPillar[pillar.id] ?? const <String>[];
+      for (final tag in now) {
+        if (pillar.items.contains(tag) || old.contains(tag)) continue;
+        () async {
+          try {
+            await submit(tag, pillar.id);
+          } catch (e) {
+            debugPrint('추천 태그 보내기 실패: $e');
+          }
+        }();
+      }
+    }
+  }
+
+  Future<void> _ensureCrowd(String pillarId) async {
+    if (!_crowdAsked.add(pillarId)) return;
+    List<String> tags = const [];
+    try {
+      tags = await (widget.crowdTagLoader ?? fetchCrowdTags)(pillarId);
+    } catch (e) {
+      debugPrint('추천 태그 불러오기 실패: $e');
+    }
+    if (!mounted || tags.isEmpty) return;
+    setState(() => _crowd[pillarId] = tags);
+  }
+
   // ── 이동 ─────────────────────────────────────────────
 
   void _enterStep(int n) {
@@ -195,6 +242,7 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       _stepBlitz = _blitzOn;
       _stepGeo = _geo;
     });
+    if (n == _lastStep) _ensureCrowd(_activePillar);
   }
 
   Future<void> _onNext() async {
@@ -1144,6 +1192,13 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       for (final e in [...pillar.items, ...extras])
         if (query.isEmpty || e.contains(query)) e
     ];
+    final crowd = [
+      for (final e in _crowd[_activePillar] ?? const <String>[])
+        if (!pillar.items.contains(e) &&
+            !selected.contains(e) &&
+            (query.isEmpty || e.contains(query)))
+          e
+    ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1176,6 +1231,7 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
                     expand: true,
                     onTap: () => setState(() {
                           _activePillar = p.id;
+                          _ensureCrowd(p.id);
                           _leisureQueryController.clear();
                         })),
               ),
@@ -1205,6 +1261,17 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
                 leisureTagsByPillar: _withGroup(_taste.leisureTagsByPillar,
                     _activePillar, _toggle(selected, e)))),
           ),
+        if (crowd.isNotEmpty) ...[
+          _gap(OomuTokens.s16),
+          _label('다른 분들이 추천한 태그', hint: '많이 추가된 순'),
+          _chips(
+            crowd,
+            selected.contains,
+            (e) => _update(_taste.copyWith(
+                leisureTagsByPillar: _withGroup(_taste.leisureTagsByPillar,
+                    _activePillar, _toggle(selected, e)))),
+          ),
+        ],
         const SizedBox(height: OomuTokens.s8),
         _InlineAdd(
           fieldKey: const ValueKey('custom_tag_field'),
