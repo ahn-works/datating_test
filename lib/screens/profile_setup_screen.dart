@@ -2,6 +2,8 @@ import 'dart:async';
 import '../ui/oomu_tokens.dart';
 import '../ui/oomu_sheet.dart';
 import '../widgets/phone_verification_field.dart';
+import '../widgets/birth_date_sheet.dart';
+import '../utils/birth_date.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kpostal/kpostal.dart';
@@ -564,11 +566,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         );
         return;
       }
-      final birthDigits =
-          _birthDateController.text.replaceAll(RegExp(r'[^0-9]'), '');
-      if (birthDigits.length != 8) {
+      final birth = BirthDate.tryParse(_birthDateController.text);
+      if (birth == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('생년월일 8자리(예: 1998.05.21)를 입력해 주세요.')),
+          const SnackBar(content: Text('생년월일을 선택해 주세요.')),
+        );
+        return;
+      }
+      if (!BirthDate.isAdult(birth, DateTime.now())) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('만 19세 이상만 가입할 수 있어요.')),
         );
         return;
       }
@@ -1071,7 +1078,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         _buildSectionLabel('활동 닉네임'),
         _buildInputField(
             controller: _nicknameController, hintText: '모임에서 사용할 닉네임'),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
         // 2. 성별 선택
         _buildSectionLabel(ProfileOptions.genderLabel),
@@ -1084,7 +1091,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 isSelected: _selectedGender == '여성',
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             Expanded(
               child: _buildGenderCard(
                 label: '남성',
@@ -1094,15 +1101,12 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 24),
 
-        // 3. 생년월일
+        // 3. 생년월일 — 키보드로 'YYYY.MM.DD' 를 치던 입력을 년·월·일 휠로 바꿈(#84)
         _buildSectionLabel('생년월일 (만 19세 이상)'),
-        _buildInputField(
-          controller: _birthDateController,
-          hintText: 'YYYY.MM.DD (예: 1998.05.21)',
-        ),
-        const SizedBox(height: 22),
+        _buildBirthDateField(),
+        const SizedBox(height: 24),
 
         _buildSectionLabel('휴대폰 번호 인증 (1인 1계정 중복 방지)'),
         PhoneVerificationField(
@@ -1628,6 +1632,68 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
             fontWeight: FontWeight.w700,
             color: textTitle),
       ),
+    );
+  }
+
+  Future<void> _pickBirthDate() async {
+    FocusScope.of(context).unfocus();
+    final picked = await showBirthDateSheet(context,
+        initial: BirthDate.tryParse(_birthDateController.text));
+    if (!mounted || picked == null) return;
+    setState(() => _birthDateController.text = BirthDate.format(picked));
+  }
+
+  /// 생년월일 칸: 누르면 년·월·일 휠이 올라온다(직접 타자 입력 없음). 저장 값은 예전과 같은 'YYYY.MM.DD'.
+  Widget _buildBirthDateField() {
+    return AnimatedBuilder(
+      animation: _birthDateController,
+      builder: (context, _) {
+        final today = DateTime.now();
+        final birth = BirthDate.tryParse(_birthDateController.text);
+        final adult = birth != null && BirthDate.isAdult(birth, today);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              button: true,
+              label: '생년월일 선택',
+              child: Material(
+                color: surfaceSub,
+                borderRadius: BorderRadius.circular(OomuTokens.r12),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(OomuTokens.r12),
+                  onTap: _pickBirthDate,
+                  child: Container(
+                    height: 52,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      birth != null
+                          ? BirthDate.format(birth)
+                          : '생년월일을 선택해 주세요',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs16,
+                          fontWeight:
+                              birth != null ? FontWeight.w600 : FontWeight.w400,
+                          color: birth != null ? textTitle : textCaption),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            if (birth != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  BirthDate.hint(birth, today),
+                  style: TextStyle(
+                      fontSize: OomuTokens.fs13,
+                      color: adult ? OomuTokens.verified : OomuTokens.error),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 

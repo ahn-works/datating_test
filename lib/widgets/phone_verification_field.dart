@@ -273,59 +273,125 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          TextField(
-            controller: widget.controller,
-            keyboardType: TextInputType.phone,
-            enabled: !_busy,
-            decoration: const InputDecoration(
-                labelText: '휴대폰 번호', hintText: '010-0000-0000'),
-            onChanged: (_) {
-              widget.onVerified(_verified);
-              setState(() {
-                _error = null;
-              });
-            },
-          ),
-          const SizedBox(height: 8),
-          if (_verified)
-            const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('휴대폰 번호 확인 완료'))
-          else
-            OutlinedButton(
-                onPressed: _busy ? null : _send,
-                child: Text(_busy
-                    ? '확인 중…'
-                    : (_confirmation != null || _verificationId != null
-                        ? '인증번호 다시 받기'
-                        : '인증번호 받기'))),
-          if (!_verified &&
-              (_confirmation != null || _verificationId != null)) ...[
-            const SizedBox(height: 12),
-            TextField(
-                controller: _code,
-                keyboardType: TextInputType.number,
-                maxLength: 6,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                decoration: const InputDecoration(labelText: '인증번호 6자리')),
-            OutlinedButton(
-                onPressed: _busy ? null : _confirm,
-                child: const Text('인증번호 확인')),
-          ],
-          if (_error != null)
-            Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!,
-                    style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        height: 1.5))),
-          const SizedBox(height: 8),
-          const Text('현재 로그인한 계정에 번호를 연결해요. 이미 다른 계정에 연결된 번호는 중복 연결할 수 없어요.',
-              style: TextStyle(fontSize: OomuTokens.fs13, height: 1.5)),
-        ],
+  // 가입 화면의 다른 칸(닉네임·생년월일)과 같은 모양: 높이 52, 회색 면, 테두리 없음, 곡률 12.
+  InputDecoration _fieldDecoration(String hint) => InputDecoration(
+        hintText: hint,
+        counterText: '',
+        hintStyle: const TextStyle(
+            color: OomuTokens.textMuted,
+            fontWeight: FontWeight.w400,
+            fontSize: OomuTokens.fs15),
+        filled: true,
+        fillColor: OomuTokens.surfaceMuted,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        constraints: const BoxConstraints(minHeight: 52, maxHeight: 52),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(OomuTokens.r12),
+            borderSide: BorderSide.none),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(OomuTokens.r12),
+            borderSide:
+                const BorderSide(color: OomuTokens.coral, width: 1.5)),
       );
+
+  static const TextStyle _fieldText = TextStyle(
+      fontSize: OomuTokens.fs16,
+      fontWeight: FontWeight.w600,
+      color: OomuTokens.textPrimary);
+
+  Widget _sideButton(String label, VoidCallback? onPressed) => SizedBox(
+        height: 52,
+        child: FilledButton(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            backgroundColor: OomuTokens.textPrimary,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(88, 52),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(OomuTokens.r12)),
+            textStyle: const TextStyle(
+                fontSize: OomuTokens.fs14, fontWeight: FontWeight.w600),
+          ),
+          child: Text(label),
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final codeSent = !_verified && (_confirmation != null || _verificationId != null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: widget.controller,
+                keyboardType: TextInputType.phone,
+                enabled: !_busy,
+                style: _fieldText,
+                decoration: _fieldDecoration('010-0000-0000'),
+                onChanged: (_) {
+                  widget.onVerified(_verified);
+                  setState(() {
+                    _error = null;
+                  });
+                },
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (_verified)
+              const SizedBox(
+                height: 52,
+                child: Center(
+                  child: Text('휴대폰 번호 확인 완료',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs13,
+                          fontWeight: FontWeight.w600,
+                          color: OomuTokens.verified)),
+                ),
+              )
+            else
+              _sideButton(
+                  _busy ? '확인 중…' : (codeSent ? '다시 받기' : '인증번호 받기'),
+                  _busy ? null : _send),
+          ],
+        ),
+        if (codeSent) ...[
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _code,
+                  keyboardType: TextInputType.number,
+                  maxLength: 6,
+                  style: _fieldText,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  decoration: _fieldDecoration('인증번호 6자리'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              _sideButton('확인', _busy ? null : _confirm),
+            ],
+          ),
+        ],
+        if (_error != null)
+          Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(_error!,
+                  style: const TextStyle(
+                      fontSize: OomuTokens.fs13,
+                      color: OomuTokens.error,
+                      height: 1.5))),
+        const SizedBox(height: 12),
+        const Text('번호는 지금 로그인한 계정에만 연결돼요. 다른 계정에 이미 연결된 번호는 쓸 수 없어요.',
+            style: TextStyle(
+                fontSize: OomuTokens.fs12,
+                color: OomuTokens.textMuted,
+                height: 1.5)),
+      ],
+    );
+  }
 }
