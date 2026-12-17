@@ -106,6 +106,42 @@ class ProfileTaste {
   final List<String> friendPreferences;
   final TrustPledges trust;
 
+  /// 바꾼 칸만 새로 만든다(설정 화면에서 한 칸씩 바꿀 때 쓴다).
+  ProfileTaste copyWith({
+    List<String>? outfitStyles,
+    List<String>? preferredDays,
+    List<String>? preferredTimeSlots,
+    String? blitzStyle,
+    String? contactTempo,
+    List<String>? groupAndSplit,
+    String? alcoholCapacity,
+    List<String>? alcoholTypes,
+    List<String>? barAtmospheres,
+    int? spiceLevel,
+    Map<String, List<String>>? foodDishesByFaction,
+    List<String>? workoutVenues,
+    Map<String, List<String>>? leisureTagsByPillar,
+    List<String>? friendPreferences,
+    TrustPledges? trust,
+  }) =>
+      ProfileTaste(
+        outfitStyles: outfitStyles ?? this.outfitStyles,
+        preferredDays: preferredDays ?? this.preferredDays,
+        preferredTimeSlots: preferredTimeSlots ?? this.preferredTimeSlots,
+        blitzStyle: blitzStyle ?? this.blitzStyle,
+        contactTempo: contactTempo ?? this.contactTempo,
+        groupAndSplit: groupAndSplit ?? this.groupAndSplit,
+        alcoholCapacity: alcoholCapacity ?? this.alcoholCapacity,
+        alcoholTypes: alcoholTypes ?? this.alcoholTypes,
+        barAtmospheres: barAtmospheres ?? this.barAtmospheres,
+        spiceLevel: spiceLevel ?? this.spiceLevel,
+        foodDishesByFaction: foodDishesByFaction ?? this.foodDishesByFaction,
+        workoutVenues: workoutVenues ?? this.workoutVenues,
+        leisureTagsByPillar: leisureTagsByPillar ?? this.leisureTagsByPillar,
+        friendPreferences: friendPreferences ?? this.friendPreferences,
+        trust: trust ?? this.trust,
+      );
+
   /// users 문서(Map)에서 읽는다. 없거나 타입이 틀려도 빈 값으로 안전하게.
   factory ProfileTaste.fromUserDoc(Map<String, dynamic>? doc) {
     final d = doc ?? const <String, dynamic>{};

@@ -15,6 +15,7 @@ import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../constants/profile_options.dart';
 import 'oomu_home_screen.dart';
+import 'profile_taste_setup_screen.dart';
 
 /// 대기업(위피·글램·틴더·문토) 온보딩 UX/UI 규격을 적용한
 /// 신규 회원 프로필 등록 및 수정 화면
@@ -677,9 +678,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
         if (widget.isEditing) {
           Navigator.pop(context);
         } else {
+          // 가입 직후: 새 시안의 5단계 취향 설정(건너뛰기 가능)을 거쳐 홈으로 간다.
           Navigator.pushAndRemoveUntil(
             context,
-            MaterialPageRoute(builder: (_) => const OOMUHomeScreen()),
+            MaterialPageRoute(
+              builder: (_) => ProfileTasteSetupScreen(
+                onboarding: true,
+                initialBio: _bioController.text.trim(),
+                location: _selectedDong,
+                phoneVerified:
+                    _isPhoneVerified || globalData.isPhoneVerified.value,
+                photoUrl: _photoUrls.isNotEmpty ? _photoUrls.first : '',
+              ),
+            ),
             (_) => false,
           );
         }
