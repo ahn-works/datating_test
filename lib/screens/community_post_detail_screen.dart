@@ -9,12 +9,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../ui/oomu_avatar.dart';
 import '../widgets/live_profile.dart';
 import '../ui/oomu_empty_state.dart';
+import '../ui/oomu_login_prompt.dart';
 import '../ui/oomu_tag.dart';
 import '../ui/oomu_sheet.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/firestore_time.dart';
 import '../utils/global_data.dart';
+import '../utils/like_tap_guard.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../widgets/balanced_heading.dart';
 import '../widgets/bouncy_tap.dart';
@@ -54,6 +56,8 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   late bool _isLiked;
   late int _likeCount;
   bool _savingLike = false;
+  // 댓글 하트 연타 잠금 + 즉시 반응(#77)
+  final LikeTapGuard _commentLikeGuard = LikeTapGuard();
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _postChanges;
   late List<Map<String, dynamic>> _comments;
   bool _isSubmittingComment = false;
@@ -169,6 +173,11 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   }
 
   Future<void> _addComment() async {
+    // 비로그인은 저장하지 않고 로그인 안내(#75)
+    if (globalData.isGuest) {
+      await promptLogin(context, message: '댓글을 남기려면 먼저 로그인해 주세요.');
+      return;
+    }
     if (_isSubmittingComment) return;
     final text = _commentController.text.trim();
     if (text.isEmpty) {
@@ -343,6 +352,11 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   }
 
   Future<void> _toggleLike() async {
+    // 비로그인은 저장하지 않고 로그인 안내(#75)
+    if (globalData.isGuest) {
+      await promptLogin(context, message: '좋아요를 누르려면 먼저 로그인해 주세요.');
+      return;
+    }
     if (_savingLike) return;
     if (widget.debugLikeWriter == null && !_canUseFirestore) return;
     _savingLike = true;
@@ -829,10 +843,23 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                 const Divider(height: 1, color: OomuTokens.border),
             itemBuilder: (context, index) {
               final comm = displayComments[index];
-              final isCommLiked = comm['isLiked'] == true;
-              final commLikes =
-                  (comm['likes'] is num) ? (comm['likes'] as num).toInt() : 0;
               final commId = comm['id']?.toString();
+              // 누른 직후에는 서버 값이 오기 전에도 바로 보여준다(#77)
+              final commView = commId == null
+                  ? LikeState(
+                      comm['isLiked'] == true,
+                      (comm['likes'] is num)
+                          ? (comm['likes'] as num).toInt()
+                          : 0)
+                  : _commentLikeGuard.resolve(
+                      commId,
+                      liked: comm['isLiked'] == true,
+                      count: (comm['likes'] is num)
+                          ? (comm['likes'] as num).toInt()
+                          : 0,
+                    );
+              final isCommLiked = commView.liked;
+              final commLikes = commView.count;
 
               final commUid = (comm['authorId'] ??
                       comm['authorUid'] ??
@@ -1047,12 +1074,27 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                       child: InkWell(
                         borderRadius: BorderRadius.circular(OomuTokens.r12),
                         onTap: () async {
+                          // 비로그인은 저장하지 않고 로그인 안내(#75)
+                          if (globalData.isGuest) {
+                            await promptLogin(context,
+                                message: '좋아요를 누르려면 먼저 로그인해 주세요.');
+                            return;
+                          }
                           if (!_canUseFirestore || commId == null || postId == null) return;
+                          // 저장 중에 또 누르면 무시(연타해도 한 번만), 누르면 바로 반응(#77)
+                          final next = _commentLikeGuard.begin(commId,
+                              liked: isCommLiked, count: commLikes);
+                          if (next == null) return;
+                          setState(() {});
                           try {
-                            await setCommunityLike(postId, !isCommLiked, commentId: commId);
-                          } catch (_) {
+                            final ids = await setCommunityLike(postId, next.liked, commentId: commId);
+                            _commentLikeGuard.succeed(commId, count: ids.length);
+                          } catch (e) {
+                            debugPrint('[CommunityPostDetailScreen] comment like error: $e');
+                            _commentLikeGuard.fail(commId);
                             if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('댓글 좋아요를 저장하지 못했어요.')));
                           }
+                          if (mounted) setState(() {});
                         },
                         child: ConstrainedBox(
                           constraints: const BoxConstraints(
@@ -1478,6 +1520,11 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                       scaleDown: 0.88,
                       onHaptic: OomuHaptics.light,
                       onTap: () {
+                        if (globalData.isGuest) {
+                          unawaited(promptLogin(context,
+                              message: '댓글을 남기려면 먼저 로그인해 주세요.'));
+                          return;
+                        }
                         ChatModals.showStickerPicker(context,
                             onCreated: (sticker) {
                           _addCommentWithSticker(sticker);
