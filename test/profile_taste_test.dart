@@ -88,17 +88,22 @@ void main() {
         'trustPledges': {'phoneVerified': true, 'gpsVerified': true},
       });
       expect(selfClaimed.trust.phone, isFalse);
-      expect(selfClaimed.trust.gps, isTrue);
+      // 동네 인증도 마찬가지: 서버가 적는 gpsVerifiedAt 만 믿는다(#82).
+      expect(selfClaimed.trust.gps, isFalse);
+      expect(ProfileTaste.fromUserDoc({'gpsVerifiedAt': 1700000000000}).trust.gps,
+          isTrue);
+      expect(ProfileTaste.fromUserDoc({'gpsVerifiedAt': null}).trust.gps,
+          isFalse);
 
       final real = ProfileTaste.fromUserDoc({'isPhoneVerified': true});
       expect(real.trust.phone, isTrue);
       expect(real.trust.warmth, 39.5);
     });
 
-    test('서약 세 가지와 GPS 는 저장된 값을 읽는다', () {
+    test('서약 세 가지는 저장된 값, GPS 는 서버 기록(gpsVerifiedAt)을 읽는다', () {
       final t = ProfileTaste.fromUserDoc({
+        'gpsVerifiedAt': 1700000000000,
         'trustPledges': {
-          'gpsVerified': true,
           'noShowPledge': true,
           'transparentSplit': false,
           'cleanManner': true,
@@ -256,8 +261,8 @@ void main() {
       expect(empty.completeness, 35);
       final full = ProfileTaste.fromUserDoc({
         'isPhoneVerified': true,
+        'gpsVerifiedAt': 1700000000000,
         'trustPledges': {
-          'gpsVerified': true,
           'noShowPledge': true,
           'transparentSplit': true,
           'cleanManner': true,
@@ -370,5 +375,15 @@ void main() {
       expect(next.blitzStyle, '');
       expect(next.outfitStyles, isEmpty);
     });
+  });
+
+  test('저장할 값(toMap)에는 서버만 쓰는 동네 인증 값이 없다 (#82)', () {
+    final m = const ProfileTaste(
+            trust: TrustPledges(gps: true, noShow: true))
+        .toMap();
+    expect((m['trustPledges'] as Map).containsKey('gpsVerified'), isFalse);
+    expect(m.containsKey('gpsVerifiedAt'), isFalse);
+    expect(m.containsKey('geoCell'), isFalse);
+    expect((m['trustPledges'] as Map)['noShowPledge'], true);
   });
 }

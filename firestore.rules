@@ -62,6 +62,9 @@ service cloud.firestore {
         && !('phoneNumber' in request.resource.data)
         && !('email' in request.resource.data)
         && (!('role' in request.resource.data) || request.resource.data.role != 'admin' || request.auth.token.admin == true)
+        // 동네 GPS 인증 결과는 서버(Admin SDK)만 쓴다(#82). 새 문서에 미리 넣어 둘 수 없다.
+        && !('gpsVerifiedAt' in request.resource.data)
+        && !('geoCell' in request.resource.data)
         && (!('mannerTemp' in request.resource.data) || request.resource.data.mannerTemp == 36.5 || request.auth.token.admin == true);
       allow update: if userId != 'guest'
         && request.auth != null
@@ -70,7 +73,9 @@ service cloud.firestore {
         && !('phoneNumber' in request.resource.data)
         && (!('email' in request.resource.data) || request.resource.data.email == resource.data.email)
         && (!('role' in request.resource.data) || request.resource.data.role == resource.data.role || request.auth.token.admin == true)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mannerTemp']) || request.auth.token.admin == true);
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['mannerTemp']) || request.auth.token.admin == true)
+        // 동네 GPS 인증 시각·대략 위치는 서버만 바꾼다(#82). 값이 그대로면 통과(옛 앱이 문서를 통째로 다시 저장해도 막히지 않는다).
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['gpsVerifiedAt', 'geoCell']) || request.auth.token.admin == true);
       allow delete: if request.auth != null && (request.auth.uid == userId || request.auth.token.admin == true);
 
       // 전화번호, 이메일 등 민감 개인정보는 본인과 관리자만 열람/수정 가능

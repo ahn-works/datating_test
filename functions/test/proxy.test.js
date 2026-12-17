@@ -391,6 +391,81 @@ async function runTests() {
     assert.strictEqual(get.status, 401);
   });
 
+
+  // ── GPS 동네 인증을 서버가 확인 (#82) ───────────────────────
+  function fakeUsersDb(users = {}) {
+    const store = new Map(Object.entries(users).map(([k, v]) => [`users/${k}`, v]));
+    const ref = (path) => ({
+      path,
+      get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+      set: async (data, opts) => { store.set(path, opts && opts.merge ? { ...(store.get(path) || {}), ...data } : data); },
+    });
+    return {
+      store,
+      collection: (name) => ({ doc: (id) => ref(`${name}/${id}`) }),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (r) => r.get(),
+          set: (r, data, opts) => writes.push(() => r.set(data, opts)),
+        };
+        const out = await fn(tx);
+        for (const w of writes) await w();
+        return out;
+      },
+    };
+  }
+  const SEONGSU = { lat: 37.5446, lng: 127.0557 };
+  const geocodeSeongsu = async () => SEONGSU;
+
+  await test('haversineMeters: 같은 점은 0, 위도 0.01도는 약 1.1km', async () => {
+    assert.strictEqual(Math.round(app.haversineMeters(37.5, 127, 37.5, 127)), 0);
+    const m = app.haversineMeters(37.5, 127, 37.51, 127);
+    assert.ok(m > 1050 && m < 1170, String(m));
+  });
+
+  await test('verifyGps: 설정한 동네 3km 안이면 서버가 인증 시각과 뭉갠 좌표를 기록한다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동', nickname: '나' } });
+    const r = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { now: 1700000000000 });
+    assert.strictEqual(r.verified, true);
+    assert.deepStrictEqual(r.geoCell, { lat: 37.55, lng: 127.06 });
+    const saved = db.store.get('users/me');
+    assert.strictEqual(saved.gpsVerifiedAt, 1700000000000);
+    assert.deepStrictEqual(saved.geoCell, { lat: 37.55, lng: 127.06 });
+    assert.strictEqual(saved.nickname, '나', '다른 필드는 건드리지 않는다');
+  });
+
+  await test('verifyGps: 3km 밖이면 거절하고 아무것도 쓰지 않는다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu), (e) => e.code === 'far');
+    assert.strictEqual(db.store.get('users/me').gpsVerifiedAt, undefined);
+    assert.strictEqual(db.store.get('users/me').geoCell, undefined);
+  });
+
+  await test('verifyGps: 동네가 비었거나 동네 좌표를 못 찾으면 인증하지 않는다', async () => {
+    const empty = fakeUsersDb({ me: { location: '' } });
+    await assert.rejects(() => app.verifyGps(empty, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const none = fakeUsersDb({});
+    await assert.rejects(() => app.verifyGps(none, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const lost = fakeUsersDb({ me: { location: '어딘가' } });
+    await assert.rejects(() => app.verifyGps(lost, 'me', 37.54, 127.05, async () => null), (e) => e.code === 'geocode_failed');
+  });
+
+  await test('verifyGps: 하루 10번까지만 시도할 수 있다(내일은 다시)', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    for (let i = 0; i < 10; i++) {
+      await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'far');
+    }
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'limit');
+    const next = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-18' });
+    assert.strictEqual(next.verified, true);
+  });
+
+  await test('POST /api/v1/profile/verify-gps 는 로그인한 계정만', async () => {
+    const res = await request('/api/v1/profile/verify-gps', { method: 'POST', body: { lat: 37.5, lng: 127.0 } });
+    assert.strictEqual(res.status, 401);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);
