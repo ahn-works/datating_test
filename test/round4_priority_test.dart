@@ -80,20 +80,22 @@ void main() {
       await tester.pumpAndSettle();
 
       // Verify question labels and unified icons in left column
+      // 시안 A(이슈 #79): 나이는 이름 옆 헤더로 옮겼고, 기본 정보 표에는 채운 항목만 남는다.
       expect(find.text(ProfileOptions.jobLabel), findsOneWidget);
-      expect(find.text(ProfileOptions.ageLabel), findsOneWidget);
+      expect(find.text(ProfileOptions.ageLabel), findsNothing);
       expect(find.text(ProfileOptions.genderLabel), findsOneWidget);
       expect(find.text(ProfileOptions.mbtiLabel), findsOneWidget);
       expect(find.text(ProfileOptions.drinkingLabel), findsOneWidget);
       expect(find.text(ProfileOptions.smokingLabel), findsOneWidget);
       expect(find.text(ProfileOptions.petLabel), findsOneWidget);
       expect(find.byIcon(Icons.work_outline_rounded), findsOneWidget);
-      expect(find.byIcon(Icons.cake_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.cake_outlined), findsNothing);
       expect(find.byIcon(Icons.psychology_outlined), findsOneWidget);
 
       // Verify answer values in right column
       expect(find.text('플루터 개발자'), findsOneWidget); // key-value row (헤더 직무는 7차 §4-6에 따라 제거됨)
-      expect(find.text('29세'), findsNWidgets(2)); // Hero header + key-value row
+      expect(find.text('29'), findsOneWidget); // 이름 옆 헤더의 나이(시안 A)
+      expect(find.text('29세'), findsNothing);
       expect(find.text('여성'), findsOneWidget);
       expect(find.text('ENFJ'), findsOneWidget);
       expect(find.text('가볍게 한잔'), findsOneWidget);
@@ -101,7 +103,7 @@ void main() {
       expect(find.text('강아지'), findsOneWidget);
     });
 
-    testWidgets('4. UserProfileScreen shows "미설정" when fields are empty', (tester) async {
+    testWidgets('4. UserProfileScreen hides unset rows and shows the design fallback copy when fields are empty', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: UserProfileScreen(
@@ -112,8 +114,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // All unentered fields should honestly display '미설정'
-      expect(find.text(ProfileOptions.unsetValue), findsNWidgets(7));
+      // 시안 A(이슈 #79): 비어 있는 항목은 '미설정' 줄 대신 아예 보이지 않고,
+      // 한줄 소개·취향 칸은 시안의 기본 문구가 대신한다.
+      expect(find.text(ProfileOptions.unsetValue), findsNothing);
+      expect(find.textContaining('아직 취향 태그를 고르는 중이에요'), findsOneWidget);
     });
   });
 }
