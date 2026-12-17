@@ -23,8 +23,26 @@ import '../widgets/bouncy_tap.dart';
 import '../widgets/keep_all_text.dart';
 import '../widgets/ugc_action_sheets.dart';
 import 'chat/chat_modals.dart';
+import 'community_post_create_screen.dart';
 import 'user_profile_screen.dart';
 import '../utils/oomu_nav.dart';
+
+/// 수정 화면이 돌려준 값을 화면용 글에 합친다(#41). 서버 시간 자리표시
+/// (`FieldValue`)는 화면에서 읽을 수 없어 빼고, 원래 값을 남긴다.
+/// [inPlace] 가 true 면 [base] 자체를 고친다(목록과 같은 Map).
+Map<String, dynamic> applyEditedPost(
+    Map<String, dynamic> base, Map<String, dynamic> updated,
+    {bool inPlace = false}) {
+  final changes = <String, dynamic>{
+    for (final e in updated.entries)
+      if (e.value is! FieldValue) e.key: e.value,
+  };
+  if (inPlace) {
+    base.addAll(changes);
+    return base;
+  }
+  return {...base, ...changes};
+}
 
 /// 터치 영역 최소 44×44(보이는 아이콘 크기는 그대로). 데스크톱·웹에서는 Material 이 40×40 으로 줄여 버린다.
 const double _kMinTap = 44;
@@ -66,6 +84,28 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   bool _isNotFound = false;
 
   Map<String, dynamic> get _effectivePost => _fetchedPost ?? widget.post;
+
+  /// 내 글 수정(#41). 기존 글쓰기 화면을 수정 모드로 열고, 저장된 값을 상세와
+  /// 목록에 바로 반영한다. 목록은 같은 Map 을 쓰므로 그 Map 도 함께 고친다.
+  Future<void> _openEditPost() async {
+    final updated = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => CommunityPostCreateScreen(
+          currentLocation: (_effectivePost['location'] ?? '').toString(),
+          initialPost: _effectivePost,
+        ),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    final shown = applyEditedPost(_effectivePost, updated);
+    try {
+      applyEditedPost(widget.post, updated, inPlace: true);
+    } on UnsupportedError catch (err) {
+      debugPrint('[CommunityPostDetail] 목록 글을 바로 못 고쳤어요: $err');
+    }
+    setState(() => _fetchedPost = shown);
+  }
+
 
   String? get _postId {
     final raw = _effectivePost['id']?.toString().trim();
@@ -1335,6 +1375,28 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             ),
                           ),
                           const SizedBox(height: OomuTokens.s16),
+                          ListTile(
+                            // 내 글은 상세에서도 바로 고칠 수 있게 한다(#41).
+                            // 저장은 기존 글쓰기 화면이 그대로 한다.
+                            key: const ValueKey('post_detail_edit'),
+                            leading: const Icon(
+                              Icons.edit_outlined,
+                              color: OomuTokens.textPrimary,
+                              size: 22,
+                            ),
+                            title: const Text(
+                              '수정하기',
+                              style: TextStyle(
+                                color: OomuTokens.textPrimary,
+                                fontSize: OomuTokens.fs15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            onTap: () async {
+                              Navigator.pop(bCtx);
+                              await _openEditPost();
+                            },
+                          ),
                           ListTile(
                             // 목록 화면 '내 게시글 관리' 시트와 같은 모양(아이콘 + 빨간 글자)
                             leading: const Icon(

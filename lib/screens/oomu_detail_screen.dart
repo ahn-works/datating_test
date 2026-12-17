@@ -37,6 +37,33 @@ import 'user_profile_screen.dart';
 import '../utils/oomu_nav.dart';
 
 /// OOMU 모임 상세 화면 - 디자인 시스템 토큰 및 공통 컴포넌트 100% 적용
+/// 상세 호스트 카드의 소개·취미(#38). 호스트 프로필 화면(`users` 문서의
+/// `bio`·`hobbies`)과 같은 값을 쓴다. 내가 호스트면 방금 고친 내 프로필 값을
+/// 먼저 쓴다. `users.bio` 가 비었을 때만 모임 문서의 `hostBio` 로 넘어간다.
+({String bio, List<String> hobbies}) resolveHostIntro({
+  Map<String, dynamic>? hostUserDoc,
+  Map<String, dynamic>? meetup,
+  bool isSelfHost = false,
+  String selfBio = '',
+  List<String> selfHobbies = const [],
+}) {
+  String bio = isSelfHost ? selfBio.trim() : '';
+  if (bio.isEmpty) bio = (hostUserDoc?['bio'] ?? '').toString().trim();
+  if (bio.isEmpty) bio = (meetup?['hostBio'] ?? '').toString().trim();
+
+  List<String> hobbies = isSelfHost
+      ? selfHobbies.map((e) => e.trim()).where((e) => e.isNotEmpty).toList()
+      : <String>[];
+  final rawHobbies = hostUserDoc?['hobbies'];
+  if (hobbies.isEmpty && rawHobbies is List) {
+    hobbies = rawHobbies
+        .map((e) => e.toString().trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+  }
+  return (bio: bio, hobbies: hobbies);
+}
+
 class OOMUDetailScreen extends StatefulWidget {
   final Map<String, dynamic>? meetup;
   const OOMUDetailScreen({super.key, this.meetup});
@@ -1564,6 +1591,14 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                     ? _effectiveMeetup!['hostAvatar'].toString()
                     : ''));
 
+    final hostIntro = resolveHostIntro(
+      hostUserDoc: _hostUserDoc,
+      meetup: _effectiveMeetup,
+      isSelfHost: isSelfHost,
+      selfBio: globalData.userBio.value,
+      selfHobbies: globalData.userHobbies.value,
+    );
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1675,12 +1710,12 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
               ),
           ],
         ),
-        if (_effectiveMeetup != null &&
-            _effectiveMeetup!['hostBio'] != null &&
-            _effectiveMeetup!['hostBio'].toString().trim().isNotEmpty) ...[
+        // 소개·취미는 호스트 프로필 화면과 같은 users 문서 값을 먼저 쓴다(#38).
+        // users.bio 가 없을 때만 예전처럼 모임 문서의 hostBio 를 쓴다.
+        if (hostIntro.bio.isNotEmpty) ...[
           const SizedBox(height: OomuTokens.s12),
           Text(
-            _effectiveMeetup!['hostBio'].toString().trim(),
+            hostIntro.bio,
             style: const TextStyle(
               fontSize: OomuTokens.fs14,
               height: 1.5,
@@ -1689,6 +1724,30 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
             ),
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
+          ),
+        ],
+        if (hostIntro.hobbies.isNotEmpty) ...[
+          const SizedBox(height: OomuTokens.s12),
+          Wrap(
+            key: const ValueKey('host_card_hobbies'),
+            spacing: OomuTokens.s8,
+            runSpacing: OomuTokens.s8,
+            children: hostIntro.hobbies
+                .take(3)
+                .map((h) => OomuTag(label: '#$h'))
+                .toList(),
+          ),
+        ],
+        if (hostIntro.bio.isEmpty && hostIntro.hobbies.isEmpty) ...[
+          const SizedBox(height: OomuTokens.s12),
+          const Text(
+            '호스트가 아직 소개와 취미를 적지 않았어요',
+            key: ValueKey('host_card_intro_empty'),
+            style: TextStyle(
+              fontSize: OomuTokens.fs14,
+              color: OomuTokens.textMuted,
+              fontFamily: OomuTokens.fontFamily,
+            ),
           ),
         ],
         if (praiseTags.isNotEmpty) ...[
