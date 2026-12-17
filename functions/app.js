@@ -885,6 +885,193 @@ app.post('/api/auth/kakao', async (req, res) => {
   }
 });
 
+// -------------------------------------------------------------
+// 직접 추가한 놀거리 태그 모으기 (#81)
+// 5단계 설정에서 사람들이 직접 쓴 태그를 서버(Admin)만 crowd_tags 에 센다. 클라이언트 접근은 규칙상 기본 거부.
+// - 한 사람이 같은 태그는 한 번만 센다(crowd_tags/{id}/votes/{uid}). 하루 20개까지.
+// - 기준(기본 3명) 이상 모인 태그만 추천 목록에 나간다. 응답에는 누가 썼는지 담지 않는다.
+// -------------------------------------------------------------
+const CROWD_TAG_MIN_LEN = 2;
+const CROWD_TAG_MAX_LEN = 20; // 앱의 ProfileTasteOptions.maxCustomTagLength 와 같다
+const CROWD_TAG_DAILY_LIMIT = 20;
+const CROWD_TAG_MIN_COUNT = 3;
+const CROWD_PILLAR = /^[a-z]{2,20}$/;
+// 최소한만 거른다(심한 욕설). 신고·검수는 별도 운영 과제.
+const CROWD_TAG_BLOCKED = ['시발', '씨발', '병신', '개새끼', '좆', '지랄'];
+
+function normalizeCrowdTag(raw) {
+  if (typeof raw !== 'string') return { ok: false, message: '태그를 입력해 주세요.' };
+  const tag = raw.replace(/^[#\s]+/, '').replace(/\s+/g, ' ').trim();
+  if (tag.length < CROWD_TAG_MIN_LEN) return { ok: false, message: '태그는 2자 이상이에요.' };
+  if (tag.length > CROWD_TAG_MAX_LEN) return { ok: false, message: `태그는 ${CROWD_TAG_MAX_LEN}자까지 쓸 수 있어요.` };
+  if (!/^[가-힣ㄱ-ㅎㅏ-ㅣa-zA-Z0-9 ·&+\-!?~.,'()]+$/.test(tag)) return { ok: false, message: '쓸 수 없는 글자가 있어요.' };
+  if (/https?:|www\.|\.(com|kr|net|org|io)\b|@/i.test(tag)) return { ok: false, message: '주소나 계정은 태그로 쓸 수 없어요.' };
+  if (/\d[\d\s.\-]{4,}\d/.test(tag)) return { ok: false, message: '전화번호 같은 숫자는 태그로 쓸 수 없어요.' };
+  const flat = tag.replace(/[\s·.\-]/g, '');
+  if (CROWD_TAG_BLOCKED.some((w) => flat.includes(w))) return { ok: false, message: '쓸 수 없는 표현이 들어 있어요.' };
+  return { ok: true, tag };
+}
+
+function crowdTagDocId(pillar, tag) {
+  const h = crypto.createHash('sha256').update(tag.toLowerCase()).digest('hex').slice(0, 32);
+  return `${pillar}_${h}`;
+}
+
+function kstDay(now = Date.now()) {
+  return new Date(now + 9 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
+// 이미 센 태그면 아무것도 바꾸지 않고(한도도 쓰지 않음), 새로 세면 횟수+1. 한도를 넘으면 code 'limit' 예외.
+async function recordCrowdTag(db, uid, tag, pillar, today = kstDay()) {
+  const tagRef = db.collection('crowd_tags').doc(crowdTagDocId(pillar, tag));
+  const voteRef = tagRef.collection('votes').doc(uid);
+  const limitRef = db.collection('crowd_tag_limits').doc(uid);
+  return db.runTransaction(async (tx) => {
+    const tagSnap = await tx.get(tagRef);
+    const voteSnap = await tx.get(voteRef);
+    const limitSnap = await tx.get(limitRef);
+    const before = tagSnap.exists ? (tagSnap.data().count || 0) : 0;
+    if (voteSnap.exists) return { counted: false, count: before };
+    const ld = limitSnap.exists ? limitSnap.data() : {};
+    const used = ld.date === today ? (ld.count || 0) : 0;
+    if (used >= CROWD_TAG_DAILY_LIMIT) throw Object.assign(new Error('daily limit'), { code: 'limit' });
+    const now = Date.now();
+    tx.set(voteRef, { at: now });
+    tx.set(tagRef, { tag, pillar, count: before + 1, updatedAt: now }, { merge: true });
+    tx.set(limitRef, { date: today, count: used + 1 }, { merge: true });
+    return { counted: true, count: before + 1 };
+  });
+}
+
+async function listCrowdTags(db, pillar, { min = CROWD_TAG_MIN_COUNT, limit = 20 } = {}) {
+  const snap = await db.collection('crowd_tags').where('pillar', '==', pillar).limit(300).get();
+  return snap.docs
+    .map((d) => d.data())
+    .filter((d) => typeof d.tag === 'string' && (d.count || 0) >= min)
+    .sort((a, b) => (b.count || 0) - (a.count || 0) || a.tag.localeCompare(b.tag))
+    .slice(0, Math.max(1, Math.min(50, limit)))
+    .map((d) => ({ tag: d.tag, count: d.count }));
+}
+
+app.post('/api/v1/tags/crowdsourced', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const pillar = String(req.body?.pillar || '');
+  if (!CROWD_PILLAR.test(pillar)) return res.status(400).json({ error: '놀거리 구역을 확인해 주세요.' });
+  const norm = normalizeCrowdTag(req.body?.tag);
+  if (!norm.ok) return res.status(400).json({ error: norm.message });
+  try {
+    const result = await recordCrowdTag(getDb(), req.authUid, norm.tag, pillar);
+    return res.json({ ok: true, counted: result.counted, count: result.count });
+  } catch (error) {
+    if (error.code === 'limit') return res.status(429).json({ error: '오늘 추가할 수 있는 태그를 다 썼어요.' });
+    console.error('[Crowd Tags POST]', error);
+    return res.status(503).json({ error: '태그를 보내지 못했어요. 잠시 후 다시 해주세요.' });
+  }
+});
+
+app.get('/api/v1/tags/crowdsourced', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const pillar = String(req.query?.pillar || '');
+  if (!CROWD_PILLAR.test(pillar)) return res.status(400).json({ error: '놀거리 구역을 확인해 주세요.' });
+  const limit = parseInt(String(req.query?.limit || '20'), 10);
+  try {
+    const tags = await listCrowdTags(getDb(), pillar, { limit: Number.isFinite(limit) ? limit : 20 });
+    return res.json({ tags });
+  } catch (error) {
+    console.error('[Crowd Tags GET]', error);
+    return res.status(503).json({ error: '추천 태그를 불러오지 못했어요.' });
+  }
+});
+
+// -------------------------------------------------------------
+// 동네 GPS 인증을 서버가 확인 (#82)
+// 앱이 보낸 현재 좌표가 프로필에 저장된 동네(서버가 직접 읽음) 중심에서 3km 안일 때만,
+// 서버(Admin SDK)가 users/{uid} 에 gpsVerifiedAt·geoCell 을 기록한다. 클라이언트는 이 두 필드를 못 바꾼다(보안 규칙).
+// 한계: 좌표 자체는 앱이 보내는 값이라, 일부러 조작한 요청까지 가려내지는 못한다. '인증 표시를 앱이 마음대로 켜는' 길을 막는 것이다.
+// -------------------------------------------------------------
+const GPS_VERIFY_MAX_METERS = 3000;
+const GPS_VERIFY_DAILY_LIMIT = 10;
+
+function haversineMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const rad = (d) => (d * Math.PI) / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLng = rad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
+// 주소 하나를 좌표로. 못 찾으면 null, 네이버 호출이 실패하면 예외.
+async function naverGeocodeOne(address) {
+  const { id, secret } = await naverCredentials();
+  if (!id || !secret) throw new Error('naver geocode not configured');
+  const upstream = await fetch(`https://maps.apigw.ntruss.com/map-geocode/v2/geocode?query=${encodeURIComponent(address)}`, {
+    headers: { 'X-NCP-APIGW-API-KEY-ID': id, 'X-NCP-APIGW-API-KEY': secret },
+  });
+  if (!upstream.ok) throw new Error(`naver geocode ${upstream.status}`);
+  const data = await upstream.json();
+  const first = Array.isArray(data.addresses) ? data.addresses[0] : null;
+  const lat = coordinate(first?.y, 30, 45);
+  const lng = coordinate(first?.x, 120, 135);
+  return lat === null || lng === null ? null : { lat, lng };
+}
+
+// 실패 이유는 error.code: no_location · geocode_failed · far · limit
+async function verifyGps(db, uid, lat, lng, geocode, { now = Date.now(), today = kstDay(now) } = {}) {
+  const fail = (code) => Object.assign(new Error(code), { code });
+  const userRef = db.collection('users').doc(uid);
+  const snap = await userRef.get();
+  const location = snap.exists ? String((snap.data() || {}).location || '').trim() : '';
+  if (!location || location === '동네 미설정') throw fail('no_location');
+
+  // 시도 횟수는 맞든 틀리든 센다(좌표를 바꿔 가며 계속 찔러 보는 것을 막는다).
+  const limitRef = db.collection('gps_verify_limits').doc(uid);
+  await db.runTransaction(async (tx) => {
+    const ls = await tx.get(limitRef);
+    const d = ls.exists ? ls.data() : {};
+    const used = d.date === today ? (d.count || 0) : 0;
+    if (used >= GPS_VERIFY_DAILY_LIMIT) throw fail('limit');
+    tx.set(limitRef, { date: today, count: used + 1 }, { merge: true });
+  });
+
+  let center = null;
+  try {
+    center = await geocode(location);
+  } catch (e) {
+    console.error('[GPS Verify] geocode', e.message);
+    throw fail('geocode_failed');
+  }
+  if (!center) throw fail('geocode_failed');
+  if (haversineMeters(lat, lng, center.lat, center.lng) > GPS_VERIFY_MAX_METERS) throw fail('far');
+
+  // 정확한 좌표는 저장하지 않고 소수 둘째 자리(약 1km 격자)로 뭉갠다.
+  const cell = (v) => Math.round(v * 100) / 100;
+  const geoCell = { lat: cell(lat), lng: cell(lng) };
+  await userRef.set({ gpsVerifiedAt: now, geoCell }, { merge: true });
+  return { verified: true, geoCell };
+}
+
+app.post('/api/v1/profile/verify-gps', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const lat = coordinate(req.body?.lat, 30, 45);
+  const lng = coordinate(req.body?.lng, 120, 135);
+  if (lat === null || lng === null) return res.status(400).json({ error: '현재 위치를 확인해 주세요.', code: 'BAD_COORDS' });
+  try {
+    const r = await verifyGps(getDb(), req.authUid, lat, lng, naverGeocodeOne);
+    return res.json({ verified: true, geoCell: r.geoCell });
+  } catch (error) {
+    switch (error.code) {
+      case 'no_location': return res.status(409).json({ error: '먼저 프로필에서 동네를 설정해 주세요.', code: 'NO_LOCATION' });
+      case 'far': return res.status(403).json({ error: '지금 위치가 설정한 동네와 달라요.', code: 'GPS_TOO_FAR' });
+      case 'limit': return res.status(429).json({ error: '오늘 인증 시도를 다 썼어요. 내일 다시 해주세요.', code: 'LIMIT' });
+      case 'geocode_failed': return res.status(502).json({ error: '설정한 동네 위치를 확인하지 못했어요.', code: 'GEOCODE_FAILED' });
+      default:
+        console.error('[GPS Verify]', error);
+        return res.status(503).json({ error: '동네 인증을 마치지 못했어요. 잠시 후 다시 해주세요.', code: 'FAILED' });
+    }
+  }
+});
+
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.searchNaverLocal = searchNaverLocal;
@@ -894,4 +1081,9 @@ module.exports.isPhoneRegistered = isPhoneRegistered;
 module.exports.consumePhoneCode = consumePhoneCode;
 module.exports.maskEmail = maskEmail;
 module.exports.describeAccount = describeAccount;
+module.exports.normalizeCrowdTag = normalizeCrowdTag;
+module.exports.recordCrowdTag = recordCrowdTag;
+module.exports.listCrowdTags = listCrowdTags;
+module.exports.haversineMeters = haversineMeters;
+module.exports.verifyGps = verifyGps;
 

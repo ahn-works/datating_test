@@ -279,6 +279,193 @@ async function runTests() {
     assert.strictEqual(state.updates[1].verified, true);
   });
 
+
+  // ── 직접 추가 태그 모으기 (#81) ─────────────────────────────
+  // 서버(Admin SDK)만 crowd_tags 를 쓴다. 실제 Firestore 대신 메모리 가짜 DB 로 규칙을 확인한다.
+  function fakeCrowdDb() {
+    const store = new Map(); // path -> data
+    const docRef = (path) => ({
+      path,
+      collection: (name) => collRef(`${path}/${name}`),
+    });
+    const collRef = (path) => ({
+      doc: (id) => docRef(`${path}/${id}`),
+      where: (field, op, value) => ({
+        limit: () => ({
+          get: async () => {
+            const docs = [];
+            for (const [k, v] of store) {
+              const parts = k.split('/');
+              const parent = parts.slice(0, -1).join('/');
+              if (parent === path && v[field] === value) docs.push({ id: parts[parts.length - 1], data: () => v });
+            }
+            return { docs };
+          },
+        }),
+      }),
+      limit: () => ({
+        get: async () => {
+          const docs = [];
+          for (const [k, v] of store) {
+            const parts = k.split('/');
+            if (parts.slice(0, -1).join('/') === path) docs.push({ id: parts[parts.length - 1], data: () => v });
+          }
+          return { docs };
+        },
+      }),
+    });
+    return {
+      store,
+      collection: (name) => collRef(name),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (ref) => ({ exists: store.has(ref.path), data: () => store.get(ref.path) }),
+          set: (ref, data, opts) => writes.push(() => store.set(ref.path, opts && opts.merge ? { ...(store.get(ref.path) || {}), ...data } : data)),
+        };
+        const out = await fn(tx);
+        writes.forEach((w) => w());
+        return out;
+      },
+    };
+  }
+
+  await test('normalizeCrowdTag: 공백 정리·# 제거, 너무 짧거나 길거나 링크·번호·욕설은 거절', async () => {
+    assert.deepStrictEqual(app.normalizeCrowdTag('  #보드게임   카페 탐방 '), { ok: true, tag: '보드게임 카페 탐방' });
+    assert.strictEqual(app.normalizeCrowdTag('').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(21)).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(20)).ok, true);
+    assert.strictEqual(app.normalizeCrowdTag('www.test.com 가자').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('연락주세요 01012345678').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('a@b.kr').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('시발 모임').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(null).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(12345).ok, false);
+  });
+
+  await test('recordCrowdTag: 같은 사람이 같은 태그를 또 보내도 횟수는 1번만, 다른 사람이면 올라간다', async () => {
+    const db = fakeCrowdDb();
+    const a1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a1, { counted: true, count: 1 });
+    const a2 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a2, { counted: false, count: 1 });
+    const b1 = await app.recordCrowdTag(db, 'userB', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(b1, { counted: true, count: 2 });
+    // 같은 글자라도 다른 놀거리 구역이면 따로 센다
+    const c1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'movie');
+    assert.deepStrictEqual(c1, { counted: true, count: 1 });
+  });
+
+  await test('recordCrowdTag: 하루 한도(20개)를 넘기면 거절하고, 이미 센 태그 재시도는 한도를 쓰지 않는다', async () => {
+    const db = fakeCrowdDb();
+    for (let i = 0; i < 20; i++) {
+      await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00 + i)}`, 'food');
+    }
+    await assert.rejects(() => app.recordCrowdTag(db, 'spammer', '스물한번째', 'food'), (e) => e.code === 'limit');
+    const again = await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00)}`, 'food');
+    assert.strictEqual(again.counted, false);
+    // 다음 날이면 다시 쓸 수 있다
+    const next = await app.recordCrowdTag(db, 'spammer', '스물한번째', 'food', '2999-01-01');
+    assert.strictEqual(next.counted, true);
+  });
+
+  await test('listCrowdTags: 기준(기본 3명) 이상만, 많은 순서로, 구역별로', async () => {
+    const db = fakeCrowdDb();
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '심야 보드게임', 'game');
+    for (const u of ['u1', 'u2', 'u3', 'u4']) await app.recordCrowdTag(db, u, '레고 조립 모임', 'game');
+    for (const u of ['u1', 'u2']) await app.recordCrowdTag(db, u, '두 명뿐인 태그', 'game');
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '영화 태그', 'movie');
+    const list = await app.listCrowdTags(db, 'game');
+    assert.deepStrictEqual(list.map((x) => [x.tag, x.count]), [['레고 조립 모임', 4], ['심야 보드게임', 3]]);
+    assert.ok(!JSON.stringify(list).includes('u1'), '누가 추가했는지는 응답에 없다');
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2 })).length, 3);
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2, limit: 1 })).length, 1);
+    assert.deepStrictEqual((await app.listCrowdTags(db, 'movie')).map((x) => x.tag), ['영화 태그']);
+  });
+
+  await test('POST/GET /api/v1/tags/crowdsourced 는 로그인한 계정만', async () => {
+    const post = await request('/api/v1/tags/crowdsourced', { method: 'POST', body: { tag: '보드게임', pillar: 'game' } });
+    assert.strictEqual(post.status, 401);
+    const get = await request('/api/v1/tags/crowdsourced?pillar=game');
+    assert.strictEqual(get.status, 401);
+  });
+
+
+  // ── GPS 동네 인증을 서버가 확인 (#82) ───────────────────────
+  function fakeUsersDb(users = {}) {
+    const store = new Map(Object.entries(users).map(([k, v]) => [`users/${k}`, v]));
+    const ref = (path) => ({
+      path,
+      get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+      set: async (data, opts) => { store.set(path, opts && opts.merge ? { ...(store.get(path) || {}), ...data } : data); },
+    });
+    return {
+      store,
+      collection: (name) => ({ doc: (id) => ref(`${name}/${id}`) }),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (r) => r.get(),
+          set: (r, data, opts) => writes.push(() => r.set(data, opts)),
+        };
+        const out = await fn(tx);
+        for (const w of writes) await w();
+        return out;
+      },
+    };
+  }
+  const SEONGSU = { lat: 37.5446, lng: 127.0557 };
+  const geocodeSeongsu = async () => SEONGSU;
+
+  await test('haversineMeters: 같은 점은 0, 위도 0.01도는 약 1.1km', async () => {
+    assert.strictEqual(Math.round(app.haversineMeters(37.5, 127, 37.5, 127)), 0);
+    const m = app.haversineMeters(37.5, 127, 37.51, 127);
+    assert.ok(m > 1050 && m < 1170, String(m));
+  });
+
+  await test('verifyGps: 설정한 동네 3km 안이면 서버가 인증 시각과 뭉갠 좌표를 기록한다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동', nickname: '나' } });
+    const r = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { now: 1700000000000 });
+    assert.strictEqual(r.verified, true);
+    assert.deepStrictEqual(r.geoCell, { lat: 37.55, lng: 127.06 });
+    const saved = db.store.get('users/me');
+    assert.strictEqual(saved.gpsVerifiedAt, 1700000000000);
+    assert.deepStrictEqual(saved.geoCell, { lat: 37.55, lng: 127.06 });
+    assert.strictEqual(saved.nickname, '나', '다른 필드는 건드리지 않는다');
+  });
+
+  await test('verifyGps: 3km 밖이면 거절하고 아무것도 쓰지 않는다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu), (e) => e.code === 'far');
+    assert.strictEqual(db.store.get('users/me').gpsVerifiedAt, undefined);
+    assert.strictEqual(db.store.get('users/me').geoCell, undefined);
+  });
+
+  await test('verifyGps: 동네가 비었거나 동네 좌표를 못 찾으면 인증하지 않는다', async () => {
+    const empty = fakeUsersDb({ me: { location: '' } });
+    await assert.rejects(() => app.verifyGps(empty, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const none = fakeUsersDb({});
+    await assert.rejects(() => app.verifyGps(none, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const lost = fakeUsersDb({ me: { location: '어딘가' } });
+    await assert.rejects(() => app.verifyGps(lost, 'me', 37.54, 127.05, async () => null), (e) => e.code === 'geocode_failed');
+  });
+
+  await test('verifyGps: 하루 10번까지만 시도할 수 있다(내일은 다시)', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    for (let i = 0; i < 10; i++) {
+      await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'far');
+    }
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'limit');
+    const next = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-18' });
+    assert.strictEqual(next.verified, true);
+  });
+
+  await test('POST /api/v1/profile/verify-gps 는 로그인한 계정만', async () => {
+    const res = await request('/api/v1/profile/verify-gps', { method: 'POST', body: { lat: 37.5, lng: 127.0 } });
+    assert.strictEqual(res.status, 401);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);

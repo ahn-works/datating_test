@@ -264,6 +264,9 @@ void main() {
         expect(find.textContaining('도솔산성'), findsNothing);
 
         // 2. 저장소가 없는 환경에서는 저장 성공을 꾸미지 않고 입력을 보존한다.
+        // (로그인한 사람 기준. 비로그인은 #75 로 로그인 안내가 먼저 뜬다 — community_like_gate_test.dart)
+        globalData.currentUserId.value = 'user_comment_no_store';
+        addTearDown(() => globalData.currentUserId.value = '');
         await tester.enterText(find.byType(TextField), '저도 토요일 러닝 참여하고 싶어요!');
         await tester.tap(find.byTooltip('댓글 전송'));
         await tester.pumpAndSettle();

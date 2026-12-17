@@ -14,6 +14,8 @@ import 'oomu_chat_room_screen.dart' show oomuChatStore;
 import '../utils/meetup_member_helper.dart';
 import 'profile_edit_screen.dart';
 import 'saved_meetups_screen.dart';
+import 'bookmarked_users_screen.dart';
+import '../utils/bookmark_store.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
 import '../utils/server_config.dart';
@@ -53,6 +55,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
     super.initState();
     globalData.currentUserId.addListener(_loadJoinedCount);
     _loadJoinedCount();
+    bookmarkStore.ensureLoaded();
   }
 
   @override
@@ -1272,6 +1275,23 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             context,
                             MaterialPageRoute(
                                 builder: (_) => const SavedMeetupsScreen()),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                  ValueListenableBuilder<Set<String>>(
+                    valueListenable: bookmarkStore.ids,
+                    builder: (context, ids, _) {
+                      return _buildMenuItem(
+                        icon: Icons.bookmark_border_rounded,
+                        title: '관심 동네친구',
+                        badge: '${ids.length}',
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const BookmarkedUsersScreen()),
                           );
                         },
                       );
