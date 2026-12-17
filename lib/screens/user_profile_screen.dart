@@ -10,6 +10,10 @@ import '../ui/oomu_sheet.dart';
 import '../ui/oomu_button.dart';
 import '../ui/oomu_tag.dart';
 import '../constants/profile_options.dart';
+import '../constants/profile_taste_options.dart';
+import '../utils/profile_taste.dart';
+import '../widgets/keep_all_text.dart';
+import '../widgets/profile_taste_view.dart';
 import 'chat_screen.dart';
 import 'login_screen.dart';
 import '../utils/oomu_nav.dart';
@@ -36,6 +40,9 @@ class UserProfileScreen extends StatefulWidget {
   final bool isSelf;
   final bool previewDraft;
 
+  /// 새 시안(이슈 #79)의 취향·서약 항목. 미리보기(초안)에서만 직접 넘기고, 보통은 users 문서에서 읽는다.
+  final ProfileTaste? userTaste;
+
   const UserProfileScreen({
     super.key,
     this.userId,
@@ -58,6 +65,7 @@ class UserProfileScreen extends StatefulWidget {
     this.userVerified,
     this.isSelf = false,
     this.previewDraft = false,
+    this.userTaste,
   });
 
   @override
@@ -83,6 +91,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late String _userSmoking;
   late String _userPet;
   bool _isVerified = false;
+  ProfileTaste _taste = const ProfileTaste();
 
   @override
   void initState() {
@@ -110,6 +119,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _userGender = widget.userGender ?? '';
     _userSmoking = widget.userSmoking ?? '';
     _userPet = widget.userPet ?? '';
+    _taste = widget.userTaste ?? const ProfileTaste();
     if (widget.isSelf) {
       _isVerified = globalData.isPhoneVerified.value;
     } else if (widget.userVerified != null) {
@@ -205,6 +215,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       _userHobbies = [];
       _userDrinking = [];
       _userPhotos = [];
+      _taste = ProfileTaste.fromUserDoc(data);
       _userName =
           (data['nickname'] ?? data['name'] ?? widget.userName).toString();
       final ageVal = data['age'];
@@ -467,8 +478,6 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final displayAge = _userAge.trim();
     final displayLocation =
         _userLocation.trim().isNotEmpty ? _userLocation.trim() : '동네 미설정';
-    final displayBio =
-        _userBio.trim().isNotEmpty ? _userBio.trim() : '아직 등록된 한줄 소개가 없어요.';
     final cleanAvatar = (_userAvatar ?? '').trim();
     final double? displayManner = _userManner;
     final displayJob = _userJob.trim();
@@ -488,295 +497,323 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     final cleanSmoking = _userSmoking.trim();
     final cleanPet = _userPet.trim();
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: CustomScrollView(
-        slivers: [
-          // 1. Hero Image Gallery (SliverAppBar)
-          SliverAppBar(
-            expandedHeight: 460.0,
-            pinned: true,
-            backgroundColor: Colors.white,
-            iconTheme: const IconThemeData(color: Colors.white),
-            elevation: 0,
-            actions: widget.isSelf
-                ? const []
-                : [
-                    Container(
-                      margin: const EdgeInsets.all(8.0),
-                      decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.3),
-                          shape: BoxShape.circle),
-                      child: IconButton(
-                        icon: const Icon(Icons.more_vert,
-                            color: Colors.white, size: 20),
-                        onPressed: () => _showReportBottomSheet(context),
-                      ),
-                    ),
-                  ],
-            flexibleSpace: FlexibleSpaceBar(
-              background: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (userPhotos.isNotEmpty)
-                    PageView(
-                      children: userPhotos
-                          .map((p) => appNetImage(p, fit: BoxFit.cover))
-                          .toList(),
-                    )
-                  else if (cleanAvatar.isNotEmpty)
-                    appNetImage(cleanAvatar, fit: BoxFit.cover)
-                  else
-                    Container(
-                      color: OomuTokens.textBody,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.person_outline_rounded,
-                        color: Colors.white54,
-                        size: 96,
-                      ),
-                    ),
-                  Positioned(
-                    bottom: 0,
-                    left: 0,
-                    right: 0,
-                    height: 160,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.topCenter,
-                          colors: [
-                            Colors.black.withValues(alpha: 0.8),
-                            Colors.transparent
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: OomuTokens.s24,
-                    left: OomuTokens.s24,
-                    right: OomuTokens.s24,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: OomuTokens.s8,
-                          runSpacing: 4,
-                          children: [
-                            Text(
-                              _userName.trim().isNotEmpty
-                                  ? _userName.trim()
-                                  : '닉네임 미설정',
-                              style: const TextStyle(
-                                fontSize: OomuTokens.fs20,
-                                fontWeight: OomuTokens.w700,
-                                color: Colors.white,
-                              ),
-                            ),
-                            if (displayAge.isNotEmpty)
-                              Text(
-                                '$displayAge세',
-                                style: const TextStyle(
-                                  fontSize: OomuTokens.fs15,
-                                  fontWeight: OomuTokens.w400,
-                                  color: Colors.white70,
-                                ),
-                              ),
-                            if (_isVerified)
-                              const Icon(
-                                Icons.verified,
-                                color: OomuTokens.coral,
-                                size: 16,
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: OomuTokens.s8),
-                        Row(
-                          children: [
-                            const Icon(Icons.location_on,
-                                color: Colors.white70, size: 14),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                displayLocation,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: OomuTokens.fs13,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+    final canGoBack = Navigator.canPop(context);
+    final nameText = _userName.trim().isNotEmpty ? _userName.trim() : '닉네임 미설정';
+    final bioText = _userBio.trim().isNotEmpty
+        ? _userBio.trim()
+        : ProfileTasteOptions.fallbackBio;
+    final trust = _taste.trust.copyWith(phone: _isVerified);
+    final mannerText =
+        OomuUiHelpers.formatMannerTemp(displayManner, shortEmpty: false);
+    final infoRows = <(IconData, String, String)>[
+      (Icons.work_outline_rounded, ProfileOptions.jobLabel, displayJob),
+      (Icons.person_outline_rounded, ProfileOptions.genderLabel, cleanGender),
+      (Icons.psychology_outlined, ProfileOptions.mbtiLabel, displayMbti),
+      (
+        Icons.local_bar_outlined,
+        ProfileOptions.drinkingLabel,
+        effectiveDrinking.join(', ')
+      ),
+      (Icons.smoke_free_outlined, ProfileOptions.smokingLabel, cleanSmoking),
+      (Icons.pets_outlined, ProfileOptions.petLabel, cleanPet),
+    ].where((r) {
+      final v = r.$3.trim();
+      return v.isNotEmpty && v != ProfileOptions.unsetValue;
+    }).toList();
+    final hasBasic = infoRows.isNotEmpty ||
+        effectivePersonalities.isNotEmpty ||
+        effectiveHobbies.isNotEmpty;
 
-          // 2. Profile Details (Manner -> Personality -> Basic Info -> Bio -> Hobbies)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.all(OomuTokens.s24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1) Manner Temp
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 16),
-                    decoration: BoxDecoration(
-                      color: OomuTokens.surfaceMuted,
-                      borderRadius: BorderRadius.circular(OomuTokens.r16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            const Text('매너 온도',
-                                style: TextStyle(
-                                    fontWeight: OomuTokens.w700,
-                                    color: OomuTokens.textPrimary,
-                                    fontSize: OomuTokens.fs16)),
-                            Text(
-                              OomuUiHelpers.formatMannerTemp(displayManner,
-                                  shortEmpty: false),
-                              style: TextStyle(
-                                fontWeight: OomuTokens.w700,
-                                fontSize: displayManner == null
-                                    ? OomuTokens.fs14
-                                    : OomuTokens.fs18,
-                                color: displayManner == null
-                                    ? OomuTokens.textMuted
-                                    : OomuTokens.textPrimary,
+    return Scaffold(
+      backgroundColor: OomuTokens.surface,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    // 1) 히어로 사진 360px + 아래 스크림
+                    SizedBox(
+                      height: 360,
+                      width: double.infinity,
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          if (userPhotos.isNotEmpty)
+                            PageView(
+                              children: userPhotos
+                                  .map((p) => appNetImage(p, fit: BoxFit.cover))
+                                  .toList(),
+                            )
+                          else if (cleanAvatar.isNotEmpty)
+                            appNetImage(cleanAvatar, fit: BoxFit.cover)
+                          else
+                            Container(
+                              color: OomuTokens.surfaceMuted,
+                              alignment: Alignment.center,
+                              child: const Icon(
+                                Icons.person_outline_rounded,
+                                color: OomuTokens.textMuted,
+                                size: 96,
                               ),
                             ),
-                          ],
-                        ),
-                        if (displayManner != null) ...[
-                          const SizedBox(height: OomuTokens.s8),
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(OomuTokens.r2),
-                            child: LinearProgressIndicator(
-                              value: ((displayManner - 30.0) / 70.0)
-                                  .clamp(0.0, 1.0),
-                              minHeight: 4,
-                              backgroundColor: OomuTokens.background,
-                              valueColor: const AlwaysStoppedAnimation<Color>(
-                                  OomuTokens.textPrimary),
+                          Positioned(
+                            bottom: 0,
+                            left: 0,
+                            right: 0,
+                            height: 160,
+                            child: IgnorePointer(
+                              child: DecoratedBox(
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      OomuTokens.textPrimary
+                                          .withValues(alpha: 0),
+                                      OomuTokens.textPrimary
+                                          .withValues(alpha: 0.16),
+                                      OomuTokens.textPrimary
+                                          .withValues(alpha: 0.52),
+                                      OomuTokens.textPrimary
+                                          .withValues(alpha: 0.78),
+                                    ],
+                                    stops: const [0, 0.4, 0.75, 1],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Positioned(
+                            left: OomuTokens.s20,
+                            right: OomuTokens.s20,
+                            bottom: 40,
+                            child: Align(
+                              alignment: Alignment.centerLeft,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: OomuTokens.s12,
+                                    vertical: OomuTokens.s4),
+                                decoration: BoxDecoration(
+                                  color: OomuTokens.textPrimary
+                                      .withValues(alpha: 0.5),
+                                  borderRadius:
+                                      BorderRadius.circular(OomuTokens.rPill),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.location_on_outlined,
+                                        color: OomuTokens.surface, size: 12),
+                                    const SizedBox(width: OomuTokens.s4),
+                                    Flexible(
+                                      child: Text(
+                                        displayLocation,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: OomuTokens.surface,
+                                          fontSize: OomuTokens.fs12,
+                                          fontWeight: OomuTokens.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: OomuTokens.s24),
-
-                  // 2) Personality & Charm Tags
-                  const Text(ProfileOptions.personalityLabel,
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs16,
-                          fontWeight: OomuTokens.w700,
-                          color: OomuTokens.textPrimary)),
-                  const SizedBox(height: OomuTokens.s12),
-                  if (effectivePersonalities.isNotEmpty)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: effectivePersonalities
-                          .map((p) => OomuTag(label: p))
-                          .toList(),
-                    )
-                  else
-                    const Text(
-                      '등록된 성격 태그가 없어요.',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs14,
-                          color: OomuTokens.textMuted),
+                    // 2) 사진 위로 24px 겹치는 흰 시트
+                    Padding(
+                      padding: const EdgeInsets.only(top: 336),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.fromLTRB(OomuTokens.s20,
+                            OomuTokens.s24, OomuTokens.s20, OomuTokens.s32),
+                        decoration: const BoxDecoration(
+                          color: OomuTokens.surface,
+                          borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(OomuTokens.r24)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 이름 · 나이 · 인증 / 한줄 소개
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: OomuTokens.s8,
+                              runSpacing: OomuTokens.s4,
+                              children: [
+                                Text(
+                                  nameText,
+                                  style: const TextStyle(
+                                    fontSize: OomuTokens.fs22,
+                                    fontWeight: OomuTokens.w700,
+                                    color: OomuTokens.textPrimary,
+                                    height: 1.3,
+                                  ),
+                                ),
+                                if (displayAge.isNotEmpty)
+                                  Text(
+                                    displayAge,
+                                    style: const TextStyle(
+                                      fontSize: OomuTokens.fs18,
+                                      fontWeight: OomuTokens.w400,
+                                      color: OomuTokens.textSecondary,
+                                    ),
+                                  ),
+                                if (_isVerified)
+                                  const Icon(
+                                    Icons.verified,
+                                    color: OomuTokens.verified,
+                                    size: 16,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: OomuTokens.s8),
+                            KeepAllText(
+                              bioText,
+                              style: TextStyle(
+                                fontSize: OomuTokens.fs14,
+                                fontWeight: OomuTokens.w400,
+                                color: _userBio.trim().isNotEmpty
+                                    ? OomuTokens.textPrimary
+                                    : OomuTokens.textSecondary,
+                                height: 1.6,
+                              ),
+                            ),
+                            const SizedBox(height: OomuTokens.s20),
+                            // 우무 온기 카드
+                            WarmthCard(
+                              trust: trust,
+                              mannerText: mannerText,
+                              onOpenDetail: () => WarmthCard.showDetail(
+                                context,
+                                name: nameText,
+                                location: _userLocation,
+                                trust: trust,
+                              ),
+                            ),
+                            const SizedBox(height: OomuTokens.s24),
+                            const Divider(
+                                height: 1,
+                                thickness: 1,
+                                color: OomuTokens.border),
+                            const SizedBox(height: OomuTokens.s24),
+                            // 취향 다섯 구역
+                            ProfileTasteSections(taste: _taste),
+                            // 기본 정보 · 성격 · 관심사 (채운 것만)
+                            if (hasBasic) ...[
+                              const SizedBox(height: OomuTokens.s24),
+                              const Divider(
+                                  height: 1,
+                                  thickness: 1,
+                                  color: OomuTokens.border),
+                              const SizedBox(height: OomuTokens.s24),
+                              if (infoRows.isNotEmpty) ...[
+                                const Text('기본 정보',
+                                    style: TextStyle(
+                                        fontSize: OomuTokens.fs16,
+                                        fontWeight: OomuTokens.w600,
+                                        color: OomuTokens.textPrimary)),
+                                const SizedBox(height: OomuTokens.s12),
+                                Container(
+                                  decoration: BoxDecoration(
+                                    color: OomuTokens.surfaceMuted,
+                                    borderRadius:
+                                        BorderRadius.circular(OomuTokens.r12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      for (var k = 0; k < infoRows.length; k++)
+                                        _buildProfileKeyValueRow(
+                                          infoRows[k].$1,
+                                          infoRows[k].$2,
+                                          infoRows[k].$3,
+                                          isLast: k == infoRows.length - 1,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                              if (effectivePersonalities.isNotEmpty) ...[
+                                const SizedBox(height: OomuTokens.s24),
+                                const Text(ProfileOptions.personalityLabel,
+                                    style: TextStyle(
+                                        fontSize: OomuTokens.fs16,
+                                        fontWeight: OomuTokens.w600,
+                                        color: OomuTokens.textPrimary)),
+                                const SizedBox(height: OomuTokens.s12),
+                                Wrap(
+                                  spacing: OomuTokens.s8,
+                                  runSpacing: OomuTokens.s8,
+                                  children: effectivePersonalities
+                                      .map((p) => OomuTag(label: displayTag(p)))
+                                      .toList(),
+                                ),
+                              ],
+                              if (effectiveHobbies.isNotEmpty) ...[
+                                const SizedBox(height: OomuTokens.s24),
+                                const Text(ProfileOptions.hobbiesLabel,
+                                    style: TextStyle(
+                                        fontSize: OomuTokens.fs16,
+                                        fontWeight: OomuTokens.w600,
+                                        color: OomuTokens.textPrimary)),
+                                const SizedBox(height: OomuTokens.s12),
+                                Wrap(
+                                  spacing: OomuTokens.s8,
+                                  runSpacing: OomuTokens.s8,
+                                  children: effectiveHobbies
+                                      .map((hobby) =>
+                                          OomuTag(label: '#${displayTag(hobby)}'))
+                                      .toList(),
+                                ),
+                              ],
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  const SizedBox(height: OomuTokens.s24),
-
-                  // 3) Basic Profile Info (2-Column Key-Value Rows)
-                  const Text('기본 정보',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs16,
-                          fontWeight: OomuTokens.w700,
-                          color: OomuTokens.textPrimary)),
-                  const SizedBox(height: OomuTokens.s12),
-                  Container(
-                    decoration: BoxDecoration(
-                      color: OomuTokens.surfaceMuted,
-                      borderRadius: BorderRadius.circular(OomuTokens.r12),
-                      border: Border.all(color: OomuTokens.border, width: 1),
-                    ),
-                    child: Column(
-                      children: [
-                        _buildProfileKeyValueRow(Icons.work_outline_rounded,
-                            ProfileOptions.jobLabel, displayJob),
-                        _buildProfileKeyValueRow(
-                            Icons.cake_outlined,
-                            ProfileOptions.ageLabel,
-                            displayAge.isNotEmpty ? '$displayAge세' : ''),
-                        _buildProfileKeyValueRow(Icons.person_outline_rounded,
-                            ProfileOptions.genderLabel, cleanGender),
-                        _buildProfileKeyValueRow(Icons.psychology_outlined,
-                            ProfileOptions.mbtiLabel, displayMbti),
-                        _buildProfileKeyValueRow(
-                            Icons.local_bar_outlined,
-                            ProfileOptions.drinkingLabel,
-                            effectiveDrinking.join(', ')),
-                        _buildProfileKeyValueRow(Icons.smoke_free_outlined,
-                            ProfileOptions.smokingLabel, cleanSmoking),
-                        _buildProfileKeyValueRow(Icons.pets_outlined,
-                            ProfileOptions.petLabel, cleanPet,
-                            isLast: true),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: OomuTokens.s24),
-
-                  // 4) Bio / Introduction
-                  const Text('한줄 소개',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs16,
-                          fontWeight: OomuTokens.w700,
-                          color: OomuTokens.textPrimary)),
-                  const SizedBox(height: OomuTokens.s12),
-                  _buildPromptCard('나의 이야기', displayBio),
-                  const SizedBox(height: OomuTokens.s24),
-
-                  // 5) Interests / Hobbies
-                  const Text(ProfileOptions.hobbiesLabel,
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs16,
-                          fontWeight: OomuTokens.w700,
-                          color: OomuTokens.textPrimary)),
-                  const SizedBox(height: OomuTokens.s12),
-                  if (effectiveHobbies.isNotEmpty)
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: effectiveHobbies
-                          .map((hobby) => OomuTag(label: '#$hobby'))
-                          .toList(),
-                    )
-                  else
-                    const Text(
-                      '등록된 관심사가 없어요.',
-                      style: TextStyle(
-                          fontSize: OomuTokens.fs14,
-                          color: OomuTokens.textMuted),
-                    ),
-                  const SizedBox(height: OomuTokens.s32),
-                ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+          // 3) 사진 위에 떠 있는 뒤로가기 · 더보기
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              bottom: false,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: OomuTokens.s8, vertical: OomuTokens.s4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (canGoBack)
+                      _heroCircleButton(
+                        icon: Icons.arrow_back_ios_new_rounded,
+                        label: '뒤로가기',
+                        onTap: () => oomuBack(context),
+                      )
+                    else
+                      const SizedBox(width: 44, height: 44),
+                    if (!widget.isSelf)
+                      _heroCircleButton(
+                        icon: Icons.more_vert,
+                        label: '신고·차단',
+                        onTap: () => _showReportBottomSheet(context),
+                      )
+                    else
+                      const SizedBox(width: 44, height: 44),
+                  ],
+                ),
               ),
             ),
           ),
@@ -813,30 +850,32 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     );
   }
 
-  Widget _buildPromptCard(String question, String answer) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(OomuTokens.s16),
-      decoration: BoxDecoration(
-        color: OomuTokens.surfaceMuted,
-        borderRadius: BorderRadius.circular(OomuTokens.r12),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(question,
-              style: const TextStyle(
-                  fontSize: OomuTokens.fs12,
-                  fontWeight: OomuTokens.w600,
-                  color: OomuTokens.textSecondary)),
-          const SizedBox(height: 8),
-          Text(answer,
-              style: const TextStyle(
-                  fontSize: OomuTokens.fs14,
-                  fontWeight: OomuTokens.w400,
-                  color: OomuTokens.textPrimary,
-                  height: 1.5)),
-        ],
+  Widget _heroCircleButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        width: 44,
+        height: 44,
+        child: Center(
+          child: Material(
+            color: OomuTokens.textPrimary.withValues(alpha: 0.35),
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onTap,
+              child: SizedBox(
+                width: 36,
+                height: 36,
+                child: Icon(icon, size: 18, color: OomuTokens.surface),
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
