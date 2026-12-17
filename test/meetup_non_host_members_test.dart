@@ -65,6 +65,39 @@ void main() {
     expect(list.first.avatar, guestAvatar);
   });
 
+  // 12/14 실측: 봇 모임은 members 가 '2/4' 글자이고 memberNames 에 호스트가 0번으로 들어 있다.
+  // 이름을 번호로 짝지으면 첫 참여자에게 호스트 이름이 붙어 '호스트와 같은 이름'으로 걸러져 사라졌다.
+  test('uid 없는 봇 모임: memberNames 에 호스트가 들어 있어도 참여자 이름이 밀리지 않는다', () {
+    final doc = <String, dynamic>{
+      'host': '신길미식가_정재',
+      'hostAvatar': 'assets/images/정재.png',
+      'members': '3/4',
+      'memberAvatars': [
+        'assets/images/정재.png',
+        'assets/images/지훈.png',
+        'assets/images/시연.png',
+      ],
+      'memberNames': ['신길미식가_정재', '신길러너_지훈', '신길코노퀸_시연'],
+    };
+    final list = MeetupMemberHelper.nonHostMembers(doc);
+    expect(list.map((e) => e.name), ['신길러너_지훈', '신길코노퀸_시연']);
+    expect(list.map((e) => e.avatar),
+        ['assets/images/지훈.png', 'assets/images/시연.png']);
+  });
+
+  test('uid 없는 봇 모임(2/4): 참여자 1명이 호스트 이름으로 잘못 불리지 않는다', () {
+    final doc = <String, dynamic>{
+      'host': '신길카페러_민지',
+      'hostAvatar': 'assets/images/민지.png',
+      'members': '2/4',
+      'memberAvatars': ['assets/images/민지.png', 'assets/images/지연.png'],
+      'memberNames': ['신길카페러_민지', '신길디저트_지연'],
+    };
+    final list = MeetupMemberHelper.nonHostMembers(doc);
+    expect(list.length, 1);
+    expect(list.single.name, '신길디저트_지연');
+  });
+
   test('같은 uid 가 두 번 들어 있어도 한 명으로 센다', () {
     final doc = realShapedDoc()..['members'] = [hostUid, guestUid, guestUid];
     expect(MeetupMemberHelper.nonHostMembers(doc).length, 1);

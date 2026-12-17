@@ -2,12 +2,14 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/naver_map_service.dart';
 import '../widgets/naver_map_view.dart';
+import '../widgets/balanced_text.dart';
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
 import '../ui/oomu_sheet.dart';
 import '../widgets/place_search_map_modal.dart';
+import '../widgets/meetup_schedule_sheet.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
@@ -250,43 +252,36 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     return '${d.month}월 ${d.day}일 $amPm $hour12시$minStr';
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate != null && !_selectedDate!.isBefore(today)
-          ? _selectedDate!
-          : today,
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 365)),
+  // 오늘 날짜에 이미 지난 시각을 고른 상태인지(#58 OA2). 한국 시각 기준.
+  bool _isPickedScheduleInPast() {
+    final d = _selectedDate;
+    final t = _selectedTime;
+    if (d == null || t == null) return false;
+    return MeetupSchedule.isBeforeNow(d, t.hour, t.minute);
+  }
+
+  static const String _pastScheduleMessage = '지난 시각은 고를 수 없어요. 지금 이후로 골라 주세요.';
+
+  // 날짜·시각을 한 시트에서 고른다(#58 OA2 후속). 날짜 칸·시간 칸 어느 쪽을 눌러도 같은 시트.
+  Future<void> _openScheduleSheet() async {
+    final picked = await MeetupScheduleSheet.show(
+      context,
+      initialDate: _selectedDate,
+      initialTime: _selectedTime,
     );
     if (picked != null && mounted) {
       setState(() {
-        _selectedDate = picked;
+        _selectedDate = picked.date;
+        _selectedTime = picked.time;
         _isScheduleFlexible = false;
-        if (_selectedTime != null) {
-          _scheduleError = null;
-        }
+        _scheduleError = _isPickedScheduleInPast() ? _pastScheduleMessage : null;
       });
     }
   }
 
-  Future<void> _pickTime() async {
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: _selectedTime ?? const TimeOfDay(hour: 19, minute: 0),
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedTime = picked;
-        _isScheduleFlexible = false;
-        if (_selectedDate != null) {
-          _scheduleError = null;
-        }
-      });
-    }
-  }
+  Future<void> _pickDate() => _openScheduleSheet();
+
+  Future<void> _pickTime() => _openScheduleSheet();
 
   void _showCoverImagePickerBottomSheet() {
     bool isUploading = false;
@@ -524,7 +519,11 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
       _titleError = title.isEmpty ? '모임 제목을 입력해 주세요.' : null;
       _locationError = locText.isEmpty ? '모임 장소를 입력해 주세요.' : null;
       _descError = descText.isEmpty ? '상세 소개를 입력해 주세요.' : null;
-      _scheduleError = scheduleOk ? null : '모임 날짜와 시간을 선택하거나 일정 협의를 체크해 주세요.';
+      _scheduleError = !scheduleOk
+          ? '모임 날짜와 시간을 선택하거나 일정 협의를 체크해 주세요.'
+          : (!_isScheduleFlexible && _isPickedScheduleInPast()
+              ? _pastScheduleMessage
+              : null);
     });
 
     if (_titleError != null ||
@@ -949,21 +948,32 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                                   ? OomuTokens.primary
                                   : OomuTokens.textSecondary),
                           const SizedBox(height: 6),
-                          Text(
-                            cat.name,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
+                          Builder(builder: (labelContext) {
+                            final labelStyle = TextStyle(
                               color:
                                   isSelected ? OomuTokens.primary : textPrimary,
                               fontWeight: isSelected
                                   ? FontWeight.bold
                                   : FontWeight.w600,
                               fontSize: OomuTokens.fs12,
-                            ),
-                            // '액티비티 & 스포츠'가 잘리지 않게 두 줄 허용
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                            );
+                            return Text(
+                              // 어절 중간에서 끊기지 않게('스포/츠') 띄어쓰기에서만 줄을 나눈다(#58 OA1).
+                              BalancedText.keepAll(
+                                cat.name,
+                                DefaultTextStyle.of(labelContext)
+                                    .style
+                                    .merge(labelStyle),
+                                MediaQuery.textScalerOf(labelContext),
+                                80,
+                              ),
+                              textAlign: TextAlign.center,
+                              style: labelStyle,
+                              // '액티비티 & 스포츠'가 잘리지 않게 두 줄 허용
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            );
+                          }),
                         ],
                       ),
                     ),

@@ -16,12 +16,14 @@
 - 스킬: `oomu-work-loop`(순서) · `design-spec`(시안) · `design-20`·`ui-check`(검수) · `feature-match`(연결) · `code-health`(정리)
 - 에이전트 3개만, 늘리지 않는다: `oomu-tester`(실측) · `oomu-auditor`(검수, 작업자와 별개) · `oomu-recorder`(기록·복구 요약·위치).
 - **검수·캡처·전체 코드 읽기는 메인 대화에서 하지 않는다**(서브에이전트가 판정만 돌려준다).
+- **디자인을 바꾸는 작업은 코드 전에 시안을 먼저 대표님께 보여주고(2~3안·잃는 것), 고른 뒤에만 코드로 옮긴다**(고른 안 없이 화면 코드 수정·main 반영 금지). 시안은 대화에 바로 보이는 형태(Artifact 또는 이미지)로.
 - 백엔드 보호구역(`lib/services/`·인증·R2·DB 스키마·규칙·functions·workers)은 읽기만, 바꾸려면 커밋 메시지에 `[approved: 이유]`. 기존 `onTap`·Stream·props·상태변수·import 를 지우지 않는다. (훅 + CI 가 막는다)
 
 ## 3. 대표님이 반복해서 말한 것
 - 사진은 R2 에 올리고 **URL 만** 저장(기능 고정). 가짜 데이터는 지우는 게 아니라 **실데이터 연결**, 샘플은 스토어 제출 직전에 지운다.
 - **급한 것부터.** 테스트 계정은 이미 받았다(다시 묻지 않음, Firebase 로그인 시키지 않음). 서버 Vercel · 문자 Solapi→알림톡 · 지도 네이버만 · DB·인증 Firebase Spark.
 - 같은 질문을 되풀이하지 않는다. 비밀값·개인정보는 채팅·이슈·레포 어디에도 쓰지 않는다(저장소는 공개).
+- **AI 오피스 키**: 값은 `ahn-works/ai-office` 환경 `AI_OFFICE_KEY` 의 `X_API_SECRET` 에만 있다. 묻지·쓰지·복사하지 않는다. 상태·활동은 Actions `office-post`(`gh workflow run office-post.yml -R ahn-works/ai-office …`) 또는 Claude 세션의 자동 훅으로 올린다. 자세히: [`docs/AI_OFFICE_운영안.md`](docs/AI_OFFICE_운영안.md) §8-3.
 
 ## 4. "완료"와 보고
 - 체크는 **프론트와 백엔드가 둘 다 동작**할 때만: 화면에 보인다 + 값이 맞다 + 서버·DB 저장 + 새로고침 후 유지. 못 본 건 `UNVERIFIED(무엇을)`. PASS 에는 **검증한 SHA** 를 붙인다.

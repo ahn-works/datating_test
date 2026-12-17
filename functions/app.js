@@ -244,6 +244,14 @@ function getDb() {
   return admin.firestore();
 }
 
+// 가입 화면에서 번호 인증번호를 보내기 전에, 이미 그 번호로 가입한 계정이 있는지 서버가 확인한다(#56).
+// 번호는 users/{uid}/private/contact 에만 있고 클라이언트는 남의 문서를 읽을 수 없으므로 서버(Admin)만 조회할 수 있다.
+// 돌려주는 것은 true/false 뿐이다(이메일·uid·닉네임 등 계정 정보는 절대 응답에 담지 않는다).
+async function isPhoneRegistered(db, phone) {
+  const result = await db.collectionGroup('private').where('phone', '==', phone).limit(5).get();
+  return result.docs.some((doc) => doc.id === 'contact');
+}
+
 // -------------------------------------------------------------
 // 0. Health Check
 // -------------------------------------------------------------
@@ -265,6 +273,23 @@ app.post('/api/sms/send', async (req, res) => {
     }
 
     const db = getDb();
+
+    // 가입 화면만 checkDuplicate:true 로 부른다. 이미 가입된 번호면 문자를 보내지 않고(비용·스팸 방지) 알려준다.
+    // 조회 자체가 실패하면 가입을 막지 않고 로그만 남긴다(문자 발송은 계속).
+    if (req.body.checkDuplicate === true) {
+      try {
+        if (await isPhoneRegistered(db, cleanPhone)) {
+          return res.status(409).json({
+            success: false,
+            code: 'PHONE_ALREADY_REGISTERED',
+            message: '이미 가입된 번호예요. 기존 계정으로 로그인해 주세요.'
+          });
+        }
+      } catch (e) {
+        console.warn('[ServerProxy] phone duplicate lookup failed:', e.code || e.message);
+      }
+    }
+
     const verificationRef = db.collection('phone_verifications').doc(cleanPhone);
     const existingSnap = await verificationRef.get().catch(() => null);
 
@@ -417,6 +442,48 @@ app.post('/api/sms/send', async (req, res) => {
 // -------------------------------------------------------------
 // 2. Solapi SMS Proxy: /api/sms/verify
 // -------------------------------------------------------------
+// 인증번호 확인 공용 로직(/api/sms/verify 와 /api/auth/find-email 이 같이 쓴다).
+// 성공하면 인증번호를 소비(삭제)해서 같은 번호로 재사용할 수 없다. 실패 시 { ok:false, message } 를 돌려준다.
+async function consumePhoneCode(db, cleanPhone, code) {
+  const verificationRef = db.collection('phone_verifications').doc(cleanPhone);
+  const snap = await verificationRef.get();
+
+  if (!snap.exists) {
+    return { ok: false, message: '인증 요청 내역이 없습니다. 인증번호를 다시 요청해 주세요.' };
+  }
+
+  const data = snap.data();
+  const now = Date.now();
+
+  // Check expiry
+  if (now > (data.expiresAt || 0)) {
+    return { ok: false, message: '인증번호 유효시간(3분)이 만료되었습니다. 다시 요청해 주세요.' };
+  }
+
+  // Check attempt limit
+  if ((data.attempts || 0) >= 5) {
+    return { ok: false, message: '인증 실패 횟수(5회)를 초과했습니다. 다시 요청해 주세요.' };
+  }
+
+  // Validate hash
+  const inputHash = crypto.createHash('sha256').update(code + (data.salt || '')).digest('hex');
+  if (inputHash !== data.hashedCode) {
+    await verificationRef.update({
+      attempts: admin.firestore.FieldValue.increment(1)
+    });
+    return { ok: false, message: '인증번호가 일치하지 않습니다.' };
+  }
+
+  // Mark as verified
+  await verificationRef.update({
+    verified: true,
+    verifiedAt: now,
+    hashedCode: admin.firestore.FieldValue.delete(), // Consume OTP
+    salt: admin.firestore.FieldValue.delete()
+  });
+  return { ok: true };
+}
+
 app.post('/api/sms/verify', async (req, res) => {
   try {
     const rawPhone = (req.body.phone || '').toString().trim();
@@ -427,48 +494,67 @@ app.post('/api/sms/verify', async (req, res) => {
       return res.status(400).json({ success: false, message: '전화번호와 인증번호를 입력해 주세요.' });
     }
 
-    const db = getDb();
-    const verificationRef = db.collection('phone_verifications').doc(cleanPhone);
-    const snap = await verificationRef.get();
-
-    if (!snap.exists) {
-      return res.status(400).json({ success: false, message: '인증 요청 내역이 없습니다. 인증번호를 다시 요청해 주세요.' });
+    const result = await consumePhoneCode(getDb(), cleanPhone, code);
+    if (!result.ok) {
+      return res.status(400).json({ success: false, message: result.message });
     }
-
-    const data = snap.data();
-    const now = Date.now();
-
-    // Check expiry
-    if (now > (data.expiresAt || 0)) {
-      return res.status(400).json({ success: false, message: '인증번호 유효시간(3분)이 만료되었습니다. 다시 요청해 주세요.' });
-    }
-
-    // Check attempt limit
-    if ((data.attempts || 0) >= 5) {
-      return res.status(400).json({ success: false, message: '인증 실패 횟수(5회)를 초과했습니다. 다시 요청해 주세요.' });
-    }
-
-    // Validate hash
-    const inputHash = crypto.createHash('sha256').update(code + (data.salt || '')).digest('hex');
-    if (inputHash !== data.hashedCode) {
-      await verificationRef.update({
-        attempts: admin.firestore.FieldValue.increment(1)
-      });
-      return res.status(400).json({ success: false, message: '인증번호가 일치하지 않습니다.' });
-    }
-
-    // Mark as verified
-    await verificationRef.update({
-      verified: true,
-      verifiedAt: now,
-      hashedCode: admin.firestore.FieldValue.delete(), // Consume OTP
-      salt: admin.firestore.FieldValue.delete()
-    });
-
     return res.json({ success: true, verified: true, message: '휴대폰 본인인증이 완료되었습니다.' });
   } catch (err) {
     console.error('[ServerProxy] /api/sms/verify error:', err);
     return res.status(500).json({ success: false, message: '서버 내부 오류가 발생했습니다.' });
+  }
+});
+
+// 이메일 찾기용: 화면에 보여줄 이메일은 앞 3글자만 남기고 가린다(예: abc***@naver.com).
+function maskEmail(email) {
+  const [local, domain] = String(email || '').split('@');
+  if (!local || !domain) return '';
+  const shown = local.slice(0, Math.min(3, Math.max(1, local.length - 1)));
+  return `${shown}${'*'.repeat(Math.max(3, local.length - shown.length))}@${domain}`;
+}
+
+// 소셜 가입 계정은 내부용 가짜 이메일(@oomu.app)을 쓰므로 이메일 대신 가입 방식만 알려준다.
+function describeAccount(uid, email) {
+  if (!email || email.endsWith('@oomu.app')) {
+    if (uid.startsWith('kakao_')) return { provider: 'kakao', email: '' };
+    if (uid.startsWith('naver_')) return { provider: 'naver', email: '' };
+    return { provider: 'other', email: '' };
+  }
+  return { provider: 'email', email: maskEmail(email) };
+}
+
+// 가입한 번호로 이메일 찾기(#55): 인증번호를 서버가 확인하고, 맞으면 그 번호의 계정 이메일을 가려서 돌려준다.
+// uid 등 다른 정보는 담지 않는다. 인증번호 5회 실패 제한은 consumePhoneCode 가 지킨다.
+app.post('/api/auth/find-email', async (req, res) => {
+  try {
+    const cleanPhone = (req.body.phone || '').toString().replace(/[^0-9]/g, '');
+    const code = (req.body.code || '').toString().trim();
+    if (!/^010\d{8}$/.test(cleanPhone) || !/^\d{6}$/.test(code)) {
+      return res.status(400).json({ success: false, message: '전화번호와 인증번호를 확인해 주세요.' });
+    }
+    const db = getDb();
+    const check = await consumePhoneCode(db, cleanPhone, code);
+    if (!check.ok) {
+      return res.status(400).json({ success: false, message: check.message });
+    }
+    const found = await db.collectionGroup('private').where('phone', '==', cleanPhone).limit(5).get();
+    const accounts = [];
+    for (const doc of found.docs) {
+      if (doc.id !== 'contact') continue;
+      const uid = doc.ref.parent.parent && doc.ref.parent.parent.id;
+      if (!uid) continue;
+      try {
+        const user = await admin.auth().getUser(uid);
+        accounts.push(describeAccount(uid, user.email || ''));
+      } catch (e) {
+        // 문서만 남고 계정이 지워진 경우는 건너뛴다.
+        if (!(e && e.code === 'auth/user-not-found')) throw e;
+      }
+    }
+    return res.json({ success: true, accounts });
+  } catch (err) {
+    console.error('[ServerProxy] /api/auth/find-email error:', err);
+    return res.status(500).json({ success: false, message: '이메일을 찾지 못했어요. 잠시 후 다시 시도해 주세요.' });
   }
 });
 
@@ -804,4 +890,8 @@ module.exports = app;
 module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;
+module.exports.isPhoneRegistered = isPhoneRegistered;
+module.exports.consumePhoneCode = consumePhoneCode;
+module.exports.maskEmail = maskEmail;
+module.exports.describeAccount = describeAccount;
 

@@ -10,6 +10,13 @@ import 'oomu_detail_screen.dart';
 import 'oomu_chat_room_screen.dart';
 import '../utils/oomu_nav.dart';
 
+/// 내 모임 목록 정렬용: 최근에 만든 모임이 먼저. createdAt 이 없으면 가장 뒤.
+int compareMeetupCreatedAtDesc(dynamic a, dynamic b) {
+  final int ma = a is Timestamp ? a.millisecondsSinceEpoch : -1;
+  final int mb = b is Timestamp ? b.millisecondsSinceEpoch : -1;
+  return mb.compareTo(ma);
+}
+
 class OOMUMyTripsScreen extends StatefulWidget {
   const OOMUMyTripsScreen({super.key});
 
@@ -66,7 +73,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
           controller: _tabController,
           labelColor: textPrimary,
           unselectedLabelColor: textSecondary,
-          indicatorColor: accentColor,
+          indicatorColor: OomuTokens.coral,
           indicatorWeight: 3,
           labelStyle:
               const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs16),
@@ -126,8 +133,11 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
             ? const <QueryDocumentSnapshot>[]
             : (snapshot.data?.docs ?? const <QueryDocumentSnapshot>[]);
         final List<Map<String, dynamic>> meetups = [];
+        // 새로 만든 모임이 맨 아래로 밀려 안 보이는 문제: 최근 생성순으로 정렬
+        final sortedDocs = [...docs]..sort((a, b) => compareMeetupCreatedAtDesc(
+            (a.data() as Map)['createdAt'], (b.data() as Map)['createdAt']));
 
-        for (final doc in docs) {
+        for (final doc in sortedDocs) {
           final data = Map<String, dynamic>.from(doc.data() as Map);
           data['id'] = doc.id;
           final hostUid =

@@ -20,6 +20,12 @@ void main() {
         await tester.pumpWidget(const MaterialApp(home: OOMUHomeScreen()));
         await tester.pump();
 
+        // #57: 내 동네가 정해지기 전에는 기본값(서교동)을 보이지 않는다.
+        expect(find.text('동네 확인 중'), findsOneWidget);
+        expect(find.text('마포구 서교동'), findsNothing);
+        // 게스트(로그인 정보 없음)는 1초 뒤 기본 동네로 확정된다.
+        await tester.pump(const Duration(milliseconds: 1600));
+
         expect(find.text('마포구 서교동'), findsOneWidget);
         expect(find.textContaining('아직 등록된 모임이 없어요'), findsOneWidget);
         await tester.drag(

@@ -2,7 +2,7 @@
 """AI 오피스(https://ai-office-9quw.onrender.com)에 지금 작업 상태와 OOMU 현황을 올린다.
 
 사용:
-  scripts/ai_office_sync.py status working|idle [문구]   # 클로드 팀장 상태 (슬랙에는 올리지 않는다)
+  scripts/ai_office_sync.py status working|idle [문구]   # 클로드 팀장 상태 (OOMU_AGENT_ID=claude-sub-1 처럼 앞에 붙이면 그 직원, 슬랙에는 올리지 않는다)
   scripts/ai_office_sync.py snapshot                      # 검수표·이슈·커밋·빌드 원자료를 GitHub 에서 읽어 올린다
   scripts/ai_office_sync.py snapshot --dry-run            # 올리지 않고 크기만 본다
 
@@ -12,6 +12,7 @@
 """
 import base64
 import json
+import re
 import os
 import subprocess
 import sys
@@ -20,7 +21,7 @@ from urllib.parse import quote
 REPO = os.environ.get("OOMU_REPO", "ahn-works/datating_test")
 URL = os.environ.get("AI_OFFICE_URL", "https://ai-office-9quw.onrender.com").rstrip("/")
 CHECKLIST = "docs/OOMU_탭별_검수표.md"
-AGENT_ID = "claude-lead"
+AGENT_ID = os.environ.get("OOMU_AGENT_ID", "claude-lead")  # 다른 직원 상태를 대신 올릴 때: OOMU_AGENT_ID=claude-sub-1
 
 
 def gh(path):
@@ -56,6 +57,7 @@ def build_snapshot():
     snap["issues"] = [
         {"number": i["number"], "title": i.get("title", ""), "body": (i.get("body") or "")[:600],
          "state": i.get("state"), "updated_at": i.get("updated_at"), "closed_at": i.get("closed_at"),
+         "labels": [l.get("name") for l in (i.get("labels") or []) if l.get("name")],
          **({"pull_request": {}} if i.get("pull_request") else {})}
         for i in issues
     ]
@@ -70,6 +72,39 @@ def build_snapshot():
          "sha": (r.get("head_sha") or "")[:7], "createdAt": r.get("created_at"), "url": r.get("html_url")}
         for r in runs
     ]
+    # 완료 검수 보고(이미지 포함): docs/evidence/index.json. 이미지는 공개 저장소의 raw 주소로 건넨다.
+    try:
+        ev = gh(f"repos/{REPO}/contents/docs/evidence/index.json?ref=main")
+        items = json.loads(base64.b64decode(ev["content"]).decode("utf-8")).get("items", [])
+        raw = f"https://raw.githubusercontent.com/{REPO}/main/"
+        for it in items:
+            it["images"] = [{"url": raw + quote(im["path"]), "caption": im.get("caption", "")} for im in it.get("images", []) if im.get("path")]
+        snap["evidence"] = items
+    except RuntimeError:
+        pass  # 아직 보고가 없으면 건너뛴다
+    # 일일 업무 배정: docs/work-plan/daily_assignments.json (봇별 오늘 업무·상태·결과)
+    try:
+        pl = gh(f"repos/{REPO}/contents/docs/work-plan/daily_assignments.json?ref=main")
+        plan = json.loads(base64.b64decode(pl["content"]).decode("utf-8"))
+        items = plan.get("items", [])
+        raw = f"https://raw.githubusercontent.com/{REPO}/main/"
+        cache = {}
+        for it in items:
+            # 업무일지용 증거 이미지: note 에 적힌 docs/evidence/<폴더> 의 png 앞 3장(공개 저장소 raw 주소)
+            m = re.search(r"(docs/evidence/[\w\-./가-힣]+)", it.get("note", ""))
+            if not m:
+                continue
+            folder = m.group(1).rstrip(".")
+            if folder not in cache:
+                try:
+                    ls = gh(f"repos/{REPO}/contents/{quote(folder)}?ref=main")
+                    cache[folder] = sorted(f["path"] for f in ls if f.get("type") == "file" and f["name"].lower().endswith(".png"))[:3]
+                except (RuntimeError, ValueError, TypeError):
+                    cache[folder] = []
+            it["images"] = [{"url": raw + quote(pth), "caption": pth.rsplit("/", 1)[-1]} for pth in cache[folder]]
+        snap["plan"] = {"bots": plan.get("bots", []), "days": plan.get("days", []), "items": items}
+    except (RuntimeError, ValueError):
+        pass  # 아직 배정표가 없으면 건너뛴다
     return snap
 
 

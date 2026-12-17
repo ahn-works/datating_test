@@ -1,18 +1,14 @@
-import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/screens/community_post_detail_screen.dart';
-import 'package:oomu_app/screens/home/home_header.dart';
 import 'package:oomu_app/screens/login_screen.dart';
 import 'package:oomu_app/screens/oomu_detail_screen.dart';
 import 'package:oomu_app/utils/korean_text.dart';
-import 'package:oomu_app/utils/location_helper.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-// 12/14 열린 이슈 프론트 수정분 회귀 테스트(#40 #43 #41 #32 #38).
+// 12/14 열린 이슈 프론트 수정분 회귀 테스트(#40 #43 #41 #38). #32·#35 는 main 의 #62·#67 로 대체.
 void main() {
   group('#40 발견 카드', () {
     test('되풀이된 장소명을 한 번만 남긴다', () {
@@ -107,44 +103,6 @@ void main() {
     });
   });
 
-  group('#32 알림 벨 안 읽음 점', () {
-    test('read 가 true 가 아닌 알림만 센다', () {
-      expect(
-          NotificationBellIcon.countUnread([
-            {'read': true},
-            {'read': false},
-            {},
-          ]),
-          2);
-      expect(NotificationBellIcon.countUnread([]), 0);
-    });
-
-    testWidgets('안 읽은 알림이 있으면 점, 다 읽으면 사라진다', (tester) async {
-      final ctrl = StreamController<int>();
-      addTearDown(ctrl.close);
-      await tester.pumpWidget(MaterialApp(
-        home: Scaffold(
-          appBar: HomeHeaderAppBar(
-            currentLocation: '마포구 서교동',
-            onLocationTap: () {},
-            debugUnreadCountStream: ctrl.stream,
-          ),
-        ),
-      ));
-      final dot = find.byKey(const ValueKey('notification_unread_dot'));
-      expect(dot, findsNothing);
-      ctrl.add(2);
-      await tester.pump();
-      await tester.pump();
-      expect(dot, findsOneWidget);
-      ctrl.add(0);
-      await tester.pump();
-      await tester.pump();
-      expect(dot, findsNothing);
-      expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
-    });
-  });
-
   group('#38 호스트 카드 소개·취미', () {
     test('users 문서의 bio·hobbies 를 먼저 쓴다', () {
       final r = resolveHostIntro(
@@ -183,20 +141,6 @@ void main() {
       final r = resolveHostIntro();
       expect(r.bio, isEmpty);
       expect(r.hobbies, isEmpty);
-    });
-  });
-
-  group('#35 GPS 실패 이유 안내', () {
-    test('상태마다 이유와 직접 고르기 안내를 보인다', () {
-      String msg(bool on, LocationPermission p) =>
-          LocationHelper.locateFailureMessage(serviceEnabled: on, permission: p);
-      expect(msg(false, LocationPermission.whileInUse), contains('위치가 꺼져'));
-      expect(msg(true, LocationPermission.deniedForever), contains('설정에서 허용'));
-      expect(msg(true, LocationPermission.denied), contains('허용하지 않아'));
-      expect(msg(true, LocationPermission.whileInUse), contains('못 찾았어요'));
-      for (final p in LocationPermission.values) {
-        expect(msg(true, p), contains('직접 골라'));
-      }
     });
   });
 }

@@ -218,15 +218,15 @@ class GlobalData {
       myPostsCount.value = (data['postCount'] as num).toInt();
     }
     if (data['savedMeetups'] is List && (data['savedMeetups'] as List).isNotEmpty) {
-      savedMeetups.value = (data['savedMeetups'] as List)
+      savedMeetups.value = dropRecentlyUnliked((data['savedMeetups'] as List)
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .where((m) => (m['title'] ?? '').toString() != '찜한 모임')
-          .toList();
+          .toList());
     } else if (data['savedMeetupIds'] is List && (data['savedMeetupIds'] as List).isNotEmpty) {
-      savedMeetups.value = (data['savedMeetupIds'] as List)
+      savedMeetups.value = dropRecentlyUnliked((data['savedMeetupIds'] as List)
           .map((id) => <String, dynamic>{'id': id.toString(), '_pending': true})
-          .toList();
+          .toList());
     }
     if (data['blockedUsers'] is List) {
       blockedUsers.value = (data['blockedUsers'] as List)
@@ -396,7 +396,7 @@ class GlobalData {
     if (requestGeneration != null && requestGeneration != _syncGeneration) {
       return;
     }
-    savedMeetups.value = loadedMeetups;
+    savedMeetups.value = dropRecentlyUnliked(loadedMeetups);
     if (orphanIds.isNotEmpty && _canSyncUserDoc) {
       try {
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
@@ -734,6 +734,24 @@ class GlobalData {
         .any((m) => (m['id'] ?? m['title'])?.toString() == id);
   }
 
+  /// 방금 해제한 찜(id → 해제 시각). 해제 직후 서버에서 늦게 도착한 옛 목록이
+  /// 화면을 덮어써 '일부 모임을 불러오지 못했어요'가 뜨는 것을 막는다.
+  final Map<String, DateTime> _recentlyUnliked = {};
+  static const Duration _unlikeGrace = Duration(seconds: 30);
+
+  /// 서버에서 받은 찜 목록에서 방금(30초 안) 해제한 모임을 뺀다.
+  @visibleForTesting
+  List<Map<String, dynamic>> dropRecentlyUnliked(
+      List<Map<String, dynamic>> list,
+      {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    _recentlyUnliked.removeWhere((_, t) => at.difference(t) > _unlikeGrace);
+    if (_recentlyUnliked.isEmpty) return list;
+    return list
+        .where((m) => !_recentlyUnliked.containsKey((m['id'] ?? m['title'])?.toString()))
+        .toList();
+  }
+
   /// 테스트에서 찜 저장(Firestore)을 대신하는 자리. 운영 코드에서는 항상 null.
   @visibleForTesting
   Future<void> Function(String uid, String id, bool isAdding, int count)?
@@ -757,6 +775,11 @@ class GlobalData {
       list.insert(0, Map<String, dynamic>.from(meetup));
     }
     savedMeetups.value = list;
+    if (isAdding) {
+      _recentlyUnliked.remove(id);
+    } else {
+      _recentlyUnliked[id] = DateTime.now();
+    }
 
     final writer = debugFavoriteWriter;
     if (writer == null && !_canSyncUserDoc) return true;
@@ -786,6 +809,7 @@ class GlobalData {
           current.removeAt(at);
         } else if (!isAdding && at < 0) {
           current.insert(0, snapshot);
+          _recentlyUnliked.remove(id);
         }
         savedMeetups.value = current;
       }

@@ -93,15 +93,22 @@ class MeetupMemberHelper {
     }
 
     // uid 가 하나도 없는 옛 문서: 사진 URL 만 있고, 호스트 사진은 제외한다.
-    final onlyAvatars = <String>[];
-    for (final a in avatars) {
+    // 이름은 사진과 같은 번호로 짝짓되, 사진·이름 배열이 같은 길이면(둘 다 호스트가 0번인 봇 모임)
+    // 사진의 원래 번호를 그대로 쓴다. 그렇지 않으면 호스트를 뺀 번호로 짝짓는다.
+    final sameLength = avatars.length == names.length;
+    final out = <NonHostMember>[];
+    final seenAvatars = <String>{};
+    int nonHostIdx = 0;
+    for (int i = 0; i < avatars.length; i++) {
+      final a = avatars[i];
       if (a.isEmpty || (hostAvatar.isNotEmpty && a == hostAvatar)) continue;
-      if (!onlyAvatars.contains(a)) onlyAvatars.add(a);
+      if (!seenAvatars.add(a)) continue;
+      final nameIdx = sameLength ? i : nonHostIdx;
+      out.add(NonHostMember(
+          avatar: a, name: nameIdx < names.length ? names[nameIdx] : ''));
+      nonHostIdx++;
     }
-    return [
-      for (int i = 0; i < onlyAvatars.length; i++)
-        NonHostMember(avatar: onlyAvatars[i], name: i < names.length ? names[i] : ''),
-    ];
+    return out;
   }
 
   /// 모임의 최대 정원을 반환합니다.

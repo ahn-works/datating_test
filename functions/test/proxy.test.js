@@ -228,6 +228,57 @@ async function runTests() {
     }), /boom/);
   });
 
+  // #56: 가입 화면의 번호 중복 확인은 계정 정보 없이 true/false 만 돌려준다.
+  await test('isPhoneRegistered: private/contact 에 같은 번호가 있으면 true, 다른 문서 id 만 있으면 false', async () => {
+    const fakeDb = (docs) => ({
+      collectionGroup: (name) => {
+        assert.strictEqual(name, 'private');
+        return { where: (field, op, value) => {
+          assert.deepStrictEqual([field, op, value], ['phone', '==', '01012345678']);
+          return { limit: () => ({ get: async () => ({ docs }) }) };
+        } };
+      }
+    });
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'contact' }]), '01012345678'), true);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'other' }]), '01012345678'), false);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([]), '01012345678'), false);
+  });
+
+  // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
+  await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
+    assert.strictEqual(app.maskEmail('sample11@example.com'), 'sam*****@example.com');
+    assert.strictEqual(app.maskEmail('ab@x.com'), 'a***@x.com');
+    assert.strictEqual(app.maskEmail('nope'), '');
+    assert.deepStrictEqual(app.describeAccount('u1', 'hello@x.com'), { provider: 'email', email: 'hel***@x.com' });
+    assert.deepStrictEqual(app.describeAccount('kakao_9', 'kakao_9@oomu.app'), { provider: 'kakao', email: '' });
+    assert.deepStrictEqual(app.describeAccount('naver_9', 'naver_9@oomu.app'), { provider: 'naver', email: '' });
+  });
+
+  await test('POST /api/auth/find-email rejects bad phone or code before touching the DB', async () => {
+    for (const body of [{}, { phone: '123', code: '123456' }, { phone: '01012345678', code: '12' }]) {
+      const res = await request('/api/auth/find-email', { method: 'POST', body });
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body.success, false);
+    }
+  });
+
+  await test('consumePhoneCode: 틀린 번호는 시도 횟수만 올리고, 맞으면 소비한다', async () => {
+    const salt = 'abc';
+    const hashedCode = require('crypto').createHash('sha256').update('123456' + salt).digest('hex');
+    const state = { data: { hashedCode, salt, expiresAt: Date.now() + 60000, attempts: 0 }, updates: [] };
+    const db = { collection: () => ({ doc: () => ({
+      get: async () => ({ exists: true, data: () => state.data }),
+      update: async (u) => { state.updates.push(u); }
+    }) }) };
+    const bad = await app.consumePhoneCode(db, '01012345678', '000000');
+    assert.strictEqual(bad.ok, false);
+    assert.strictEqual(state.updates.length, 1);
+    const good = await app.consumePhoneCode(db, '01012345678', '123456');
+    assert.strictEqual(good.ok, true);
+    assert.strictEqual(state.updates.length, 2);
+    assert.strictEqual(state.updates[1].verified, true);
+  });
+
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);
   if (failed > 0) {
     process.exit(1);

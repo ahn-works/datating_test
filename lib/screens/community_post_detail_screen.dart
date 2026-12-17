@@ -18,6 +18,7 @@ import '../utils/global_data.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../widgets/balanced_heading.dart';
 import '../widgets/bouncy_tap.dart';
+import '../widgets/keep_all_text.dart';
 import '../widgets/ugc_action_sheets.dart';
 import 'chat/chat_modals.dart';
 import 'community_post_create_screen.dart';
@@ -40,6 +41,13 @@ Map<String, dynamic> applyEditedPost(
   }
   return {...base, ...changes};
 }
+
+/// 터치 영역 최소 44×44(보이는 아이콘 크기는 그대로). 데스크톱·웹에서는 Material 이 40×40 으로 줄여 버린다.
+const double _kMinTap = 44;
+final ButtonStyle _kIconBtnStyle = IconButton.styleFrom(
+  minimumSize: const Size(_kMinTap, _kMinTap),
+  tapTargetSize: MaterialTapTargetSize.padded,
+);
 
 class CommunityPostDetailScreen extends StatefulWidget {
   final Map<String, dynamic> post;
@@ -585,13 +593,21 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                         ),
                       );
                     },
-                    child: OomuAvatar(
-                      imageUrl: effectiveAuthorAvatar,
-                      name: author,
-                      radius: 20,
+                    // 보이는 크기(40)는 그대로, 터치 영역만 44×44 로
+                    child: SizedBox(
+                      width: _kMinTap,
+                      height: _kMinTap,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: OomuAvatar(
+                          imageUrl: effectiveAuthorAvatar,
+                          name: author,
+                          radius: 20,
+                        ),
+                      ),
                     ),
                   ),
-                  const SizedBox(width: OomuTokens.s12),
+                  const SizedBox(width: OomuTokens.s8),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,7 +694,8 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
               ],
 
               // Body Text
-              Text(
+              // 어절 중간 줄바꿈 방지("계/실까요"), 원문은 그대로
+              KeepAllText(
                 content,
                 style: const TextStyle(
                   fontSize: OomuTokens.fs14,
@@ -790,6 +807,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                   ),
                   IconButton(
                     tooltip: '게시글 공유',
+                    style: _kIconBtnStyle,
                     icon: const Icon(
                       Icons.share_outlined,
                       size: 19,
@@ -902,13 +920,21 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                           ),
                         );
                       },
-                      child: OomuAvatar(
-                        imageUrl: effectiveCommAvatar,
-                        name: commAuthor,
-                        radius: 16,
+                      // 보이는 크기(32)는 그대로, 터치 영역만 44×44 로
+                      child: SizedBox(
+                        width: _kMinTap,
+                        height: _kMinTap,
+                        child: Align(
+                          alignment: Alignment.topLeft,
+                          child: OomuAvatar(
+                            imageUrl: effectiveCommAvatar,
+                            name: commAuthor,
+                            radius: 16,
+                          ),
+                        ),
                       ),
                     ),
-                    const SizedBox(width: OomuTokens.s12),
+                    const SizedBox(width: OomuTokens.s4),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1022,7 +1048,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             ],
                           ),
                           const SizedBox(height: 4),
-                          Text(
+                          KeepAllText(
                             (comm['content'] ?? comm['text'] ?? '').toString(),
                             style: const TextStyle(
                               fontSize: OomuTokens.fs14,
@@ -1120,6 +1146,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           elevation: 0,
           leading: IconButton(
             tooltip: '뒤로가기',
+            style: _kIconBtnStyle,
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
             onPressed: () => oomuBack(context, homeTab: 1),
@@ -1144,6 +1171,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           elevation: 0,
           leading: IconButton(
             tooltip: '뒤로가기',
+            style: _kIconBtnStyle,
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
             onPressed: () => oomuBack(context, homeTab: 1),
@@ -1196,6 +1224,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
           elevation: 0,
           leading: IconButton(
             tooltip: '뒤로가기',
+            style: _kIconBtnStyle,
             icon: const Icon(Icons.arrow_back_ios_new_rounded,
                 color: OomuTokens.textPrimary, size: 20),
             onPressed: () => oomuBack(context, homeTab: 1),
@@ -1243,6 +1272,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
         scrolledUnderElevation: 0,
         leading: IconButton(
           tooltip: '뒤로가기',
+          style: _kIconBtnStyle,
           icon: const Icon(
             Icons.arrow_back_ios_new_rounded,
             color: OomuTokens.textPrimary,
@@ -1261,6 +1291,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
         actions: [
           IconButton(
             tooltip: '게시글 더보기',
+            style: _kIconBtnStyle,
             icon: const Icon(
               Icons.more_vert,
               color: OomuTokens.textPrimary,

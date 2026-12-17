@@ -212,24 +212,28 @@ class DiscoveryApiService {
   }
 
   /// 동네 이름에서 위도/경도 추정
-  ({double lat, double lon, String shortName}) _resolveCoords(String location) {
+  /// [known] 이 false 면 좌표를 모르는 동네다(#29): 서울시청 좌표로 대신 날씨를 받아 동네 이름으로 보여 주지 않는다.
+  ({double lat, double lon, String shortName, bool known}) _resolveCoords(
+      String location) {
     if (location.contains('여수')) {
-      return (lat: 34.7604, lon: 127.6622, shortName: '여수시');
+      return (lat: 34.7604, lon: 127.6622, shortName: '여수시', known: true);
     } else if (location.contains('성수') || location.contains('성동')) {
-      return (lat: 37.5446, lon: 127.0560, shortName: '성수동');
+      return (lat: 37.5446, lon: 127.0560, shortName: '성수동', known: true);
     } else if (location.contains('망원') ||
         location.contains('연남') ||
         location.contains('마포')) {
-      return (lat: 37.5560, lon: 126.9100, shortName: '마포·망원');
+      return (lat: 37.5560, lon: 126.9100, shortName: '마포·망원', known: true);
     } else if (location.contains('강남') || location.contains('역삼')) {
-      return (lat: 37.4979, lon: 127.0276, shortName: '강남·역삼');
+      return (lat: 37.4979, lon: 127.0276, shortName: '강남·역삼', known: true);
     } else if (location.contains('부산') || location.contains('해운대')) {
-      return (lat: 35.1631, lon: 129.1636, shortName: '부산');
+      return (lat: 35.1631, lon: 129.1636, shortName: '부산', known: true);
+    } else if (location.contains('신길') || location.contains('영등포')) {
+      return (lat: 37.5086, lon: 126.9170, shortName: '신길동', known: true);
     }
     final parts = location.trim().split(' ');
     final short =
         parts.isNotEmpty && parts.last.isNotEmpty ? parts.last : '우리 동네';
-    return (lat: 37.5665, lon: 126.9780, shortName: short);
+    return (lat: 37.5665, lon: 126.9780, shortName: short, known: false);
   }
 
   /// 1. OpenWeatherMap / Open-Meteo 실시간 날씨·미세먼지 + Edamam 감성/다이어트 레시피 결합
@@ -245,6 +249,10 @@ class DiscoveryApiService {
     bool hasAir = false;
 
     try {
+      if (!coords.known) {
+        // 좌표를 모르면 요청하지 않는다(서울시청 날씨를 동네 날씨처럼 보이지 않게).
+        throw StateError('unknown-location-coords');
+      }
       final keys = client != null ? <String, dynamic>{} : await _getApiKeys();
       final owmKey = (keys['openWeatherApiKey'] ?? '').toString().trim();
 
@@ -333,7 +341,9 @@ class DiscoveryApiService {
     String subcopy;
     if (!weatherFetchSuccess) {
       headline = '날씨 정보를 불러올 수 없어요';
-      subcopy = '네트워크 연결 상태를 확인해 주세요.';
+      subcopy = coords.known
+          ? '네트워크 연결 상태를 확인해 주세요.'
+          : '${coords.shortName}은(는) 아직 날씨 좌표가 없어 날씨를 보여드리지 못해요.';
     } else if (!hasTemp && hasAir) {
       headline = pm10 > 80
           ? '오늘 ${coords.shortName} 실내 감성 다이닝 & 따뜻한 스튜 어때요?'

@@ -1,5 +1,8 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../utils/global_data.dart';
@@ -585,40 +588,89 @@ class NaverMapService {
       if (doc.exists && doc.data() != null) {
         final rawList = doc.data()!['places'];
         if (rawList is List) {
-          final parsed = <NaverPlace>[];
-          for (final item in rawList) {
-            if (item is Map) {
-              final m = Map<String, dynamic>.from(item);
-              final lat = (m['lat'] as num?)?.toDouble() ??
-                  double.tryParse((m['lat'] ?? '').toString()) ??
-                  0.0;
-              final lng = (m['lng'] as num?)?.toDouble() ??
-                  double.tryParse((m['lng'] ?? '').toString()) ??
-                  0.0;
-              final name = (m['name'] ?? '').toString().trim();
-              if (name.isNotEmpty && lat > 30 && lng > 120) {
-                parsed.add(NaverPlace(
-                  id: (m['id'] ?? 'naver_${name.hashCode}').toString(),
-                  name: name,
-                  address: (m['address'] ?? '').toString(),
-                  roadAddress:
-                      (m['roadAddress'] ?? m['address'] ?? '').toString(),
-                  category: (m['category'] ?? '네이버 지도 장소').toString(),
-                  lat: lat,
-                  lng: lng,
-                  placeUrl:
-                      'https://map.naver.com/p/search/${Uri.encodeComponent(name)}',
-                  phone: (m['phone'] ?? '').toString(),
-                ));
-              }
-            }
-          }
+          final parsed = parseCrawledPlaces(rawList);
           if (parsed.isNotEmpty) {
-            _crawledNaverPlaces = parsed;
+            _crawledNaverPlaces = [...parsed, ..._regionPlaces];
           }
         }
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[NaverMapService] app_config/naver_places 읽기 실패: $e');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 매일 도는 크롤러(GitHub Actions)가 동네별로 모은 실제 장소: naver_region_places/{동네명 sha256 앞 24자리}
+  // AI 가 만든 가상 맛집(id 가 naver_*_food_N 인 항목)은 쓰지 않는다. DB 는 건드리지 않고 읽을 때만 거른다.
+  // ---------------------------------------------------------------------------
+  static final RegExp _placeholderId = RegExp(r'^naver_[a-z]+_food_\d+$');
+  static List<NaverPlace> _regionPlaces = const [];
+  static final Set<String> _regionLoaded = {};
+
+  @visibleForTesting
+  static String regionDocKey(String region) =>
+      sha256.convert(utf8.encode(region.trim())).toString().substring(0, 24);
+
+  @visibleForTesting
+  static List<NaverPlace> parseCrawledPlaces(List rawList) {
+    final parsed = <NaverPlace>[];
+    for (final item in rawList) {
+      if (item is! Map) continue;
+      final m = Map<String, dynamic>.from(item);
+      final id = (m['id'] ?? '').toString();
+      if (_placeholderId.hasMatch(id)) continue;
+      final lat = (m['lat'] as num?)?.toDouble() ??
+          double.tryParse((m['lat'] ?? '').toString()) ??
+          0.0;
+      final lng = (m['lng'] as num?)?.toDouble() ??
+          double.tryParse((m['lng'] ?? '').toString()) ??
+          0.0;
+      final name = (m['name'] ?? '').toString().trim();
+      if (name.isEmpty || lat <= 30 || lng <= 120) continue;
+      parsed.add(NaverPlace(
+        id: id.isNotEmpty ? id : 'naver_${name.hashCode}',
+        name: name,
+        address: (m['address'] ?? '').toString(),
+        roadAddress: (m['roadAddress'] ?? m['address'] ?? '').toString(),
+        category: (m['category'] ?? '네이버 지도 장소').toString(),
+        lat: lat,
+        lng: lng,
+        placeUrl: 'https://map.naver.com/p/search/${Uri.encodeComponent(name)}',
+        phone: (m['phone'] ?? '').toString(),
+      ));
+    }
+    return parsed;
+  }
+
+  /// 내 동네의 실제 장소를 불러온다(동네당 한 번). 문서가 없거나 실패하면 기존 목록 그대로.
+  static Future<void> loadRegionPlaces(String region) async {
+    final key = region.trim();
+    if (key.isEmpty || !_regionLoaded.add(key)) return;
+    try {
+      final doc = await FirebaseFirestore.instance
+          .collection('naver_region_places')
+          .doc(regionDocKey(key))
+          .get()
+          .timeout(const Duration(seconds: 3));
+      final raw = doc.data()?['places'];
+      if (raw is List) {
+        final parsed = parseCrawledPlaces(raw);
+        if (parsed.isNotEmpty) {
+          final ids = parsed.map((e) => e.id).toSet();
+          _regionPlaces = [
+            ..._regionPlaces.where((e) => !ids.contains(e.id)),
+            ...parsed,
+          ];
+          _crawledNaverPlaces = [
+            ..._crawledNaverPlaces.where((e) => !ids.contains(e.id)),
+            ...parsed,
+          ];
+        }
+      }
+    } catch (e) {
+      _regionLoaded.remove(key); // 다음에 다시 시도
+      debugPrint('[NaverMapService] naver_region_places 읽기 실패: $e');
+    }
   }
 
   static Future<List<NaverPlace>> _fetchKeyword(

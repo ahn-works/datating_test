@@ -3,6 +3,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../ui/oomu_tokens.dart';
+import 'home/home_bottom_inset.dart';
 import '../utils/firestore_time.dart';
 import '../utils/global_data.dart';
 import '../utils/app_image.dart';
@@ -32,6 +33,8 @@ import 'home/home_discovery_section.dart';
 import 'home/home_header.dart';
 import 'home/home_lightning_section.dart';
 import 'home/home_meetup_section.dart';
+import '../widgets/gps_error_note.dart';
+import '../utils/home_location_label.dart';
 import '../utils/korean_text.dart';
 
 class OOMUHomeScreen extends StatefulWidget {
@@ -229,6 +232,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   }
 
   String _currentLocation = '마포구 서교동';
+  // 내 동네가 정해지기 전에는 기본값(서교동)을 보이지 않는다(#57: 서교동 → 신길동 깜빡임).
+  // 정해진 때: 앱 시작 때 이미 값이 있음 / 사용자 문서를 읽음 / 게스트 기본값이 아닌 값이 들어옴 / 1초 경과(게스트).
+  bool _locationResolved = false;
+  bool _guestSeeding = false;
+  Timer? _locationResolveTimer;
   String? _selectedVibe;
   int _selectedCategoryIndex = 0;
   String _selectedSubCategory = '전체';
@@ -353,9 +361,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     String searchQuery = '';
     String selectedRegionTab = '서울';
     bool isGpsLocating = false;
-    // GPS 로 못 찾았을 때 이유(#35). 스낵바는 시트 뒤에 가려 보이지 않아
-    // 시트 안 버튼 아래에도 같은 문구를 보인다.
-    String? gpsFailMessage;
+    // GPS 실패 안내는 시트 안에 그린다(스낵바는 모달 뒤에 깔려 안 보인다, #67).
+    String? gpsError;
 
     showModalBottomSheet(
       context: context,
@@ -433,7 +440,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                           : () async {
                               setModalState(() {
                                 isGpsLocating = true;
-                                gpsFailMessage = null;
+                                gpsError = null;
                               });
                               final detected =
                                   await LocationHelper.getCurrentDongName();
@@ -476,17 +483,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                   ),
                                 );
                               } else {
-                                // 왜 못 찾았는지(위치 꺼짐·권한 없음 등) 알려 주고
-                                // 아래 검색으로 직접 고르게 안내한다(#35).
-                                final reason = await LocationHelper
-                                    .describeLocateFailure();
-                                if (ctx.mounted) {
-                                  setModalState(() => gpsFailMessage = reason);
-                                }
-                                if (!mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text(reason)),
-                                );
+                                if (!ctx.mounted) return;
+                                setModalState(() => gpsError = kGpsFailMessage);
                               }
                             },
                       child: Container(
@@ -528,16 +526,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       ),
                     ),
 
-                    if (gpsFailMessage != null) ...[
-                      const SizedBox(height: OomuTokens.s8),
-                      Text(
-                        gpsFailMessage!,
-                        key: const ValueKey('gps_fail_message'),
-                        style: const TextStyle(
-                            fontSize: OomuTokens.fs13,
-                            color: OomuTokens.textSecondary),
-                      ),
-                    ],
+                    if (gpsError != null) GpsErrorNote(message: gpsError!),
+
                     const SizedBox(height: 14),
 
                     // 2. 동·읍·면 검색 TextField
@@ -698,7 +688,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     super.initState();
     if (globalData.userLocation.value.isNotEmpty) {
       _currentLocation = globalData.userLocation.value;
+      _locationResolved = true;
     }
+    _scheduleLocationResolve();
     _homeDashboardTab = widget.initialTab;
     _loadUserLocation();
     _loadDevicePosition();
@@ -708,6 +700,29 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     _seedGuestLocation();
   }
 
+  /// 내 동네가 '정해짐'으로 바뀌는 시점을 예약한다(#57).
+  /// - 로그인 복원 확인이 끝났는데 로그인한 사람이 없으면(게스트) 바로 정해짐.
+  /// - 로그인한 사람이면 사용자 문서를 읽을 때 정해진다(_loadUserLocation). 로그인 복원 중에
+  ///   고정 시간으로 먼저 끊으면 서교동이 한 번 더 깜빡인다(안티 12/15 H1).
+  /// - 어느 쪽도 안 오면 5초 뒤 정해짐(무한 대기 방지). Firebase 가 없으면(테스트) 1초.
+  void _scheduleLocationResolve() {
+    _locationResolveTimer?.cancel();
+    void resolve() {
+      if (mounted && !_locationResolved) setState(() => _locationResolved = true);
+    }
+
+    if (Firebase.apps.isEmpty) {
+      _locationResolveTimer = Timer(const Duration(milliseconds: 1000), resolve);
+      return;
+    }
+    _locationResolveTimer = Timer(const Duration(seconds: 5), resolve);
+    FirebaseAuth.instance.authStateChanges().first.then((user) {
+      if (user == null) resolve();
+    }).catchError((Object err) {
+      debugPrint('[oomu_home_screen] 로그인 복원 확인 실패: $err');
+    });
+  }
+
   /// 게스트는 동네가 비어 있어 상세·지도에서 거리가 '정보 없음'으로 나온다(지적 1번).
   /// 헤더에 보이는 동네를 메모리에만 넣는다. 서버에는 쓰지 않고, 로그아웃·계정 전환 때
   /// resetSession 이 비운다.
@@ -715,7 +730,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       if (globalData.isGuest && globalData.userLocation.value.isEmpty) {
+        _guestSeeding = true;
         globalData.userLocation.value = _currentLocation;
+        _guestSeeding = false;
       }
     });
   }
@@ -724,6 +741,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   void dispose() {
     _meetupSubscription?.cancel();
     _meetupsTimeout?.cancel();
+    _locationResolveTimer?.cancel();
     globalData.userLocation.removeListener(_onGlobalLocationChanged);
     globalData.currentUserId.removeListener(_onActiveUserChanged);
     super.dispose();
@@ -827,6 +845,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _onActiveUserChanged() {
     if (mounted) {
+      // 계정이 바뀌어 동네가 비면 새 동네가 정해질 때까지 기본값(서교동)을 숨긴다(#57).
+      if (globalData.userLocation.value.isEmpty) {
+        setState(() => _locationResolved = false);
+        _scheduleLocationResolve();
+      }
       final targetLoc = globalData.userLocation.value.isNotEmpty
           ? globalData.userLocation.value
           : '마포구 서교동';
@@ -842,6 +865,11 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _onGlobalLocationChanged() {
     if (!mounted) return;
+    if (!_guestSeeding &&
+        !_locationResolved &&
+        globalData.userLocation.value.isNotEmpty) {
+      setState(() => _locationResolved = true);
+    }
     final targetLoc = globalData.userLocation.value.isNotEmpty
         ? globalData.userLocation.value
         : '마포구 서교동';
@@ -876,6 +904,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
             !globalData.isActiveSession(reqSession, uid)) {
           return;
         }
+        if (!_locationResolved) setState(() => _locationResolved = true);
         if (doc.exists && doc.data() != null) {
           final data = doc.data()!;
           final loc = data['location'] as String?;
@@ -1528,7 +1557,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       extendBody: true,
       appBar: _homeDashboardTab == 0
           ? HomeHeaderAppBar(
-              currentLocation: _currentLocation,
+              currentLocation:
+                  homeLocationLabel(_currentLocation, _locationResolved),
               onLocationTap: _showLocationPickerBottomSheet,
               onNotificationTabSelected: (tab) {
                 if (mounted) setState(() => _homeDashboardTab = tab);
@@ -1627,8 +1657,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           ),
         ),
 
-        // 하단 여백: 플로팅 버튼('모임 열기')과 바텀 네비게이션에 콘텐츠가 가려지지 않도록 넉넉하게 110px 확보
-        const SliverToBoxAdapter(child: SizedBox(height: 110)),
+        // 하단 여백: 플로팅 바·'모임 열기' 버튼 높이 + 16(최소 110)만큼 비워 마지막 카드가 가려지지 않게(#53-1)
+        SliverToBoxAdapter(
+            child: SizedBox(height: homeListBottomPadding(context))),
       ],
     );
   }
@@ -1642,7 +1673,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   Widget _buildDiscoveryDashboard() {
     return ListView(
-      padding: const EdgeInsets.only(bottom: 110, top: 8),
+      padding: EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
       children: [
         OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
       ],
@@ -1723,7 +1754,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       );
     }
 
-    if (_isMeetupsLoading && _loadedMeetups.isEmpty) {
+    if ((_isMeetupsLoading && _loadedMeetups.isEmpty) || !_locationResolved) {
       return HomeMeetupSection(
         currentLocation: _currentLocation,
         selectedCategoryIndex: _selectedCategoryIndex,

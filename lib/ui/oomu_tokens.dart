@@ -44,6 +44,13 @@ class OomuTokens {
   static const Color info = Color(0xFF2F6BE0); // 정보 파랑
   static const Color infoBg = Color(0xFFEAF0FC); // 정보 안내 배경
 
+  // ── 유리(Glass) — 모임 화면 전용. 대표님 승인 12/14 (#64). 그 외 화면에는 쓰지 않는다 ──
+  static const Color glassFill = Color(0xB8FFFFFF); // 시트·카드 면(흰색 72%)
+  static const Color glassFillSoft = Color(0x8CFFFFFF); // 보조 버튼 면(흰색 55%)
+  static const Color glassBorder = Color(0xCCFFFFFF); // 유리 테두리(흰색 80%)
+  static const Color glassShadow = Color(0x143C281E); // 아주 옅은 그림자
+  static const double glassBlur = 24; // 뒤 배경 흐림 정도
+
   // ── 소셜 브랜드 컬러 ──
   static const Color kakaoYellow = Color(0xFFFEE500);
   static const Color kakaoText = Color(0xFF191919);

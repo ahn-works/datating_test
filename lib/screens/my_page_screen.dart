@@ -24,6 +24,11 @@ import 'community_post_detail_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../ui/oomu_tokens.dart';
 
+/// MY 스크롤 맨 아래 여백: 하단 바 높이 + 안전 영역(둘 다 padding.bottom 에 들어 있음) + 16.
+@visibleForTesting
+double myPageBottomSpacerHeight(BuildContext context) =>
+    MediaQuery.of(context).padding.bottom + OomuTokens.s16;
+
 class MyPageScreen extends StatefulWidget {
   final bool isEmbedded;
   const MyPageScreen({super.key, this.isEmbedded = false});
@@ -1370,7 +1375,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
                     },
                   ),
 
-                  const SizedBox(height: 96),
+                  // 하단 바(떠 있는 메뉴바)+기기 안전 영역+16. 본문이 바 아래까지 늘어나 있어
+                  // MediaQuery.padding.bottom 이 바 높이를 이미 포함한다(#54 '설정' 행 가림).
+                  SizedBox(height: myPageBottomSpacerHeight(context)),
                 ],
               );
             },

@@ -4,6 +4,7 @@ import '../utils/app_image.dart';
 import '../utils/meetup_schedule.dart';
 import 'oomu_avatar.dart';
 import '../widgets/balanced_heading.dart';
+import '../widgets/bouncy_tap.dart';
 import 'oomu_tokens.dart';
 
 enum OomuMeetupCardVariant {
@@ -369,10 +370,10 @@ class OomuMeetupCard extends StatelessWidget {
   Widget _buildBlockCard() {
     final parsed = _dateParts();
     final place = shortPlace(location);
+    // 시간·거리 한 줄 + 장소는 따로 둔다: 거리(#34)도 장소도 말줄임에 가려지지 않게.
     final metaBlock = [
       parsed != null ? parsed.time : (date ?? '').trim(),
-      (infoBadge ?? '').trim(), // 거리는 말줄임에 가려지지 않게 장소 앞에 둔다(#34)
-      place,
+      (infoBadge ?? '').trim(),
     ].where((e) => e.isNotEmpty).join(' · ');
     return InkWell(
       onTap: onTap,
@@ -420,9 +421,9 @@ class OomuMeetupCard extends StatelessWidget {
                   child: Semantics(
                     button: true,
                     label: isFavorite ? '찜 해제' : '찜하기',
-                    child: GestureDetector(
+                    child: BouncyTap(
                       key: const ValueKey('meetup_card_heart'),
-                      behavior: HitTestBehavior.opaque,
+                      scaleDown: 0.82, // #48 누르는 동안 하트가 눈에 띄게 작아졌다 돌아온다
                       onTap: onFavoriteTap,
                       child: SizedBox(
                         width: 44,
@@ -481,6 +482,13 @@ class OomuMeetupCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: _metaD),
                     ],
+                    if (place.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(place,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: _metaD),
+                    ],
                     const SizedBox(height: OomuTokens.s8),
                     _buildPeopleLine(),
                   ],
@@ -500,13 +508,12 @@ class OomuMeetupCard extends StatelessWidget {
         // '일 13일'처럼 요일과 날짜가 붙어 읽히지 않게 '13일(일)' 순서로 쓴다(지적 4번).
         ? '${parsed.day}일(${parsed.weekday})${parsed.time.isNotEmpty ? ' ${parsed.time}' : ''}'
         : (date ?? '').trim();
-    final metaList = [whenShort, (infoBadge ?? '').trim(), place]
+    final metaList = [whenShort, (infoBadge ?? '').trim()]
         .where((e) => e.isNotEmpty)
         .join(' · ');
     final categoryLabel = _buildCategoryLabel();
-    // 하트는 제목 오른쪽 위에 겹쳐 둔다(#31). 제목·분류만 오른쪽을 비워 두고,
-    // 시간·거리·장소 줄은 전체 폭을 써서 거리가 말줄임에 가려지지 않는다.
-    final heartGap = onFavoriteTap != null ? 40.0 : 0.0;
+    // 하트는 '참여 인원' 줄 오른쪽 빈자리에 둔다(#31). 제목·분류·시간·장소가 하트 때문에
+    // 좁아지지 않아야 해서(12/14 대표님 지적: 제목 줄바꿈·장소 잘림) 위쪽 줄은 전체 폭을 쓴다.
     return InkWell(
       onTap: onTap,
       child: Stack(
@@ -535,18 +542,12 @@ class OomuMeetupCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (categoryLabel != null)
-                    Padding(
-                        padding: EdgeInsets.only(right: heartGap),
-                        child: categoryLabel),
-                  Padding(
-                    padding: EdgeInsets.only(right: heartGap),
-                    child: BalancedHeading(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: _headline.copyWith(fontSize: OomuTokens.fs16),
-                    ),
+                  if (categoryLabel != null) categoryLabel,
+                  BalancedHeading(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: _headline.copyWith(fontSize: OomuTokens.fs16),
                   ),
                   if (metaList.isNotEmpty) ...[
                     const SizedBox(height: 3),
@@ -555,43 +556,51 @@ class OomuMeetupCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: _metaD),
                   ],
+                  if (place.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(place,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: _metaD),
+                  ],
                   const SizedBox(height: OomuTokens.s8),
-                  _buildPeopleLine(),
+                  Row(
+                    children: [
+                      Expanded(child: _buildPeopleLine()),
+                      if (onFavoriteTap != null)
+                        Semantics(
+                          button: true,
+                          label: isFavorite ? '찜 해제' : '찜하기',
+                          child: BouncyTap(
+                            key: const ValueKey('meetup_card_heart'),
+                            scaleDown: 0.82, // #48 누르는 동안 하트가 눈에 띄게 작아졌다 돌아온다
+                            onTap: onFavoriteTap,
+                            // 44x44 터치 영역을 인원 줄 안에 실제로 차지하게 둔다(장소 글자와 겹치지 않게).
+                            child: SizedBox(
+                              width: 44,
+                              height: 44,
+                              child: Center(
+                                child: Icon(
+                                  isFavorite
+                                      ? Icons.favorite
+                                      : Icons.favorite_border_rounded,
+                                  color: isFavorite
+                                      ? OomuTokens.coral
+                                      : OomuTokens.textTertiary,
+                                  size: 22,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
           ],
         ),
       ),
-      if (onFavoriteTap != null)
-        Positioned(
-          top: OomuTokens.s4,
-          right: 0,
-          child: Semantics(
-            button: true,
-            label: isFavorite ? '찜 해제' : '찜하기',
-            child: GestureDetector(
-              key: const ValueKey('meetup_card_heart'),
-              behavior: HitTestBehavior.opaque,
-              onTap: onFavoriteTap,
-              child: SizedBox(
-                width: 44,
-                height: 44,
-                child: Center(
-                  child: Icon(
-                    isFavorite
-                        ? Icons.favorite
-                        : Icons.favorite_border_rounded,
-                    color: isFavorite
-                        ? OomuTokens.coral
-                        : OomuTokens.textTertiary,
-                    size: 22,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
         ],
       ),
     );

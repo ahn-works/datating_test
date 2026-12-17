@@ -13,12 +13,33 @@ class MeetupSchedule {
 
   static const List<String> weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
-  /// 모임 시작 시각(기기 현지 시간). 알 수 없으면 null.
+  /// 한국 시각(KST)의 '벽시계' 값. 기기 시간대와 상관없이 같은 값이 나온다(#57:
+  /// UTC 브라우저에서 홈은 오전 11시, 상세는 오후 8시로 9시간 어긋났다).
+  /// 연·월·일·시·분만 의미가 있고, 서로 비교할 때는 둘 다 이 값끼리 비교한다.
+  static DateTime toKstWall(DateTime dt) {
+    final k = dt.toUtc().add(const Duration(hours: 9));
+    return DateTime(k.year, k.month, k.day, k.hour, k.minute, k.second);
+  }
+
+  /// 지금 시각의 KST 벽시계 값.
+  static DateTime kstNow() => toKstWall(DateTime.now());
+
+  /// 모임 열기에서 고른 날짜·시각([date] 의 연월일 + [hour]:[minute])이 지금(KST)보다 이전인지(#58 OA2).
+  /// 같은 분이면 지난 것으로 보지 않는다(지금 시각 그대로 고르는 건 허용).
+  static bool isBeforeNow(DateTime date, int hour, int minute, {DateTime? now}) {
+    final n = now ?? kstNow();
+    final picked = DateTime(date.year, date.month, date.day, hour, minute);
+    final nowMinute = DateTime(n.year, n.month, n.day, n.hour, n.minute);
+    return picked.isBefore(nowMinute);
+  }
+
+  /// 모임 시작 시각(한국 시각 벽시계 값). 알 수 없으면 null.
   static DateTime? startOf(Map<String, dynamic>? data) {
     if (data == null) return null;
     final scheduled = parseFirestoreDateTime(data['scheduledAt']);
-    if (scheduled != null) return scheduled.toLocal();
-    final anchor = parseFirestoreDateTime(data['createdAt'])?.toLocal();
+    if (scheduled != null) return toKstWall(scheduled);
+    final created = parseFirestoreDateTime(data['createdAt']);
+    final anchor = created == null ? null : toKstWall(created);
     return parseLabel((data['date'] ?? '').toString(), anchor: anchor);
   }
 
@@ -26,7 +47,7 @@ class MeetupSchedule {
   /// 모임이 24시간 안이라 "하루 전"이 이미 지났다면, 열자마자 마감되지 않도록
   /// 모임 시작 시각을 마감으로 쓴다(이슈 #25). 일시가 없으면(일정 협의) 6일 뒤.
   static DateTime applicationDeadline(DateTime? start, {DateTime? now}) {
-    final base = now ?? DateTime.now();
+    final base = now ?? kstNow();
     if (start == null) return base.add(const Duration(days: 6));
     final dayBefore = start.subtract(const Duration(days: 1));
     return dayBefore.isAfter(base) ? dayBefore : start;
@@ -40,7 +61,7 @@ class MeetupSchedule {
     final c = category.trim();
     if (!c.contains('오늘') || !c.contains('번개')) return c;
     if (startsAt == null) return c;
-    final base = now ?? DateTime.now();
+    final base = now ?? kstNow();
     final isToday = startsAt.year == base.year &&
         startsAt.month == base.month &&
         startsAt.day == base.day;
@@ -52,7 +73,7 @@ class MeetupSchedule {
   ///   (대분류가 '오늘 번개'라 태그에 '번개'가 있어도 내일 모임은 제외)
   /// - 시각을 모르면(일정 협의 등) 기존 글자 규칙: '오늘'·'당일'·'즉시'·isLightning·번개 표시.
   static bool isTodayLightning(Map<String, dynamic> item, {DateTime? now}) {
-    final base = now ?? DateTime.now();
+    final base = now ?? kstNow();
     final start = startOf(item);
     if (start != null) {
       return start.year == base.year &&
@@ -76,7 +97,7 @@ class MeetupSchedule {
   static bool isPast(Map<String, dynamic>? data, {DateTime? now}) {
     final start = startOf(data);
     if (start == null) return false;
-    return start.isBefore(now ?? DateTime.now());
+    return start.isBefore(now ?? kstNow());
   }
 
   /// 날짜 글자를 시각으로 바꾼다. 정확한 날짜('12월 5일')는 [anchor] 없이도 계산하고
@@ -84,7 +105,7 @@ class MeetupSchedule {
   static DateTime? parseLabel(String? text, {DateTime? anchor}) {
     final t = (text ?? '').trim();
     if (t.isEmpty) return null;
-    final base = anchor ?? DateTime.now();
+    final base = anchor ?? kstNow();
     final hm = _parseTime(t);
 
     final md = RegExp(r'(\d{1,2})월\s*(\d{1,2})일').firstMatch(t);
