@@ -5,6 +5,7 @@ import 'package:oomu_app/screens/profile_edit_screen.dart';
 import 'package:oomu_app/screens/profile_taste_setup_screen.dart';
 import 'package:oomu_app/utils/oomu_ui_helpers.dart';
 import 'package:oomu_app/utils/global_data.dart';
+import 'package:oomu_app/utils/profile_presence.dart';
 import 'package:oomu_app/utils/profile_taste.dart';
 
 class _Harness {
@@ -12,7 +13,7 @@ class _Harness {
   final WidgetTester tester;
   final List<Map<String, dynamic>> saved = [];
   bool throwOnSave = false;
-  ProfileTaste? result;
+  ProfileSetupResult? result;
   bool closed = false;
 
   Future<void> pump({
@@ -21,6 +22,8 @@ class _Harness {
     String location = '서울 성동구 성수동',
     bool phoneVerified = false,
     Future<String?> Function()? gps,
+    Future<(double, double)?> Function()? position,
+    ProfilePresence presence = const ProfilePresence(),
     Size size = const Size(390, 844),
     double textScale = 1.0,
   }) async {
@@ -34,7 +37,7 @@ class _Harness {
           body: Center(
             child: TextButton(
               onPressed: () async {
-                result = await Navigator.of(ctx).push<ProfileTaste>(
+                result = await Navigator.of(ctx).push<ProfileSetupResult>(
                   MaterialPageRoute(
                     builder: (_) => MediaQuery(
                       data: MediaQuery.of(ctx)
@@ -45,6 +48,9 @@ class _Harness {
                         location: location,
                         phoneVerified: phoneVerified,
                         gpsResolver: gps,
+                        // 테스트가 기기 위치 플러그인을 건드리지 않게 기본은 '못 얻음'.
+                        positionResolver: position ?? () async => null,
+                        initialPresence: presence,
                         saveWriter: (data) async {
                           if (throwOnSave) throw StateError('boom');
                           saved.add(data);
@@ -242,7 +248,7 @@ void main() {
     expect(last['friendPreferences'], [ProfileTasteOptions.friendPreferences.first]);
     expect(h.closed, isTrue);
     expect(h.result, isNotNull);
-    expect(h.result!.leisureTagsByPillar[pillar], ['보드게임 카페 탐방']);
+    expect(h.result!.taste.leisureTagsByPillar[pillar], ['보드게임 카페 탐방']);
   });
 
   testWidgets('건너뛰기: 그 단계에서 고른 것은 저장하지 않고 다음으로', (tester) async {
@@ -275,7 +281,7 @@ void main() {
     }
     expect(
         p.keys.toSet(),
-        {...const ProfileTaste().toMap().keys, 'bio'});
+        {...const ProfileTaste().toMap().keys, 'bio', 'blitzTodayDate'});
   });
 
   testWidgets('저장 실패하면 같은 단계에 남고 다시 해달라고 알린다', (tester) async {
@@ -332,5 +338,89 @@ void main() {
     }
     expect(find.byType(ProfileTasteSetupScreen), findsNothing);
     expect(find.byType(ProfileEditScreen), findsOneWidget);
+  });
+
+  group('오늘 번개 가능 · 대략 위치 (#80)', () {
+    final today = ProfilePresence.dayKey(DateTime.now());
+
+    testWidgets('3단계에서 켜고 다음을 누르면 오늘 날짜가 저장된다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      await h.next();
+      await h.next();
+      expect(find.text('만남 리듬 & 약속 텐션'), findsOneWidget);
+      await h.tapText('오늘 번개 가능');
+      await h.next();
+      expect(h.saved.last['blitzTodayDate'], today);
+    });
+
+    testWidgets('끄면 빈 값이 저장된다(어제 켜 둔 채로 남지 않는다)', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(presence: ProfilePresence(blitzTodayDate: today));
+      await h.next();
+      await h.next();
+      await h.tapText('오늘 번개 가능');
+      await h.next();
+      expect(h.saved.last['blitzTodayDate'], '');
+    });
+
+    testWidgets('이 단계를 건너뛰면 번개 토글도 저장하지 않는다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      await h.next();
+      await h.next();
+      await h.tapText('오늘 번개 가능');
+      await h.tapText('건너뛰기');
+      expect(h.saved, isEmpty);
+    });
+
+    testWidgets('GPS 인증이 되면 약 1km 격자로 뭉갠 좌표가 같이 저장된다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(
+          gps: () async => '성수동', position: () async => (37.54449, 127.05611));
+      await h.tapText('현재 위치로 인증');
+      await h.next();
+      final cell = h.saved.last['geoCell'] as Map;
+      expect(cell['lat'], 37.54);
+      expect(cell['lng'], 127.06);
+    });
+
+    testWidgets('위치를 못 얻으면 좌표는 저장하지 않고 인증만 된다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(gps: () async => '성수동', position: () async => null);
+      await h.tapText('현재 위치로 인증');
+      await h.next();
+      expect(h.saved.last.containsKey('geoCell'), isFalse);
+      expect((h.saved.last['trustPledges'] as Map)['gpsVerified'], true);
+    });
+
+    testWidgets('동네가 다르면 인증도 좌표도 저장하지 않는다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump(
+          gps: () async => '강남동', position: () async => (37.5, 127.0));
+      await h.tapText('현재 위치로 인증');
+      await h.tapText('노쇼 ZERO 약속 서약');
+      await h.next();
+      expect(h.saved.last.containsKey('geoCell'), isFalse);
+    });
+
+    testWidgets('끝나면 저장된 번개 상태가 결과에 담겨 돌아간다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      await h.next();
+      await h.next();
+      await h.tapText('오늘 번개 가능');
+      await h.next();
+      await h.next();
+      await h.tapText('완료');
+      expect(h.closed, isTrue);
+      expect(h.result!.presence.blitzOn(DateTime.now()), isTrue);
+    });
+
+    testWidgets('저장하기 전 안내: 대략 위치가 어떻게 쓰이는지 적혀 있다', (tester) async {
+      final h = _Harness(tester);
+      await h.pump();
+      expect(find.textContaining('약 1km'), findsOneWidget);
+    });
   });
 }

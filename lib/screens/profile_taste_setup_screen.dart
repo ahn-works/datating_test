@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../constants/profile_taste_options.dart';
 import '../ui/oomu_button.dart';
@@ -11,6 +12,7 @@ import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
 import '../utils/app_image.dart';
+import '../utils/profile_presence.dart';
 import '../utils/profile_taste.dart';
 import '../widgets/keep_all_text.dart';
 import 'oomu_home_screen.dart';
@@ -32,6 +34,8 @@ class ProfileTasteSetupScreen extends StatefulWidget {
     this.onboarding = false,
     this.gpsResolver,
     this.saveWriter,
+    this.initialPresence = const ProfilePresence(),
+    this.positionResolver,
   });
 
   final ProfileTaste initialTaste;
@@ -50,6 +54,12 @@ class ProfileTasteSetupScreen extends StatefulWidget {
 
   /// 테스트용: 저장 함수(기본은 users/{uid} 에 필드 단위로 덮어쓰기).
   final Future<void> Function(Map<String, dynamic> data)? saveWriter;
+
+  /// 지금 저장돼 있는 '오늘 번개 가능'·대략 위치(#80).
+  final ProfilePresence initialPresence;
+
+  /// 테스트용: 현재 좌표(위도, 경도). 못 얻으면 null. 기본은 기기 위치(낮은 정확도).
+  final Future<(double, double)?> Function()? positionResolver;
 
   @override
   State<ProfileTasteSetupScreen> createState() =>
@@ -79,6 +89,12 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
   late ProfileTaste _stepTaste;
   late String _stepBio;
   late String _lastPayload;
+  late ProfilePresence _presence;
+  late ProfilePresence _savedPresence;
+  late bool _blitzOn;
+  late bool _stepBlitz;
+  (double, double)? _geo;
+  (double, double)? _stepGeo;
   late final TextEditingController _bioController;
   final TextEditingController _customOutfitController = TextEditingController();
   final TextEditingController _customTagController = TextEditingController();
@@ -98,6 +114,10 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     _taste = widget.initialTaste.copyWith(
         trust: widget.initialTaste.trust.copyWith(phone: widget.phoneVerified));
     _savedTaste = _taste;
+    _presence = widget.initialPresence;
+    _savedPresence = _presence;
+    _blitzOn = _presence.blitzOn(DateTime.now());
+    _stepBlitz = _blitzOn;
     _bioController = TextEditingController(text: widget.initialBio.trim());
     _stepTaste = _taste;
     _stepBio = _bioController.text;
@@ -115,8 +135,13 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
 
   // ── 저장 ─────────────────────────────────────────────
 
-  Map<String, dynamic> _payload() =>
-      {..._taste.toMap(), 'bio': _bioController.text.trim()};
+  Map<String, dynamic> _payload() => {
+        ..._taste.toMap(),
+        'bio': _bioController.text.trim(),
+        ...ProfilePresence.blitzPayload(_blitzOn, DateTime.now()),
+        // 동네 GPS 인증으로 새로 얻은 좌표만 넣는다(약 1km 격자로 뭉갬). 못 얻었으면 키 자체를 뺀다.
+        if (_geo != null) ...ProfilePresence.geoPayload(_geo!.$1, _geo!.$2),
+      };
 
   bool get _dirty => jsonEncode(_payload()) != _lastPayload;
 
@@ -149,6 +174,11 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     if (!mounted) return true;
     _lastPayload = jsonEncode(data);
     _savedTaste = _taste;
+    _savedPresence = ProfilePresence(
+      blitzTodayDate: data['blitzTodayDate'] as String,
+      geoLat: _geo != null ? ProfilePresence.cell(_geo!.$1) : _presence.geoLat,
+      geoLng: _geo != null ? ProfilePresence.cell(_geo!.$2) : _presence.geoLng,
+    );
     final bio = data['bio'] as String;
     if (globalData.userBio.value != bio) globalData.userBio.value = bio;
     setState(() => _saving = false);
@@ -162,6 +192,8 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       _step = n;
       _stepTaste = _taste;
       _stepBio = _bioController.text;
+      _stepBlitz = _blitzOn;
+      _stepGeo = _geo;
     });
   }
 
@@ -182,6 +214,8 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     setState(() {
       _taste = _stepTaste;
       _bioController.text = _stepBio;
+      _blitzOn = _stepBlitz;
+      _geo = _stepGeo;
     });
     if (_step >= _lastStep) {
       _finish();
@@ -206,7 +240,8 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
         (_) => false,
       );
     } else {
-      Navigator.of(context).pop(_savedTaste);
+      Navigator.of(context).pop(
+          ProfileSetupResult(taste: _savedTaste, presence: _savedPresence));
     }
   }
 
@@ -220,6 +255,16 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
   void _update(ProfileTaste t) => setState(() => _taste = t);
 
   // ── 1단계: 동네 GPS ──────────────────────────────────
+
+  static Future<(double, double)?> _defaultPosition() async {
+    final p = await Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.low,
+        timeLimit: Duration(seconds: 5),
+      ),
+    ).timeout(const Duration(seconds: 6));
+    return (p.latitude, p.longitude);
+  }
 
   Future<void> _verifyGps() async {
     if (_gpsBusy) return;
@@ -243,7 +288,18 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
       return;
     }
     if (saved.contains(now)) {
-      _update(_taste.copyWith(trust: _taste.trust.copyWith(gps: true)));
+      // 거리 표시용 대략 위치(약 1km 격자)는 인증이 된 때만, 얻을 수 있을 때만 함께 둔다.
+      (double, double)? pos;
+      try {
+        pos = await (widget.positionResolver ?? _defaultPosition)();
+      } catch (e) {
+        debugPrint('대략 위치 확인 실패: $e');
+      }
+      if (!mounted) return;
+      setState(() {
+        _taste = _taste.copyWith(trust: _taste.trust.copyWith(gps: true));
+        if (pos != null) _geo = pos;
+      });
       _toast('동네 인증을 마쳤어요.');
     } else {
       _toast('지금 위치($now)가 설정한 동네($saved)와 달라요.');
@@ -616,6 +672,17 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
                   onTap: _gpsBusy ? null : _verifyGps,
                 ),
         ),
+        const Padding(
+          padding: EdgeInsets.only(
+              left: OomuTokens.s4, right: OomuTokens.s4, bottom: OomuTokens.s12),
+          child: Text(
+            '인증하면 대략적인 위치(약 1km 격자)만 저장돼요. 다른 친구에게는 거리로만 보여요.',
+            style: TextStyle(
+                fontSize: OomuTokens.fs12,
+                color: OomuTokens.textSecondary,
+                height: 1.5),
+          ),
+        ),
         _pledgeRow(
           title: '휴대폰 본인 인증',
           desc: '가입할 때 인증한 번호로 반영돼요 · +${ProfileTasteOptions.phonePoints}°C',
@@ -832,6 +899,13 @@ class _ProfileTasteSetupScreenState extends State<ProfileTasteSetupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        _pledgeRow(
+          title: '오늘 번개 가능',
+          desc: '켜 두면 오늘 하루만 프로필에 배지가 떠요. 자정이 지나면 저절로 꺼져요.',
+          on: _blitzOn,
+          onTap: () => setState(() => _blitzOn = !_blitzOn),
+        ),
+        _gap(OomuTokens.s16),
         _label('선호 요일'),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,

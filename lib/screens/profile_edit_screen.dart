@@ -16,6 +16,7 @@ import '../ui/oomu_button.dart';
 import '../constants/profile_options.dart';
 import '../utils/oomu_nav.dart';
 import '../utils/profile_taste.dart';
+import '../utils/profile_presence.dart';
 import 'profile_taste_setup_screen.dart';
 
 class ProfileEditScreen extends StatefulWidget {
@@ -71,6 +72,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   List<String> _selectedPet = [];
   List<String> _photoUrls = [];
   ProfileTaste _taste = const ProfileTaste();
+  ProfilePresence _presence = const ProfilePresence();
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -129,6 +131,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           final data = doc.data()!;
           globalData.applyProfileData(data);
           _taste = ProfileTaste.fromUserDoc(data);
+          _presence = ProfilePresence.fromUserDoc(data);
           _nicknameController.text =
               (data['nickname'] ?? _nicknameController.text).toString().trim();
           _nameController.text =
@@ -776,6 +779,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           userPersonalities: _selectedPersonalities,
           userHobbies: _selectedHobbies,
           userTaste: _taste,
+          userPresence: _presence,
         ),
       ),
     );
@@ -783,11 +787,12 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
 
   /// 새 시안(이슈 #79)의 5단계 취향·우무 온기 설정. 저장은 그 화면에서 users 문서에 바로 한다.
   Future<void> _openTasteSetup(BuildContext context) async {
-    final result = await Navigator.push<ProfileTaste>(
+    final result = await Navigator.push<ProfileSetupResult>(
       context,
       MaterialPageRoute(
         builder: (_) => ProfileTasteSetupScreen(
           initialTaste: _taste,
+          initialPresence: _presence,
           initialBio: _bioController.text,
           location: _locationController.text.trim(),
           phoneVerified: globalData.isPhoneVerified.value,
@@ -797,7 +802,8 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     );
     if (!mounted || result == null) return;
     setState(() {
-      _taste = result;
+      _taste = result.taste;
+      _presence = result.presence;
       _bioController.text = globalData.userBio.value;
     });
   }

@@ -12,6 +12,10 @@ import '../ui/oomu_tag.dart';
 import '../constants/profile_options.dart';
 import '../constants/profile_taste_options.dart';
 import '../utils/profile_taste.dart';
+import '../utils/profile_presence.dart';
+import '../utils/bookmark_store.dart';
+import '../utils/meetup_distance.dart';
+import '../ui/oomu_login_prompt.dart';
 import '../widgets/keep_all_text.dart';
 import '../widgets/profile_taste_view.dart';
 import 'chat_screen.dart';
@@ -43,6 +47,16 @@ class UserProfileScreen extends StatefulWidget {
   /// 새 시안(이슈 #79)의 취향·서약 항목. 미리보기(초안)에서만 직접 넘기고, 보통은 users 문서에서 읽는다.
   final ProfileTaste? userTaste;
 
+  /// 오늘 번개 가능 · 뭉갠 위치(이슈 #80). 미리보기(초안)에서만 직접 넘기고, 보통은 users 문서에서 읽는다.
+  final ProfilePresence? userPresence;
+
+  /// 상대 위치(뭉갠 좌표)까지의 거리. 테스트에서 바꿔 끼운다(기본: 기기 위치 → 동네 중심).
+  final Future<MeetupDistance?> Function(double lat, double lng)?
+      distanceResolver;
+
+  /// 관심 동네친구(북마크). 테스트에서 바꿔 끼운다(기본: 앱 전체 하나).
+  final BookmarkStore? bookmarks;
+
   const UserProfileScreen({
     super.key,
     this.userId,
@@ -66,6 +80,9 @@ class UserProfileScreen extends StatefulWidget {
     this.isSelf = false,
     this.previewDraft = false,
     this.userTaste,
+    this.userPresence,
+    this.distanceResolver,
+    this.bookmarks,
   });
 
   @override
@@ -92,12 +109,22 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
   late String _userPet;
   bool _isVerified = false;
   ProfileTaste _taste = const ProfileTaste();
+  ProfilePresence _presence = const ProfilePresence();
+  String _distanceText = '';
+  int _distanceToken = 0;
+  bool _bookmarkBusy = false;
+
+  BookmarkStore get _bookmarks => widget.bookmarks ?? bookmarkStore;
 
   @override
   void initState() {
     super.initState();
     _initDefaults();
     if (!widget.previewDraft) _fetchUserData();
+    if (!widget.isSelf && !widget.previewDraft) {
+      _bookmarks.ensureLoaded();
+    }
+    _refreshDistance();
   }
 
   void _initDefaults() {
@@ -120,6 +147,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _userSmoking = widget.userSmoking ?? '';
     _userPet = widget.userPet ?? '';
     _taste = widget.userTaste ?? const ProfileTaste();
+    _presence = widget.userPresence ?? const ProfilePresence();
     if (widget.isSelf) {
       _isVerified = globalData.isPhoneVerified.value;
     } else if (widget.userVerified != null) {
@@ -193,6 +221,86 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     }
   }
 
+  /// 상대의 뭉갠 위치가 있을 때만 거리를 구한다. 없거나 실패하면 거리를 지어내지 않고 비워 둔다.
+  Future<void> _refreshDistance() async {
+    final token = ++_distanceToken;
+    if (widget.isSelf || !_presence.hasGeo) {
+      if (_distanceText.isNotEmpty && mounted) {
+        setState(() => _distanceText = '');
+      }
+      return;
+    }
+    String text = '';
+    try {
+      final resolver = widget.distanceResolver ??
+          (double lat, double lng) => MeetupDistance.fromCurrent(lat, lng);
+      final d = await resolver(_presence.geoLat!, _presence.geoLng!);
+      if (d != null) {
+        final n = d.neighborhood?.trim() ?? '';
+        text = d.fromDevice
+            ? d.distanceText
+            : '${n.isEmpty ? '동네' : n} 기준 ${d.distanceText}';
+      }
+    } catch (e) {
+      debugPrint('[UserProfileScreen] 거리 계산 실패: $e');
+    }
+    if (!mounted || token != _distanceToken) return;
+    setState(() => _distanceText = text);
+  }
+
+  Future<void> _toggleBookmark() async {
+    final target = _resolvedUid;
+    if (target == null || _bookmarkBusy) return;
+    final store = _bookmarks;
+    if (!store.loggedIn) {
+      await promptLogin(context, message: '관심 동네친구를 담으려면 먼저 로그인해 주세요.');
+      return;
+    }
+    _bookmarkBusy = true;
+    try {
+      await store.toggle(target);
+    } catch (e) {
+      debugPrint('[UserProfileScreen] 북마크 실패: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('저장하지 못했어요. 잠시 후 다시 눌러 주세요.')),
+        );
+      }
+    } finally {
+      _bookmarkBusy = false;
+    }
+  }
+
+  Widget _bookmarkButton(String target) {
+    return ValueListenableBuilder<Set<String>>(
+      valueListenable: _bookmarks.ids,
+      builder: (context, ids, _) {
+        final on = ids.contains(target);
+        return Semantics(
+          button: true,
+          label: on ? '관심 동네친구에서 빼기' : '관심 동네친구로 담기',
+          child: Material(
+            color: on ? OomuTokens.primarySubtle : OomuTokens.surfaceMuted,
+            borderRadius: BorderRadius.circular(OomuTokens.r12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+              onTap: _toggleBookmark,
+              child: SizedBox(
+                width: 52,
+                height: 52,
+                child: Icon(
+                  on ? Icons.bookmark : Icons.bookmark_border_rounded,
+                  color: on ? OomuTokens.coral : OomuTokens.textSecondary,
+                  size: 24,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   void dispose() {
     _profileChanges?.cancel();
@@ -216,6 +324,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
       _userDrinking = [];
       _userPhotos = [];
       _taste = ProfileTaste.fromUserDoc(data);
+      _presence = ProfilePresence.fromUserDoc(data);
       _userName =
           (data['nickname'] ?? data['name'] ?? widget.userName).toString();
       final ageVal = data['age'];
@@ -279,6 +388,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
         _userPhotos = [_userAvatar!];
       }
     });
+    _refreshDistance();
   }
 
   void _syncFromGlobalData() {
@@ -589,39 +699,67 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                             left: OomuTokens.s20,
                             right: OomuTokens.s20,
                             bottom: 40,
-                            child: Align(
-                              alignment: Alignment.centerLeft,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: OomuTokens.s12,
-                                    vertical: OomuTokens.s4),
-                                decoration: BoxDecoration(
-                                  color: OomuTokens.textPrimary
-                                      .withValues(alpha: 0.5),
-                                  borderRadius:
-                                      BorderRadius.circular(OomuTokens.rPill),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    const Icon(Icons.location_on_outlined,
-                                        color: OomuTokens.surface, size: 12),
-                                    const SizedBox(width: OomuTokens.s4),
-                                    Flexible(
-                                      child: Text(
-                                        displayLocation,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          color: OomuTokens.surface,
-                                          fontSize: OomuTokens.fs12,
-                                          fontWeight: OomuTokens.w600,
+                            child: Row(
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: OomuTokens.s12,
+                                        vertical: OomuTokens.s4),
+                                    decoration: BoxDecoration(
+                                      color: OomuTokens.textPrimary
+                                          .withValues(alpha: 0.5),
+                                      borderRadius: BorderRadius.circular(
+                                          OomuTokens.rPill),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.location_on_outlined,
+                                            color: OomuTokens.surface,
+                                            size: 12),
+                                        const SizedBox(width: OomuTokens.s4),
+                                        Flexible(
+                                          child: Text(
+                                            _distanceText.isEmpty
+                                                ? displayLocation
+                                                : '$displayLocation · $_distanceText',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              color: OomuTokens.surface,
+                                              fontSize: OomuTokens.fs12,
+                                              fontWeight: OomuTokens.w600,
+                                            ),
+                                          ),
                                         ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                if (_presence.blitzOn(DateTime.now())) ...[
+                                  const SizedBox(width: OomuTokens.s8),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: OomuTokens.s12,
+                                        vertical: OomuTokens.s4),
+                                    decoration: BoxDecoration(
+                                      color: OomuTokens.verified,
+                                      borderRadius: BorderRadius.circular(
+                                          OomuTokens.rPill),
+                                    ),
+                                    child: const Text(
+                                      '오늘 번개 가능',
+                                      maxLines: 1,
+                                      style: TextStyle(
+                                        color: OomuTokens.surface,
+                                        fontSize: OomuTokens.fs12,
+                                        fontWeight: OomuTokens.w600,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
+                                  ),
+                                ],
+                              ],
                             ),
                           ),
                         ],
@@ -829,21 +967,33 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   label: '프로필 닫기',
                   onPressed: () => Navigator.pop(context),
                 )
-              : OomuButton(
-                  label: '대화 시작하기',
-                  icon: Icons.chat_bubble_outline,
-                  onPressed: () {
-                    final activeUid = globalData.currentUserId.value.trim();
-                    final isGuest = activeUid.isEmpty || activeUid == 'guest';
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => isGuest
-                            ? const LoginScreen(initialStage: 2)
-                            : const ChatScreen(),
+              : Row(
+                  children: [
+                    if (_resolvedUid != null && !widget.previewDraft) ...[
+                      _bookmarkButton(_resolvedUid!),
+                      const SizedBox(width: OomuTokens.s12),
+                    ],
+                    Expanded(
+                      child: OomuButton(
+                        label: '대화 시작하기',
+                        icon: Icons.chat_bubble_outline,
+                        onPressed: () {
+                          final activeUid =
+                              globalData.currentUserId.value.trim();
+                          final isGuest =
+                              activeUid.isEmpty || activeUid == 'guest';
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => isGuest
+                                  ? const LoginScreen(initialStage: 2)
+                                  : const ChatScreen(),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
+                    ),
+                  ],
                 ),
         ),
       ),
