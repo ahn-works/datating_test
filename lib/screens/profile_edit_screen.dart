@@ -15,6 +15,8 @@ import '../ui/oomu_tokens.dart';
 import '../ui/oomu_button.dart';
 import '../constants/profile_options.dart';
 import '../utils/oomu_nav.dart';
+import '../utils/profile_taste.dart';
+import 'profile_taste_setup_screen.dart';
 
 class ProfileEditScreen extends StatefulWidget {
   const ProfileEditScreen({super.key});
@@ -68,6 +70,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
   final List<String> _availablePet = ProfileOptions.petOptions;
   List<String> _selectedPet = [];
   List<String> _photoUrls = [];
+  ProfileTaste _taste = const ProfileTaste();
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -125,6 +128,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         if (doc.exists && doc.data() != null) {
           final data = doc.data()!;
           globalData.applyProfileData(data);
+          _taste = ProfileTaste.fromUserDoc(data);
           _nicknameController.text =
               (data['nickname'] ?? _nicknameController.text).toString().trim();
           _nameController.text =
@@ -771,9 +775,31 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
           userPet: _selectedPet.isNotEmpty ? _selectedPet.first : '',
           userPersonalities: _selectedPersonalities,
           userHobbies: _selectedHobbies,
+          userTaste: _taste,
         ),
       ),
     );
+  }
+
+  /// 새 시안(이슈 #79)의 5단계 취향·우무 온기 설정. 저장은 그 화면에서 users 문서에 바로 한다.
+  Future<void> _openTasteSetup(BuildContext context) async {
+    final result = await Navigator.push<ProfileTaste>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileTasteSetupScreen(
+          initialTaste: _taste,
+          initialBio: _bioController.text,
+          location: _locationController.text.trim(),
+          phoneVerified: globalData.isPhoneVerified.value,
+          photoUrl: _avatarUrl,
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _taste = result;
+      _bioController.text = globalData.userBio.value;
+    });
   }
 
   Widget _buildSectionHeader(String title, String subtitle) {
@@ -1011,6 +1037,51 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                   _buildChipSection(
                       '나의 관심사 / 취향', _availableHobbies, _selectedHobbies),
                   const SizedBox(height: 10),
+
+                  // 취향·우무 온기 설정(5단계)
+                  InkWell(
+                    onTap: () => _openTasteSetup(context),
+                    borderRadius: BorderRadius.circular(OomuTokens.r16),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: OomuTokens.s20, vertical: OomuTokens.s16),
+                      decoration: BoxDecoration(
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r16),
+                        border: Border.all(color: OomuTokens.border),
+                      ),
+                      child: const Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '취향·우무 온기 설정',
+                                  style: TextStyle(
+                                    fontWeight: OomuTokens.w700,
+                                    fontSize: OomuTokens.fs14,
+                                    color: OomuTokens.textPrimary,
+                                  ),
+                                ),
+                                SizedBox(height: OomuTokens.s4),
+                                Text(
+                                  '만남 리듬·술취향·식성·놀거리를 5단계로 채워요',
+                                  style: TextStyle(
+                                    fontSize: OomuTokens.fs12,
+                                    color: OomuTokens.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.arrow_forward_ios_rounded,
+                              size: 14, color: OomuTokens.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: OomuTokens.s12),
 
                   // 내 프로필 미리보기 카드 배너
                   InkWell(

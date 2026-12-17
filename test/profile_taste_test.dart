@@ -347,4 +347,28 @@ void main() {
       }
     });
   });
+
+  group('ProfileTaste.copyWith', () {
+    test('바꾼 칸만 바뀌고 나머지는 그대로', () {
+      const base = ProfileTaste(
+        outfitStyles: ['스트릿'],
+        blitzStyle: '당일 번개 OK',
+        spiceLevel: 2,
+        trust: TrustPledges(phone: true),
+      );
+      final next = base.copyWith(spiceLevel: 4, alcoholCapacity: '반 병 이하');
+      expect(next.spiceLevel, 4);
+      expect(next.alcoholCapacity, '반 병 이하');
+      expect(next.outfitStyles, ['스트릿']);
+      expect(next.blitzStyle, '당일 번개 OK');
+      expect(next.trust.phone, isTrue);
+    });
+
+    test('빈 값으로도 바꿀 수 있다(주량 해제 등)', () {
+      const base = ProfileTaste(blitzStyle: '당일 번개 OK', outfitStyles: ['스트릿']);
+      final next = base.copyWith(blitzStyle: '', outfitStyles: const []);
+      expect(next.blitzStyle, '');
+      expect(next.outfitStyles, isEmpty);
+    });
+  });
 }
