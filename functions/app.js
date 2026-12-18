@@ -1072,8 +1072,107 @@ app.post('/api/v1/profile/verify-gps', async (req, res) => {
   }
 });
 
+// ── 공공데이터포털(data.go.kr) 프록시 ──────────────────────────────────────────
+// data.go.kr 은 CORS 헤더를 주지 않아 브라우저(Flutter Web)가 직접 부를 수 없고,
+// 인증키를 앱에 넣으면 그대로 노출되므로 서버가 대신 호출한다(네이버 프록시와 같은 방식).
+// 계정 인증키 1개로 승인된 모든 서비스(관광·문화정보·단기예보·상가·체육시설·화장품·음양력·충전소·생필품)를 부른다.
+// 키 후보(값은 응답·로그에 절대 남기지 않고 '출처 이름'만 쓴다):
+//   1) 환경변수 DATA_GO_KR_KEY
+//   2) Firestore config/api_keys 의 dataGoKrKey, Durunubi_key
+const DATA_GO_KR_HOST = 'https://apis.data.go.kr';
+// 경로는 <기관코드>/<서비스>[/<기능>…] — 영문·숫자·_ 만 허용(다른 호스트·상위 경로로 새는 것을 막는다).
+const DATA_GO_KR_PATH = /^[A-Za-z0-9]{2,20}\/[A-Za-z0-9_]{2,60}(\/[A-Za-z0-9_]{1,60}){0,2}$/;
+const DATA_GO_KR_TTL_MS = 5 * 60 * 1000;
+let dataGoKrKeyCache = { at: 0, key: '', source: '' };
+
+async function dataGoKrKey() {
+  if (dataGoKrKeyCache.key && Date.now() - dataGoKrKeyCache.at < DATA_GO_KR_TTL_MS) return dataGoKrKeyCache;
+  let key = String(process.env.DATA_GO_KR_KEY || '').trim();
+  let source = key ? 'env:DATA_GO_KR_KEY' : '';
+  if (!key) {
+    try {
+      const db = getDb();
+      const apiDoc = await db.collection('config').doc('api_keys').get();
+      if (apiDoc.exists) {
+        const cfg = apiDoc.data() || {};
+        if (cfg.dataGoKrKey) { key = String(cfg.dataGoKrKey).trim(); source = 'firestore:dataGoKrKey'; }
+        else if (cfg.Durunubi_key) { key = String(cfg.Durunubi_key).trim(); source = 'firestore:Durunubi_key'; }
+      }
+    } catch (e) {
+      console.warn('[data.go.kr] api_keys read notice:', e.message);
+    }
+  }
+  dataGoKrKeyCache = key ? { at: Date.now(), key, source } : { at: 0, key: '', source: '' };
+  return dataGoKrKeyCache;
+}
+
+// 포털은 Encoding 키(%2F 등 포함)와 Decoding 키를 둘 다 준다.
+// Encoding 키는 그대로, Decoding 키는 인코딩해서 붙인다(이중 인코딩이면 SERVICE_KEY_IS_NOT_REGISTERED).
+function dataGoKrKeyParam(key) {
+  return /%[0-9A-Fa-f]{2}/.test(key) ? key : encodeURIComponent(key);
+}
+
+// 업스트림 주소를 만든다. 경로가 규칙에 안 맞으면 null. 클라이언트가 보낸 serviceKey 는 무시한다.
+function buildDataGoKrUrl(path, query, key) {
+  if (typeof path !== 'string' || !DATA_GO_KR_PATH.test(path)) return null;
+  const params = new URLSearchParams();
+  for (const [k, v] of Object.entries(query || {})) {
+    if (/^servicekey$/i.test(k)) continue;
+    if (!/^[A-Za-z_][A-Za-z0-9_]{0,40}$/.test(k)) continue;
+    params.append(k, String(Array.isArray(v) ? v[0] : v).slice(0, 200));
+  }
+  if (!params.has('_type') && !params.has('type') && !params.has('dataType')) params.set('_type', 'json');
+  return `${DATA_GO_KR_HOST}/${path}?serviceKey=${dataGoKrKeyParam(key)}&${params.toString()}`;
+}
+
+// 응답 본문에 키가 되돌아오는 오류 응답이 있어, 보내기 전에 키(원본·인코딩 둘 다)를 가린다.
+function maskDataGoKrKey(text, key) {
+  let out = String(text || '');
+  if (!key) return out;
+  for (const k of new Set([key, encodeURIComponent(key), decodeURIComponentSafe(key)])) {
+    if (k) out = out.split(k).join('***');
+  }
+  return out;
+}
+
+function decodeURIComponentSafe(s) {
+  try { return decodeURIComponent(s); } catch (_) { return s; }
+}
+
+// GET /api/gov/<기관코드>/<서비스>/<기능>?<쿼리>   (Authorization: Bearer <Firebase ID 토큰>)
+// 예) /api/gov/B553457/cultureinfo/area2?keyword=연남동&numOfRows=20
+async function proxyDataGoKr(req, res, fetchImpl = fetch) {
+  if (!(await requireUser(req, res))) return;
+  const path = String(req.params[0] || '');
+  if (!DATA_GO_KR_PATH.test(path)) return res.status(400).json({ error: '요청 주소가 올바르지 않아요.', code: 'GOV_BAD_PATH' });
+  const { key, source } = await dataGoKrKey();
+  if (!key) return res.status(503).json({ error: '공공데이터 연결이 설정되지 않았어요.', code: 'GOV_NOT_CONFIGURED' });
+  const url = buildDataGoKrUrl(path, req.query, key);
+  let upstream;
+  try {
+    upstream = await fetchImpl(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(6000) });
+  } catch (e) {
+    console.error('[data.go.kr] network', path, String(e.name || 'error'));
+    return res.status(502).json({ error: '공공데이터를 불러오지 못했어요.', code: 'GOV_NETWORK' });
+  }
+  const text = maskDataGoKrKey(await upstream.text(), key);
+  if (!upstream.ok) {
+    console.error('[data.go.kr] upstream', path, upstream.status, source);
+    return res.status(502).json({ error: '공공데이터를 불러오지 못했어요.', code: 'GOV_UPSTREAM', upstreamStatus: upstream.status });
+  }
+  const ct = String((upstream.headers && upstream.headers.get && upstream.headers.get('content-type')) || '');
+  res.set('Cache-Control', 'public, max-age=300');
+  return res.status(200).type(ct.includes('xml') ? 'application/xml' : 'application/json').send(text);
+}
+
+app.get(/^\/api\/gov\/(.+)$/, (req, res) => proxyDataGoKr(req, res));
+
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
+module.exports.buildDataGoKrUrl = buildDataGoKrUrl;
+module.exports.dataGoKrKeyParam = dataGoKrKeyParam;
+module.exports.maskDataGoKrKey = maskDataGoKrKey;
+module.exports.proxyDataGoKr = proxyDataGoKr;
 module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;

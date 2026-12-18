@@ -197,6 +197,45 @@ async function runTests() {
     assert.strictEqual(app.coordinate('abc', 30, 45), null);
   });
 
+  // ── data.go.kr 프록시 ──
+  await test('data.go.kr: 로그인 토큰이 없으면 401 (키를 아무나 못 쓰게)', async () => {
+    const r = await request('/api/gov/B553457/cultureinfo/area2?keyword=test');
+    assert.strictEqual(r.status, 401);
+  });
+
+  await test('data.go.kr: 주소에 serviceKey 를 붙이고 _type=json 을 기본으로 넣는다', async () => {
+    const url = app.buildDataGoKrUrl('B553457/cultureinfo/area2', { keyword: '연남동', numOfRows: '20' }, 'abc%2Fdef%3D%3D');
+    assert.ok(url.startsWith('https://apis.data.go.kr/B553457/cultureinfo/area2?serviceKey=abc%2Fdef%3D%3D&'));
+    assert.ok(url.includes('_type=json'));
+    assert.ok(url.includes('numOfRows=20'));
+    assert.ok(url.includes('keyword=' + encodeURIComponent('연남동')));
+  });
+
+  await test('data.go.kr: Encoding 키는 그대로, Decoding 키는 한 번만 인코딩(이중 인코딩 방지)', async () => {
+    assert.strictEqual(app.dataGoKrKeyParam('ab%2Fc%3D%3D'), 'ab%2Fc%3D%3D');
+    assert.strictEqual(app.dataGoKrKeyParam('ab/c=='), 'ab%2Fc%3D%3D');
+  });
+
+  await test('data.go.kr: 클라이언트가 보낸 serviceKey·이상한 파라미터는 버린다', async () => {
+    const url = app.buildDataGoKrUrl('B553457/cultureinfo/area2', { ServiceKey: 'evil', 'a b': 'x', _type: 'xml' }, 'k');
+    assert.ok(!url.includes('evil'));
+    assert.ok(!url.includes('a+b') && !url.includes('a%20b'));
+    assert.ok(url.includes('_type=xml') && !url.includes('_type=json'), '사용자가 고른 형식은 유지');
+  });
+
+  await test('data.go.kr: 다른 호스트·상위 경로로 새는 경로는 거절(null)', async () => {
+    for (const bad of ['../etc/passwd', 'B553457/../x', 'evil.com/x', 'B553457', '//x/y', 'B553457/culture info']) {
+      assert.strictEqual(app.buildDataGoKrUrl(bad, {}, 'k'), null, bad);
+    }
+  });
+
+  await test('data.go.kr: 응답 본문에 키가 되돌아와도 가려서 보낸다', async () => {
+    const out = app.maskDataGoKrKey('<msg>bad key topSecret%2Fx in url</msg>', 'topSecret%2Fx');
+    assert.ok(!out.includes('topSecret'));
+    const out2 = app.maskDataGoKrKey('echo topSecret/x', 'topSecret%2Fx');
+    assert.ok(!out2.includes('topSecret'), '디코딩된 형태도 가린다');
+  });
+
   // #22: 같은 이메일의 다른 방식 계정(구글 등)이 있어도 네이버 로그인이 500 으로 끝나지 않아야 한다.
   await test('ensureNaverUser: 이메일이 이미 쓰이면 네이버 전용 이메일로 새 계정을 만든다', async () => {
     const created = [];
