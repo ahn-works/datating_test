@@ -166,6 +166,20 @@ void main() {
       expect(find.textContaining('저장하지 못했어요'), findsOneWidget);
     });
 
+    testWidgets('책갈피 목록 읽기가 실패해도 프로필은 오류 없이 열리고 버튼을 쓸 수 있다', (tester) async {
+      final store = BookmarkStore(
+        uidProvider: () => 'me',
+        loader: (_) async => throw StateError('net'),
+        writer: (_, __, ___) async {},
+      );
+      await _pump(
+          tester,
+          UserProfileScreen(
+              userName: '민지', userId: 'u1', bookmarks: store));
+      expect(tester.takeException(), isNull);
+      expect(find.bySemanticsLabel('관심 동네친구로 담기'), findsOneWidget);
+    });
+
     testWidgets('내 프로필에는 버튼이 없다', (tester) async {
       await _pump(
           tester,

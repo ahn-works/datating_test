@@ -55,7 +55,10 @@ class _MyPageScreenState extends State<MyPageScreen> {
     super.initState();
     globalData.currentUserId.addListener(_loadJoinedCount);
     _loadJoinedCount();
-    bookmarkStore.ensureLoaded();
+    // 배지 숫자용 선읽기: 실패해도 화면은 그대로 두고(0 으로 보임) 로그만 남긴다.
+    bookmarkStore.ensureLoaded().catchError((Object e) {
+      debugPrint('[MyPageScreen] 관심 동네친구 불러오기 실패: $e');
+    });
   }
 
   @override

@@ -143,4 +143,28 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('로그인이 필요해요'), findsOneWidget);
   });
+
+  testWidgets('책갈피 목록 읽기가 예외를 던지면 오류 상태(다시 시도)가 보이고, 누르면 목록이 뜬다', (tester) async {
+    var reads = 0;
+    final store = BookmarkStore(
+      uidProvider: () => 'me',
+      loader: (_) async {
+        reads++;
+        if (reads == 1) throw StateError('net');
+        return ['a'];
+      },
+      writer: (_, __, ___) async {},
+    );
+    await _pump(
+        tester, BookmarkedUsersScreen(store: store, loader: _fakeLoader));
+    await tester.pumpAndSettle();
+    expect(find.text('불러오지 못했어요'), findsOneWidget);
+    expect(find.text('다시 시도'), findsOneWidget);
+    expect(find.text('아직 담은 친구가 없어요'), findsNothing);
+    await tester.tap(find.text('다시 시도'));
+    await tester.pumpAndSettle();
+    expect(find.text('불러오지 못했어요'), findsNothing);
+    expect(find.text('친구a'), findsOneWidget);
+    expect(reads, 2);
+  });
 }

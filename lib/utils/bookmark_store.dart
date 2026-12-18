@@ -34,6 +34,8 @@ class BookmarkStore {
   }
 
   /// 로그인한 계정의 목록을 한 번 불러온다. 계정이 바뀌면 다시 불러온다.
+  /// 읽기가 실패하면 예외를 그대로 올린다(빈 목록처럼 보이지 않게). 실패한 계정은 불러온 것으로
+  /// 치지 않으므로 다시 부르면 다시 읽는다. 부르는 쪽이 오류 상태로 바꾸거나 로그를 남긴다.
   Future<void> ensureLoaded() async {
     final uid = _uid;
     if (uid.isEmpty) {
@@ -48,6 +50,7 @@ class BookmarkStore {
       ids.value = list.toSet();
     } catch (e) {
       debugPrint('북마크 불러오기 실패: $e');
+      rethrow;
     }
   }
 
