@@ -83,4 +83,21 @@ void main() {
     expect(s.isMarked('a'), isFalse);
     expect(s.isMarked('b'), isTrue);
   });
+
+  test('읽기가 실패하면 예외를 올리고, 빈 목록처럼 굳지 않아 다시 부르면 불러온다', () async {
+    var calls = 0;
+    final s = BookmarkStore(
+        uidProvider: () => 'me',
+        loader: (_) async {
+          calls++;
+          if (calls == 1) throw StateError('net');
+          return ['a'];
+        },
+        writer: (_, __, ___) async {});
+    await expectLater(s.ensureLoaded(), throwsA(isA<StateError>()));
+    expect(s.ids.value, isEmpty);
+    await s.ensureLoaded();
+    expect(s.isMarked('a'), isTrue);
+    expect(calls, 2);
+  });
 }

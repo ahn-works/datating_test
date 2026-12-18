@@ -122,7 +122,10 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
     _initDefaults();
     if (!widget.previewDraft) _fetchUserData();
     if (!widget.isSelf && !widget.previewDraft) {
-      _bookmarks.ensureLoaded();
+      // 책갈피 버튼 상태 선읽기: 실패해도 버튼은 쓸 수 있고(누르면 저장 결과를 알려 준다) 로그만 남긴다.
+      _bookmarks.ensureLoaded().catchError((Object e) {
+        debugPrint('[UserProfileScreen] 관심 동네친구 불러오기 실패: $e');
+      });
     }
     _refreshDistance();
   }
