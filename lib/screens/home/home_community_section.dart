@@ -520,7 +520,16 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                                   setState(() {
                                     final idx = _posts
                                         .indexWhere((p) => p['id'] == postId);
-                                    if (idx >= 0) _posts[idx] = updated;
+                                    // #93: 수정 화면은 바뀐 필드만 돌려주므로 기존 글에 합친다
+                                    // (통째로 바꾸면 작성자·좋아요·댓글 수가 카드에서 사라진다).
+                                    if (idx >= 0) {
+                                      _posts[idx] = {
+                                        ..._posts[idx],
+                                        for (final e in updated.entries)
+                                          if (e.value is! FieldValue)
+                                            e.key: e.value,
+                                      };
+                                    }
                                   });
                                 }
                               },
