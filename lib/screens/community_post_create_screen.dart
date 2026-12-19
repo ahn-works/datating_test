@@ -10,6 +10,7 @@ import '../ui/oomu_tokens.dart';
 import '../ui/oomu_button.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
+import '../utils/community_post_edit.dart';
 import '../services/r2_storage_service.dart';
 
 class CommunityPostCreateScreen extends StatefulWidget {
@@ -179,22 +180,22 @@ class _CommunityPostCreateScreenState extends State<CommunityPostCreateScreen> {
     if (editId.isNotEmpty) {
       setState(() => _submitting = true);
       try {
-        final updated = <String, dynamic>{
-          ...widget.initialPost!,
-          'id': editId,
-          'title': title,
-          'content': content,
-          'tag': _selectedTag,
-          'image': _selectedPhoto,
-          'updatedAt': FieldValue.serverTimestamp(),
-        };
+        // #93: 바꾼 필드만 보낸다(옛 좋아요·댓글 수를 되쓰지 않게).
+        final changes = buildPostEditFields(
+          title: title,
+          content: content,
+          tag: _selectedTag,
+          image: _selectedPhoto,
+          updatedAt: FieldValue.serverTimestamp(),
+        );
         await FirebaseFirestore.instance
             .collection('community_posts')
             .doc(editId)
-            .set(updated, SetOptions(merge: true));
+            .set(changes, SetOptions(merge: true));
         _postSaved = true;
         if (!mounted || generation != globalData.sessionGeneration) return;
-        Navigator.pop(context, updated);
+        // 상세 화면이 원래 글에 합칠 수 있게 id 와 바뀐 값만 돌려준다.
+        Navigator.pop(context, <String, dynamic>{'id': editId, ...changes});
       } catch (_) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
