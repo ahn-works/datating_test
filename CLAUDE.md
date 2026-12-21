@@ -7,7 +7,7 @@
 | **할 일·상태** (열림/닫힘이 기준) | **GitHub Issues [#1 주 작업개요](https://github.com/ahn-works/datating_test/issues/1)** |
 | 항목별 근거·위치 | [`docs/CHECKLIST.md`](docs/CHECKLIST.md) · 재작업 금지·환경 한계 [`docs/STATUS.md`](docs/STATUS.md) |
 | 검수 기준(탭 순서·4칸·고정) · 검수 결과표 | [`docs/OOMU_풀스택_검사기준.md`](docs/OOMU_풀스택_검사기준.md) · [`docs/OOMU_탭별_검수표.md`](docs/OOMU_탭별_검수표.md) · [`docs/FEATURE_FREEZE.md`](docs/FEATURE_FREEZE.md) |
-슬랙 `#oomu-전체`(`C0CHA6UGMPG`, `mcp__Slack__slack_read_channel`): 최근 글 몇 개만. 평가판 12/11 종료(#11). 레포와 충돌하면 더 최신 쪽, 어느 쪽인지 밝힌다.
+슬랙 `#oomu-전체`(`C0CHA6UGMPG`)는 **읽기 전용**(최근 글 몇 개만, 글 올리기 금지). **봇(피클·안티) 검수 요청은 `#1209-피클과클로드`(`C0CQN7L6ZLK`)에 새 글로**, 올리기 전 대표님께 채널·초안 카드 확인. 평가판 12/11 종료(#11). 레포와 충돌하면 더 최신 쪽, 어느 쪽인지 밝힌다.
 
 ## 2. 일하는 방식
 - **이슈 1개 = 세션 1개, 동시에 구현하는 이슈는 1건.** 같은 원인의 수정이 2번 실패하면 증거를 남기고 원인부터 다시 분석.
