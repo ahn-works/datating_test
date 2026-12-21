@@ -24,3 +24,15 @@ List<RecipeItem> recipesForWeather(List<RecipeItem> all,
     });
   return indexed.map((e) => e.value).toList();
 }
+
+/// 기온을 실제로 받았는지. 서비스는 기온 조회에 성공할 때만 condition 을 '알수없음' 에서 바꾼다
+/// (기온 실패 + 미세먼지만 성공하면 tempC 는 초기값 0.0 그대로). 서비스는 보호구역이라 이 기준을 화면 쪽에서 쓴다.
+bool weatherHasTemp(WeatherMoodRecipe? d) =>
+    d != null && d.hasWeather && d.weatherCondition != '알수없음';
+
+/// 날씨 배지 문구. 기온이 없으면 가짜 "0.0°C" 대신 기온 부분을 뺀다.
+String weatherBadgeText(WeatherMoodRecipe? d, String dong) {
+  if (d == null || !d.hasWeather) return '$dong 날씨 정보를 불러올 수 없어요';
+  if (!weatherHasTemp(d)) return '${d.locationName} 미세먼지 ${d.airQualityLabel}';
+  return '${d.locationName} ${d.tempC.toStringAsFixed(1)}°C · 미세먼지 ${d.airQualityLabel}';
+}

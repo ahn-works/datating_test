@@ -669,7 +669,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     final data = _weatherRecipe;
     final recipes = recipesForWeather(
         data?.recommendedRecipes ?? const <RecipeItem>[],
-        hasWeather: data?.hasWeather ?? false,
+        hasWeather: weatherHasTemp(data),
         condition: data?.weatherCondition ?? '',
         tempC: data?.tempC ?? 0);
     final localFoods = _getLocalFoodSpots();
@@ -698,9 +698,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
                       borderRadius: BorderRadius.circular(OomuTokens.r6),
                     ),
                     child: Text(
-                      data != null && data.hasWeather
-                          ? '${data.locationName} ${data.tempC.toStringAsFixed(1)}°C · 미세먼지 ${data.airQualityLabel}'
-                          : '$_dongLabel 날씨 정보를 불러올 수 없어요',
+                      weatherBadgeText(data, _dongLabel),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1083,7 +1081,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     final subsidies = _getYouthSubsidies();
     final recipes = recipesForWeather(
         _weatherRecipe?.recommendedRecipes ?? const <RecipeItem>[],
-        hasWeather: _weatherRecipe?.hasWeather ?? false,
+        hasWeather: weatherHasTemp(_weatherRecipe),
         condition: _weatherRecipe?.weatherCondition ?? '',
         tempC: _weatherRecipe?.tempC ?? 0);
 

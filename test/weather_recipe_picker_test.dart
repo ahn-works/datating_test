@@ -41,4 +41,60 @@ void main() {
     expect(ids(out), isNot(contains('stew')));
     expect(out.length, all.length - 1);
   });
+
+  // D1(검수표): 기온 조회는 실패하고 미세먼지만 성공하면 배지에 가짜 "0.0°C" 가 찍히던 문제.
+  WeatherMoodRecipe w({
+    required bool hasWeather,
+    required String condition,
+    required double tempC,
+    int pm10 = 25,
+    String air = '좋음',
+  }) =>
+      WeatherMoodRecipe(
+        locationName: '신길동',
+        tempC: tempC,
+        weatherCondition: condition,
+        pm10: pm10,
+        airQualityLabel: air,
+        moodHeadline: '',
+        moodSubcopy: '',
+        recommendedRecipes: const [],
+        hasWeather: hasWeather,
+      );
+
+  group('weatherBadgeText (D1)', () {
+    test('기온 없음 + 미세먼지 있음 → 0.0 / °C 를 보여주지 않는다', () {
+      final t = weatherBadgeText(
+          w(hasWeather: true, condition: '알수없음', tempC: 0.0), '신길동');
+      expect(t, isNot(contains('0.0')));
+      expect(t, isNot(contains('°C')));
+      expect(t, contains('미세먼지 좋음'));
+    });
+
+    test('기온이 정말 0도여도(조회 성공) 그대로 보여준다', () {
+      final t = weatherBadgeText(
+          w(hasWeather: true, condition: '맑음', tempC: 0.0), '신길동');
+      expect(t, '신길동 0.0°C · 미세먼지 좋음');
+    });
+
+    test('정상 기온은 기존 문구 그대로', () {
+      final t = weatherBadgeText(
+          w(hasWeather: true, condition: '맑음', tempC: 18.46, air: '보통'), '신길동');
+      expect(t, '신길동 18.5°C · 미세먼지 보통');
+    });
+
+    test('둘 다 실패하거나 데이터가 없으면 불러올 수 없다는 문구', () {
+      expect(weatherBadgeText(null, '신길동'), '신길동 날씨 정보를 불러올 수 없어요');
+      expect(
+          weatherBadgeText(
+              w(hasWeather: false, condition: '알수없음', tempC: 0), '신길동'),
+          '신길동 날씨 정보를 불러올 수 없어요');
+    });
+  });
+
+  test('기온 없음 + 미세먼지 성공이면 추천은 "날씨 모름" 취급(0도를 근거로 삼지 않는다)', () {
+    expect(weatherHasTemp(w(hasWeather: true, condition: '알수없음', tempC: 0)), isFalse);
+    expect(weatherHasTemp(w(hasWeather: true, condition: '맑음', tempC: 0)), isTrue);
+    expect(weatherHasTemp(null), isFalse);
+  });
 }
