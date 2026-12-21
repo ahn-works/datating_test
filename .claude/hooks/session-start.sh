@@ -32,7 +32,7 @@ cat <<'BRIEF'
 - 상태의 기준은 GitHub Issues #1 (https://github.com/ahn-works/datating_test/issues/1). 근거·파일:줄은 docs/CHECKLIST.md.
 - 작업 순서는 oomu-work-loop 스킬: 이슈 1개 선택 → 이슈의 위치만 열기 → 지시한 것만 수정 → 4칸(화면·데이터·백엔드·디자인) 실측
   → 이슈의 '복구 요약' 댓글 갱신. 진행률 숫자는 쓰지 않는다. 검사기준: docs/OOMU_풀스택_검사기준.md
-- main 배포 승인을 매번 묻지 않는다. 고정할 기능이 생겼을 때만 승인 요청.
+- main 은 보호 중. main 반영은 주 Claude 만, 요약+에이전트 검수 결과+전후 캡처로 대표님 승인을 받은 뒤(CLAUDE.md §2·§5).
 - 검수는 앱 화면에서 확인(test11 계정, 비밀번호는 대표에게). 코드·테스트만으로 '완료' 금지.
 - UI 수정 시 기존 onTap/Stream/props/상태변수/import 를 지우지 않는다. 기본 AlertDialog 대신 OomuSheet.
 - 서버: Firebase 무료(Spark) + 사진은 Cloudflare Worker oomu-upload. 지도는 네이버만.
