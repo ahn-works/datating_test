@@ -15,6 +15,7 @@ import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
 import '../utils/global_data.dart';
 import '../utils/meetup_schedule.dart';
+import '../utils/meetup_member_options.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
@@ -230,16 +231,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   // 모임을 저장했는지: 저장 안 하고 나가면 올려 둔 커버 사진을 R2 에서 지운다(체크리스트 48번)
   bool _meetupSaved = false;
 
-  int _parseMaxMembers() {
-    final nums = RegExp(r'(\d+)')
-        .allMatches(_memberCount)
-        .map((m) => int.tryParse(m.group(1)!) ?? 0)
-        .where((n) => n >= 2 && n <= 20)
-        .take(2)
-        .toList();
-    if (nums.isEmpty) return 4;
-    return nums.reduce((a, b) => a > b ? a : b);
-  }
+  int _parseMaxMembers() => parseMaxMembers(_memberCount);
 
   String _formattedScheduleLabel() {
     if (_isScheduleFlexible) return '일정 협의';
@@ -1079,7 +1071,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             _buildSettingRow('참여 인원', _memberCount, () {
               _showBottomSheetPicker(
                   '참여 인원',
-                  ['2~4명 (2:2 소셜)', '4~6명 (3:3 미팅)', '인원 제한 없음'],
+                  kMeetupMemberOptions,
                   _memberCount,
                   (val) => setState(() => _memberCount = val));
             }),
