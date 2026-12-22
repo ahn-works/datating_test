@@ -73,4 +73,44 @@ void main() {
       expect(_inputText(tester), '실패할 댓글');
     });
   });
+
+  testWidgets('전송 중에 새로 친 글자는 저장에 성공해도 지워지지 않는다', (tester) async {
+    await mockNetworkImagesFor(() async {
+      globalData.currentUserId.value = 'user_comment_clear';
+      final pending = Completer<String>();
+      await tester.pumpWidget(_detail((text) => pending.future));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField).last, '첫 댓글');
+      await tester.pump();
+      await tester.tap(find.byTooltip('댓글 전송'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).last, '다음 댓글 쓰는 중');
+
+      pending.complete('new_comment_2');
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(_inputText(tester), '다음 댓글 쓰는 중');
+    });
+  });
+
+  testWidgets('전송 중에 새 글자를 쳤는데 저장이 실패하면 둘 다 남는다', (tester) async {
+    await mockNetworkImagesFor(() async {
+      globalData.currentUserId.value = 'user_comment_clear';
+      final pending = Completer<String>();
+      await tester.pumpWidget(_detail((text) => pending.future));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField).last, '실패할 첫 댓글');
+      await tester.pump();
+      await tester.tap(find.byTooltip('댓글 전송'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).last, '새 글자');
+
+      pending.completeError(StateError('저장 실패'));
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(_inputText(tester), '실패할 첫 댓글 새 글자');
+    });
+  });
 }

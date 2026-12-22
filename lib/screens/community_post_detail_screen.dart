@@ -288,8 +288,8 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
 
       if (!mounted) return;
       newComm['id'] = commentId;
-      _commentController.clear();
-      FocusScope.of(context).unfocus();
+      // 입력창은 위에서 이미 비웠다. 여기서 다시 비우면 전송 중에 새로 친 글자가 지워진다.
+      if (_commentController.text.isEmpty) FocusScope.of(context).unfocus();
       setState(() {
         if (!_comments.any((comment) => comment['id'] == commentId)) {
           _comments.add(newComm);
@@ -299,8 +299,14 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     } catch (e) {
       debugPrint('[CommunityPostDetailScreen] comment save error: $e');
       if (!mounted) return;
-      if (_commentController.text.isEmpty) {
-        _commentController.text = text;
+      // 실패한 글은 되돌리고, 그 사이에 새로 친 글자가 있으면 뒤에 이어 붙인다.
+      if (_postId == postId) {
+        final typed = _commentController.text;
+        final restored = typed.isEmpty ? text : '$text $typed';
+        _commentController.value = TextEditingValue(
+          text: restored,
+          selection: TextSelection.collapsed(offset: restored.length),
+        );
       }
       setState(() => _isSubmittingComment = false);
       ScaffoldMessenger.of(context).showSnackBar(
