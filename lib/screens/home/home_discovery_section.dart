@@ -5,6 +5,8 @@ import '../../ui/oomu_badge.dart';
 import '../../ui/oomu_chip.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
+import '../../utils/discovery_load.dart';
+import '../../widgets/discovery_failure_band.dart';
 import '../../utils/korean_text.dart';
 import '../event_detail_screen.dart';
 
@@ -14,11 +16,19 @@ class HomeDiscoverySection extends StatefulWidget {
   final String currentLocation;
   final VoidCallback onShowAllBottomSheet;
 
+  /// 시험용: 트렌드 읽기와 제한 시간을 바꿔 끼운다(기본은 Firestore·8초).
+  @visibleForTesting
+  final Future<List<Map<String, dynamic>>> Function()? trendEventsLoader;
+  @visibleForTesting
+  final Duration loadTimeout;
+
   const HomeDiscoverySection({
     super.key,
     required this.items,
     required this.currentLocation,
     required this.onShowAllBottomSheet,
+    this.trendEventsLoader,
+    this.loadTimeout = kDiscoveryLoadTimeout,
   });
 
   @override
@@ -31,6 +41,10 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
   bool _isExpanded = false;
   late final PageController _pageController;
   List<Map<String, dynamic>> _firestoreTrendEvents = [];
+  // 읽기 실패(시간 초과·예외)는 '문서 0개'와 구분해 한 줄 띠로 알린다(#98).
+  bool _trendLoadFailed = false;
+  int _trendReq = 0;
+  bool _trendRetrying = false;
 
   static const List<String> _trendCategories = [
     '전체',
@@ -50,22 +64,36 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
     _loadFirestoreTrendEvents();
   }
 
-  Future<void> _loadFirestoreTrendEvents() async {
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('trend_events')
-          .limit(50)
-          .get();
-      if (snap.docs.isNotEmpty && mounted) {
-        setState(() {
-          _firestoreTrendEvents = snap.docs.map((d) {
-            final data = Map<String, dynamic>.from(d.data());
-            data['id'] = d.id;
-            return data;
-          }).toList();
-        });
-      }
-    } catch (err) { debugPrint('[home_discovery_section] 실패를 무시했음: $err'); }
+  Future<List<Map<String, dynamic>>> _fetchFirestoreTrendEvents() async {
+    final snap = await FirebaseFirestore.instance
+        .collection('trend_events')
+        .limit(50)
+        .get();
+    return snap.docs.map((d) {
+      final data = Map<String, dynamic>.from(d.data());
+      data['id'] = d.id;
+      return data;
+    }).toList();
+  }
+
+  Future<void> _loadFirestoreTrendEvents({bool retry = false}) async {
+    final req = ++_trendReq;
+    if (retry && mounted) setState(() => _trendRetrying = true);
+    // .get() 에 8초 제한. 늦게 온 응답이 새 요청·dispose 뒤 상태를 덮지 않게 번호와 mounted 확인.
+    final r = await loadWithTimeout<List<Map<String, dynamic>>>(
+      widget.trendEventsLoader ?? _fetchFirestoreTrendEvents,
+      timeout: widget.loadTimeout,
+    );
+    if (!mounted || req != _trendReq) return;
+    if (r.failed) {
+      debugPrint('[home_discovery_section] 트렌드 읽기 실패(시간 초과 또는 예외)');
+    }
+    setState(() {
+      _trendRetrying = false;
+      _trendLoadFailed = r.failed;
+      final docs = r.data;
+      if (docs != null && docs.isNotEmpty) _firestoreTrendEvents = docs;
+    });
   }
 
   @override
@@ -222,7 +250,24 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
           ),
         ),
 
-        if (allItems.isEmpty)
+        if (_trendLoadFailed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              OomuTokens.spacingLg,
+              0,
+              OomuTokens.spacingLg,
+              OomuTokens.spacingSm,
+            ),
+            child: DiscoveryFailureBand(
+              message: discoveryFailureMessage(DiscoverySection.trends),
+              onRetry: () => _loadFirestoreTrendEvents(retry: true),
+              retrying: _trendRetrying,
+            ),
+          ),
+
+        if (allItems.isEmpty && _trendLoadFailed)
+          const SizedBox.shrink()
+        else if (allItems.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(
               horizontal: OomuTokens.spacingLg,
