@@ -14,6 +14,7 @@ import '../ui/oomu_tag.dart';
 import '../ui/oomu_sheet.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
+import '../utils/comment_order.dart';
 import '../utils/firestore_time.dart';
 import '../utils/global_data.dart';
 import '../utils/like_tap_guard.dart';
@@ -524,12 +525,13 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
         data['isLiked'] = isLiked;
         data['likes'] =
             likedUsers.isNotEmpty ? likedUsers.length : (data['likes'] ?? 0);
-        data['time'] = _formatRelativeTime(data['createdAt']);
+        data['time'] = isPendingComment(data)
+            ? '방금 전'
+            : _formatRelativeTime(data['createdAt']);
         return data;
       }).toList();
 
-      docs.sort((a, b) => compareFirestoreTimes(a['createdAt'], b['createdAt'],
-          descending: false));
+      docs.sort(compareCommentsOldestFirst);
 
       final filteredDocs = docs.where((comment) {
         final author = (comment['author'] ?? '').toString();
