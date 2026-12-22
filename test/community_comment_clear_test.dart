@@ -113,4 +113,59 @@ void main() {
       expect(_inputText(tester), '실패할 첫 댓글 새 글자');
     });
   });
+
+  testWidgets('댓글이 많아도 보내자마자 맨 아래로 내려간다', (tester) async {
+    await mockNetworkImagesFor(() async {
+      globalData.currentUserId.value = 'user_comment_clear';
+      final pending = Completer<String>();
+      await tester.pumpWidget(MaterialApp(
+        home: CommunityPostDetailScreen(
+          post: {
+            'title': '긴 글',
+            'content': '본문',
+            'commentList': [
+              for (var n = 0; n < 30; n++)
+                {'id': 'c$n', 'author': '이웃', 'content': '댓글 $n'}
+            ],
+          },
+          debugCommentWriter: (text) => pending.future,
+        ),
+      ));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField).last, '새 댓글');
+      await tester.pump();
+      await tester.tap(find.byTooltip('댓글 전송'));
+      await tester.pump(const Duration(milliseconds: 200));
+      await tester.pump(const Duration(milliseconds: 400));
+
+      final position = tester
+          .state<ScrollableState>(find.byType(Scrollable).first)
+          .position;
+      expect(position.maxScrollExtent, greaterThan(0));
+      expect(position.pixels, position.maxScrollExtent);
+      pending.complete('new');
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  testWidgets('10초 넘게 저장 확인이 없으면 아직 저장 중이라고 알린다', (tester) async {
+    await mockNetworkImagesFor(() async {
+      globalData.currentUserId.value = 'user_comment_clear';
+      final pending = Completer<String>();
+      await tester.pumpWidget(_detail((text) => pending.future));
+      await tester.pump();
+
+      await tester.enterText(find.byType(TextField).last, '느린 댓글');
+      await tester.pump();
+      await tester.tap(find.byTooltip('댓글 전송'));
+      await tester.pump(const Duration(seconds: 9));
+      expect(find.textContaining('아직 저장 중이에요'), findsNothing);
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.textContaining('아직 저장 중이에요'), findsOneWidget);
+
+      pending.complete('slow');
+      await tester.pump(const Duration(seconds: 1));
+    });
+  });
 }

@@ -84,6 +84,8 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _postChanges;
   late List<Map<String, dynamic>> _comments;
   bool _isSubmittingComment = false;
+  Timer? _scrollTimer;
+  Timer? _slowSaveTimer;
   Map<String, dynamic>? _fetchedPost;
   bool _isLoadingDoc = false;
   bool _isNotFound = false;
@@ -212,9 +214,24 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
   @override
   void dispose() {
     _postChanges?.cancel();
+    _scrollTimer?.cancel();
+    _slowSaveTimer?.cancel();
     _commentController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollToLatestComment() {
+    _scrollTimer?.cancel();
+    _scrollTimer = Timer(const Duration(milliseconds: 150), () {
+      if (mounted && _scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOut,
+        );
+      }
+    });
   }
 
   Future<void> _addComment() async {
@@ -264,6 +281,18 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     // #128 — 서버 저장 확인(await)을 기다리지 않고 바로 입력창을 비운다.
     // 저장이 실패하면 아래 catch 에서 쓰던 글자를 되돌려 놓는다.
     _commentController.clear();
+    // #133 — 확인 전 댓글은 맨 아래에 붙으므로 바로 그쪽으로 내려간다.
+    _scrollToLatestComment();
+    // 연결이 끊기면 저장 확인이 오지 않는다(실패로도 끝나지 않는다). 그때는 상태를 알려 준다.
+    _slowSaveTimer?.cancel();
+    _slowSaveTimer = Timer(const Duration(seconds: 10), () {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('연결이 느려서 아직 저장 중이에요. 앱을 닫으면 사라질 수 있어요.'),
+        ),
+      );
+    });
     try {
       final String commentId;
       if (debugWriter != null) {
@@ -287,6 +316,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
         commentId = commentRef.id;
       }
 
+      _slowSaveTimer?.cancel();
       if (!mounted) return;
       newComm['id'] = commentId;
       // 입력창은 위에서 이미 비웠다. 여기서 다시 비우면 전송 중에 새로 친 글자가 지워진다.
@@ -299,6 +329,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       });
     } catch (e) {
       debugPrint('[CommunityPostDetailScreen] comment save error: $e');
+      _slowSaveTimer?.cancel();
       if (!mounted) return;
       // 실패한 글은 되돌리고, 그 사이에 새로 친 글자가 있으면 뒤에 이어 붙인다.
       if (_postId == postId) {
@@ -323,15 +354,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       _isSubmittingComment = false;
     });
 
-    Future.delayed(const Duration(milliseconds: 150), () {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
-      }
-    });
+    _scrollToLatestComment();
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('댓글이 등록됐어요.')),
@@ -526,7 +549,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
         data['likes'] =
             likedUsers.isNotEmpty ? likedUsers.length : (data['likes'] ?? 0);
         data['time'] = isPendingComment(data)
-            ? '방금 전'
+            ? '보내는 중'
             : _formatRelativeTime(data['createdAt']);
         return data;
       }).toList();
