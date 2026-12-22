@@ -983,6 +983,27 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
 
   void _showAllTrendsBottomSheet(
       BuildContext context, List<Map<String, dynamic>> items) {
+    // #124 — 읽기 실패를 '행사 없음'으로 숨기지 않고, 다시 시도할 수 있게 한 번만 만들어 둔다.
+    Future<List<Map<String, dynamic>>> loadTrends() => items.isNotEmpty
+        ? Future.value(items)
+        : (Firebase.apps.isNotEmpty
+            ? FirebaseFirestore.instance
+                .collection('trend_events')
+                .limit(50)
+                .get()
+                .then((snap) {
+                  if (isFailedEmptyRead(
+                      empty: snap.docs.isEmpty,
+                      fromCache: snap.metadata.isFromCache)) {
+                    throw StateError('행사 읽기 실패(연결 끊김)');
+                  }
+                  return snap.docs.map((d) {
+                    final data = Map<String, dynamic>.from(d.data());
+                    data['id'] = d.id;
+                    return data;
+                  }).toList();
+                })
+            : Future.value(<Map<String, dynamic>>[]));
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -994,22 +1015,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       builder: (ctx) => SafeArea(
         child: SizedBox(
           height: MediaQuery.of(context).size.height * 0.85,
-          child: FutureBuilder<List<Map<String, dynamic>>>(
-            future: items.isNotEmpty
-                ? Future.value(items)
-                : (Firebase.apps.isNotEmpty
-                    ? FirebaseFirestore.instance
-                        .collection('trend_events')
-                        .limit(50)
-                        .get()
-                        .then((snap) => snap.docs.map((d) {
-                              final data = Map<String, dynamic>.from(d.data());
-                              data['id'] = d.id;
-                              return data;
-                            }).toList())
-                        .catchError((_) => <Map<String, dynamic>>[])
-                    : Future.value(<Map<String, dynamic>>[])),
-            builder: (ctx, snapshot) {
+          child: TrendSheetLoader(
+            load: loadTrends,
+            builder: (ctx, snapshot, retry) {
               final resolvedItems = snapshot.data ?? items;
               return Column(
                 children: [
@@ -1051,16 +1059,11 @@ Expanded(
                       final groups =
                           groupTrendEvents(resolvedItems, DateTime.now());
                       if (groups.isEmpty) {
-                        final loading = snapshot.connectionState !=
-                            ConnectionState.done;
-                        return Center(
-                          child: Text(
-                            loading ? '잠시만요, 불러오고 있어요' : '지금 볼 수 있는 행사가 없어요',
-                            style: const TextStyle(
-                              fontSize: OomuTokens.fs14,
-                              color: OomuTokens.textSecondary,
-                            ),
-                          ),
+                        return TrendSheetMessage(
+                          loading: snapshot.connectionState !=
+                              ConnectionState.done,
+                          failed: snapshot.hasError,
+                          onRetry: retry,
                         );
                       }
                       final rows = <Object>[];
