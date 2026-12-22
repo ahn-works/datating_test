@@ -8,11 +8,13 @@ import '../utils/app_image.dart';
 import '../utils/korean_text.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/location_helper.dart';
+import '../utils/discovery_load.dart';
 import '../utils/nearby_place_filter.dart';
 import '../utils/weather_recipe_picker.dart';
 import 'balanced_text.dart';
 import 'bouncy_tap.dart';
 import 'balanced_heading.dart';
+import 'discovery_failure_band.dart';
 
 /// 발견(Discovery) 탭 전용 에이블리(ABLY) 스타일 동네 큐레이션 허브
 /// - 동네모임 탭과 명확히 차별화하여 '우리 동네에만 있는 할인·이벤트·날씨 맞춤 맛집/레시피·청년지원금·트렌드'를
@@ -23,10 +25,24 @@ class OomuDiscoveryLifestyleHub extends StatefulWidget {
   final String currentLocation;
   final int initialCategoryIndex;
 
+  /// 시험용: 영화·여행지·트렌드 읽기와 제한 시간을 바꿔 끼운다(기본은 서비스·8초).
+  @visibleForTesting
+  final Future<List<TrendMovieItem>> Function()? moviesLoader;
+  @visibleForTesting
+  final Future<List<CountrySpotItem>> Function()? countriesLoader;
+  @visibleForTesting
+  final Future<List<Map<String, dynamic>>> Function()? trendEventsLoader;
+  @visibleForTesting
+  final Duration loadTimeout;
+
   const OomuDiscoveryLifestyleHub({
     super.key,
     required this.currentLocation,
     this.initialCategoryIndex = 0,
+    this.moviesLoader,
+    this.countriesLoader,
+    this.trendEventsLoader,
+    this.loadTimeout = kDiscoveryLoadTimeout,
   });
 
   @override
@@ -59,6 +75,14 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   List<FashionDietTrendItem> _fashionDietItems = const [];
   List<CountrySpotItem> _countries = const [];
   List<Map<String, dynamic>> _realTrendEvents = const [];
+  // 영화·트렌드·여행지는 따로 읽고, 실패(시간 초과·예외)는 섹션별로 기억한다(#98).
+  bool _moviesFailed = false;
+  bool _countriesFailed = false;
+  bool _trendEventsFailed = false;
+  // 다시 시도로 새 요청이 나가면 먼저 나간 늦은 응답이 덮어쓰지 못하게 번호를 매긴다.
+  int _moviesReq = 0;
+  int _countriesReq = 0;
+  int _trendEventsReq = 0;
   List<Map<String, dynamic>> _liveLocalFoodSpots = const [];
   List<Map<String, dynamic>> _naverRealtimeTrends = const [
     {
@@ -290,23 +314,100 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     }
   }
 
+  /// 영화·여행지·트렌드를 각각 독립으로 읽는다. 하나가 늦거나 실패해도 나머지는 바로 보인다(#98).
   Future<void> _loadMoviesAndCountries() async {
-    final results = await Future.wait([
-      _service.fetchTrendMovies().catchError((_) => const <TrendMovieItem>[]),
-      _service
-          .fetchTravelCountries()
-          .catchError((_) => const <CountrySpotItem>[]),
-      _service
-          .fetchRealTrendEvents()
-          .catchError((_) => const <Map<String, dynamic>>[]),
+    await Future.wait([
+      _loadMovies(),
+      _loadCountries(),
+      _loadTrendEvents(),
     ]);
-    if (mounted) {
-      setState(() {
-        _movies = results[0] as List<TrendMovieItem>;
-        _countries = results[1] as List<CountrySpotItem>;
-        _realTrendEvents = results[2] as List<Map<String, dynamic>>;
-      });
+  }
+
+  Future<void> _loadMovies() async {
+    final req = ++_moviesReq;
+    final r = await loadWithTimeout<List<TrendMovieItem>>(
+      widget.moviesLoader ?? _service.fetchTrendMovies,
+      timeout: widget.loadTimeout,
+    );
+    if (!mounted || req != _moviesReq) return;
+    setState(() {
+      _moviesFailed = r.failed;
+      if (!r.failed) _movies = r.data ?? const <TrendMovieItem>[];
+    });
+  }
+
+  Future<void> _loadCountries() async {
+    final req = ++_countriesReq;
+    final r = await loadWithTimeout<List<CountrySpotItem>>(
+      widget.countriesLoader ?? _service.fetchTravelCountries,
+      timeout: widget.loadTimeout,
+    );
+    if (!mounted || req != _countriesReq) return;
+    setState(() {
+      _countriesFailed = r.failed;
+      if (!r.failed) _countries = r.data ?? const <CountrySpotItem>[];
+    });
+  }
+
+  Future<void> _loadTrendEvents() async {
+    final req = ++_trendEventsReq;
+    final r = await loadWithTimeout<List<Map<String, dynamic>>>(
+      widget.trendEventsLoader ?? _service.fetchRealTrendEvents,
+      timeout: widget.loadTimeout,
+    );
+    if (!mounted || req != _trendEventsReq) return;
+    setState(() {
+      _trendEventsFailed = r.failed;
+      if (!r.failed) {
+        _realTrendEvents = r.data ?? const <Map<String, dynamic>>[];
+      }
+    });
+  }
+
+  /// 영화·트렌드·여행지 중 실패한 섹션마다 한 줄 띠(시안 B). 요즘트렌드·전체추천 탭에서만.
+  Widget _buildFailureBands() {
+    if (_selectedAblyCategory != 0 && _selectedAblyCategory != 4) {
+      return const SizedBox.shrink();
     }
+    final bands = <Widget>[
+      if (_moviesFailed)
+        DiscoveryFailureBand(
+          message: discoveryFailureMessage(DiscoverySection.movies),
+          onRetry: _loadMovies,
+        ),
+      if (_trendEventsFailed)
+        DiscoveryFailureBand(
+          message: discoveryFailureMessage(DiscoverySection.trends),
+          onRetry: _loadTrendEvents,
+        ),
+      if (_countriesFailed)
+        DiscoveryFailureBand(
+          message: discoveryFailureMessage(DiscoverySection.travel),
+          onRetry: _loadCountries,
+        ),
+    ];
+    if (bands.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Column(
+        children: [
+          for (int i = 0; i < bands.length; i++) ...[
+            if (i > 0) const SizedBox(height: 6),
+            bands[i],
+          ],
+        ],
+      ),
+    );
+  }
+
+  /// 영화 카드 부제. 서비스 모델(TrendMovieItem)에는 period 가 없어 지금은 넘기지 못한다
+  /// (서비스에 period 필드가 생기면 period: 에 연결). 서비스가 채운 가짜 9.2·'절찬 상영중' 은 값 없음으로 본다.
+  String _movieBenefit(TrendMovieItem m) {
+    return movieMetaText(
+      date: movieRealDate(m.releaseInfo),
+      rating: movieRealRating(m.rating, m.releaseInfo),
+      genre: m.genre,
+    );
   }
 
   String get _dongLabel {
@@ -486,6 +587,9 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         _buildSectionHeaderWithToggle(),
 
         const SizedBox(height: 10),
+
+        // 3-1. 영화·트렌드·여행지 읽기 실패 한 줄 띠(#98)
+        _buildFailureBands(),
 
         // 4. 선택된 카테고리별 정돈된 추천 콘텐츠 피드
         _buildSelectedCategoryContent(),
@@ -1106,7 +1210,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
             'category': '트렌드 영화',
             'title': m.title,
             'subtitle': m.synopsis,
-            'benefit': '${m.rating.toStringAsFixed(1)} · ${m.genre}',
+            'benefit': _movieBenefit(m),
             'image': m.posterUrl,
             'tip': '주말 동네 영화관 또는 OTT 정주행 추천작',
           }),
