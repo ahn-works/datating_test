@@ -44,6 +44,7 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
   // 읽기 실패(시간 초과·예외)는 '문서 0개'와 구분해 한 줄 띠로 알린다(#98).
   bool _trendLoadFailed = false;
   int _trendReq = 0;
+  bool _trendRetrying = false;
 
   static const List<String> _trendCategories = [
     '전체',
@@ -75,8 +76,9 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
     }).toList();
   }
 
-  Future<void> _loadFirestoreTrendEvents() async {
+  Future<void> _loadFirestoreTrendEvents({bool retry = false}) async {
     final req = ++_trendReq;
+    if (retry && mounted) setState(() => _trendRetrying = true);
     // .get() 에 8초 제한. 늦게 온 응답이 새 요청·dispose 뒤 상태를 덮지 않게 번호와 mounted 확인.
     final r = await loadWithTimeout<List<Map<String, dynamic>>>(
       widget.trendEventsLoader ?? _fetchFirestoreTrendEvents,
@@ -87,6 +89,7 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
       debugPrint('[home_discovery_section] 트렌드 읽기 실패(시간 초과 또는 예외)');
     }
     setState(() {
+      _trendRetrying = false;
       _trendLoadFailed = r.failed;
       final docs = r.data;
       if (docs != null && docs.isNotEmpty) _firestoreTrendEvents = docs;
@@ -257,7 +260,8 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
             ),
             child: DiscoveryFailureBand(
               message: discoveryFailureMessage(DiscoverySection.trends),
-              onRetry: _loadFirestoreTrendEvents,
+              onRetry: () => _loadFirestoreTrendEvents(retry: true),
+              retrying: _trendRetrying,
             ),
           ),
 

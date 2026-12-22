@@ -8,10 +8,14 @@ class DiscoveryFailureBand extends StatelessWidget {
   final String message;
   final VoidCallback onRetry;
 
+  /// 다시 읽는 중이면 true — 버튼 자리에 '불러오는 중…' 을 보이고 누름을 막는다.
+  final bool retrying;
+
   const DiscoveryFailureBand({
     super.key,
     required this.message,
     required this.onRetry,
+    this.retrying = false,
   });
 
   @override
@@ -35,25 +39,39 @@ class DiscoveryFailureBand extends StatelessWidget {
               ),
             ),
           ),
-          InkWell(
-            onTap: onRetry,
-            borderRadius: BorderRadius.circular(OomuTokens.r12),
-            child: Container(
-              constraints:
-                  const BoxConstraints(minWidth: 44, minHeight: 44),
+          if (retrying)
+            Container(
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
               alignment: Alignment.center,
               padding:
                   const EdgeInsets.symmetric(horizontal: OomuTokens.spacingMd),
               child: const Text(
-                '다시 시도',
+                '불러오는 중…',
                 style: TextStyle(
                   fontSize: OomuTokens.fs13,
-                  fontWeight: OomuTokens.w600,
-                  color: OomuTokens.coralText,
+                  color: OomuTokens.textSecondary,
+                ),
+              ),
+            )
+          else
+            InkWell(
+              onTap: onRetry,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(
+                    horizontal: OomuTokens.spacingMd),
+                child: const Text(
+                  '다시 시도',
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs13,
+                    fontWeight: OomuTokens.w600,
+                    color: OomuTokens.coralText,
+                  ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

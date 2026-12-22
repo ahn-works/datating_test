@@ -73,18 +73,10 @@ void main() {
       expect(t.contains('9.2'), isFalse);
     });
 
-    test('period·date 둘 다 없을 때만 기존 문구', () {
-      expect(movieMetaText(genre: '드라마'), '절찬 상영중 · 드라마');
+    test('period 가 없으면 date, 둘 다 없으면 날짜 자리는 비운다', () {
       expect(movieMetaText(date: '2026-12-01', genre: '드라마'), '2026-12-01 · 드라마');
-      expect(movieMetaText(period: '  ', date: '', genre: ''), '절찬 상영중');
-    });
-
-    test('서비스가 채운 기본값(9.2 + 절찬 상영중)은 값 없음으로 본다', () {
-      expect(movieRealRating(9.2, '절찬 상영중'), isNull);
-      expect(movieRealRating(8.1, '절찬 상영중'), 8.1);
-      expect(movieRealRating(9.2, '2026-12-01'), 9.2);
-      expect(movieRealDate('절찬 상영중'), isNull);
-      expect(movieRealDate('2026-12-01'), '2026-12-01');
+      expect(movieMetaText(genre: '드라마'), '드라마');
+      expect(movieMetaText(period: '  ', date: '', genre: ''), '');
     });
   });
 
@@ -124,6 +116,24 @@ void main() {
       expect(label.style!.fontWeight, FontWeight.w600);
       await tester.tap(find.text('다시 시도'));
       expect(taps, 1);
+    });
+
+    testWidgets('다시 읽는 중에는 \'불러오는 중…\' 이 보이고 누를 수 없다', (tester) async {
+      var taps = 0;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: DiscoveryFailureBand(
+            message: '영화를 불러오지 못했어요',
+            onRetry: () => taps++,
+            retrying: true,
+          ),
+        ),
+      ));
+      expect(find.text('불러오는 중…'), findsOneWidget);
+      expect(find.text('다시 시도'), findsNothing);
+      expect(find.text('영화를 불러오지 못했어요'), findsOneWidget);
+      await tester.tap(find.text('불러오는 중…'));
+      expect(taps, 0);
     });
   });
 }

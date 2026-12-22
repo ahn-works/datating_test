@@ -1,7 +1,7 @@
 import 'dart:async';
 
 /// 발견·홈 트렌드 읽기 공용 규칙(이슈 #98).
-/// 서비스 파일은 건드리지 않고 화면 쪽에서 시간 제한·실패 구분만 한다.
+/// 화면 쪽에서 시간 제한·실패 구분을 한다(서비스는 읽기 예외를 던져 준다).
 
 /// 읽기 하나가 이 시간을 넘기면 '실패'로 보고 안내 띠를 보여 준다.
 const Duration kDiscoveryLoadTimeout = Duration(seconds: 8);
@@ -61,28 +61,9 @@ String discoveryFailureMessage(DiscoverySection section) {
 // 영화 카드 표시 (AC-04)
 // ---------------------------------------------------------------------------
 
-/// 서비스(`fetchTrendMovies`)가 문서에 값이 없을 때 채우는 기본값. 화면에서는 '값 없음'으로 본다.
-const String kMovieDefaultReleaseInfo = '절찬 상영중';
-const double kMovieDefaultRating = 9.2;
-
-/// 서비스가 채운 가짜 기본 평점이면 null.
-/// (기본 평점과 기본 상영문구가 함께 올 때만 가짜로 본다. TMDB 경로의 실제 평점은 날짜가 달라 안전)
-double? movieRealRating(double rating, String releaseInfo) {
-  if (rating == kMovieDefaultRating &&
-      releaseInfo.trim() == kMovieDefaultReleaseInfo) {
-    return null;
-  }
-  return rating;
-}
-
-/// 서비스가 채운 기본 상영문구면 null.
-String? movieRealDate(String releaseInfo) {
-  final t = releaseInfo.trim();
-  return (t.isEmpty || t == kMovieDefaultReleaseInfo) ? null : t;
-}
-
 /// 영화 카드 부제. 날짜 자리 → (있을 때만) 평점 → 장르.
-/// 날짜 자리는 period 를 먼저 쓰고, 없을 때만 date, 그것도 없을 때만 기존 문구.
+/// 날짜 자리는 period 를 먼저 쓰고, 없을 때만 date. 둘 다 없으면 그 자리는 비운다
+/// (가짜 '절찬 상영중'·평점 9.2 를 채우지 않는다 — #98).
 String movieMetaText({
   String? period,
   String? date,
@@ -94,9 +75,9 @@ String movieMetaText({
     return t.isEmpty ? null : t;
   }
 
-  final datePart = clean(period) ?? clean(date) ?? kMovieDefaultReleaseInfo;
+  final datePart = clean(period) ?? clean(date);
   final parts = <String>[
-    datePart,
+    if (datePart != null) datePart,
     if (rating != null) rating.toStringAsFixed(1),
     if (genre.trim().isNotEmpty) genre.trim(),
   ];

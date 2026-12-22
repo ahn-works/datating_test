@@ -61,8 +61,14 @@ class TrendMovieItem {
   final String id;
   final String title;
   final String genre;
-  final double rating;
+  /// 평점. 문서·TMDB 에 값이 없으면 null (가짜 기본값을 채우지 않는다 — #98).
+  final double? rating;
+
+  /// 날짜 자리 문구. date → 없으면 period → 둘 다 없으면 빈 문자열.
   final String releaseInfo;
+
+  /// 문서의 period(상영 기간). 없으면 null.
+  final String? period;
   final String synopsis;
   final String posterUrl;
   final String badge;
@@ -71,12 +77,83 @@ class TrendMovieItem {
     required this.id,
     required this.title,
     required this.genre,
-    required this.rating,
+    this.rating,
     required this.releaseInfo,
+    this.period,
     required this.synopsis,
     required this.posterUrl,
     required this.badge,
   });
+}
+
+/// Firestore 'trend_events' 영화 문서 → 모델. 문서에 없는 값은 지어내지 않는다(#98).
+/// DB 문서에는 date·rating 이 없고 period 만 있는 경우가 많다.
+TrendMovieItem trendMovieFromDoc(String id, Map<String, dynamic> data) {
+  String? clean(Object? v) {
+    final t = (v ?? '').toString().trim();
+    return t.isEmpty ? null : t;
+  }
+
+  final poster = (data['poster'] ?? data['originalPoster'] ?? '').toString();
+  final period = clean(data['period']);
+  return TrendMovieItem(
+    id: id,
+    title: (data['title'] ?? '').toString(),
+    genre: (data['genre'] ?? '실시간 박스오피스').toString(),
+    rating: (data['rating'] as num?)?.toDouble(),
+    releaseInfo: clean(data['date']) ?? period ?? '',
+    period: period,
+    synopsis: (data['summary'] ?? data['desc'] ?? '동네 극장 및 OTT 인기 화제작입니다.')
+        .toString(),
+    posterUrl: poster,
+    badge: (data['badge'] ?? '박스오피스 인기').toString(),
+  );
+}
+
+/// TMDB 주간 트렌드 결과 한 건 → 모델. vote_average 가 없거나 0(투표 없음)이면 평점 없음.
+TrendMovieItem trendMovieFromTmdb(Map<dynamic, dynamic> m) {
+  final posterPath = (m['poster_path'] ?? '').toString();
+  final vote = (m['vote_average'] as num?)?.toDouble();
+  return TrendMovieItem(
+    id: 'tmdb_${m['id']}',
+    title: (m['title'] ?? m['original_title'] ?? '트렌드 영화').toString(),
+    genre: '트렌드 화제작',
+    rating: (vote != null && vote > 0) ? vote : null,
+    releaseInfo: (m['release_date'] ?? '').toString().trim(),
+    synopsis: (m['overview'] ?? '놓치면 아쉬운 이번 주 화제작입니다.').toString(),
+    posterUrl: posterPath.isNotEmpty
+        ? 'https://image.tmdb.org/t/p/w500$posterPath'
+        : '',
+    badge: 'TMDB 인기',
+  );
+}
+
+/// 주 출처를 읽고, 비면 대체 출처를 읽는다. '실패'와 '정말 빈 결과'를 구분한다(#98).
+/// - 주 출처가 예외 + 대체 출처도 데이터가 없으면(예외 포함) **주 출처의 예외를 다시 던진다**.
+/// - 주 출처가 정상으로 비었으면 대체가 예외여도 빈 목록(주 출처 읽기는 성공했으므로).
+Future<List<T>> readWithFallback<T>({
+  required Future<List<T>> Function() primary,
+  Future<List<T>> Function()? fallback,
+}) async {
+  Object? primaryError;
+  StackTrace? primaryStack;
+  try {
+    final r = await primary();
+    if (r.isNotEmpty) return r;
+  } catch (e, st) {
+    primaryError = e;
+    primaryStack = st;
+  }
+  if (fallback != null) {
+    try {
+      final r = await fallback();
+      if (r.isNotEmpty) return r;
+    } catch (_) {}
+  }
+  if (primaryError != null) {
+    Error.throwWithStackTrace(primaryError, primaryStack!);
+  }
+  return <T>[];
 }
 
 class FashionDietTrendItem {
@@ -498,76 +575,34 @@ class DiscoveryApiService {
     ),
   ];
 
-  /// 2. 트렌드 영화 (Firestore 'trend_events' 실시간 연동 + TMDB + 실제 포스터 큐레이션)
-  Future<List<TrendMovieItem>> fetchTrendMovies() async {
-    try {
-      final snap = await FirebaseFirestore.instance
-          .collection('trend_events')
-          .where('category', isEqualTo: '문화 & 엔터 > 영화·CGV')
-          .get();
-      if (snap.docs.isNotEmpty) {
-        final movies = snap.docs.map((d) {
-          final data = d.data();
-          final title = (data['title'] ?? '').toString();
-          final poster =
-              (data['poster'] ?? data['originalPoster'] ?? '').toString();
-          final cleanPoster = poster.isNotEmpty ? poster : '';
-          return TrendMovieItem(
-            id: d.id,
-            title: title,
-            genre: (data['genre'] ?? '실시간 박스오피스').toString(),
-            rating: ((data['rating'] as num?)?.toDouble() ?? 9.2),
-            releaseInfo: (data['date'] ?? '절찬 상영중').toString(),
-            synopsis:
-                (data['summary'] ?? data['desc'] ?? '동네 극장 및 OTT 인기 화제작입니다.')
-                    .toString(),
-            posterUrl: cleanPoster,
-            badge: (data['badge'] ?? '박스오피스 인기').toString(),
-          );
-        }).toList();
-        if (movies.isNotEmpty) return movies;
-      }
-    } catch (e) {
-      debugPrint(
-          '[DiscoveryApiService] Firestore trend_events movies fallback: $e');
-    }
-
-    try {
-      final keys = await _getApiKeys();
-      final tmdbKey = (keys['tmdbApiKey'] ?? '').toString().trim();
-      if (tmdbKey.isNotEmpty) {
+  /// 2. 트렌드 영화 (Firestore 'trend_events' 실시간 연동 + TMDB 폴백)
+  /// Firestore 읽기가 예외로 실패하고 TMDB 로도 못 얻으면 예외를 던진다(빈 목록과 구분, #98).
+  Future<List<TrendMovieItem>> fetchTrendMovies() {
+    return readWithFallback<TrendMovieItem>(
+      primary: () async {
+        final snap = await FirebaseFirestore.instance
+            .collection('trend_events')
+            .where('category', isEqualTo: '문화 & 엔터 > 영화·CGV')
+            .get();
+        return snap.docs.map((d) => trendMovieFromDoc(d.id, d.data())).toList();
+      },
+      fallback: () async {
+        final keys = await _getApiKeys();
+        final tmdbKey = (keys['tmdbApiKey'] ?? '').toString().trim();
+        if (tmdbKey.isEmpty) return const <TrendMovieItem>[];
         final uri = Uri.parse(
             'https://api.themoviedb.org/3/trending/movie/week?api_key=$tmdbKey&language=ko-KR');
         final resp = await http.get(uri).timeout(const Duration(seconds: 3));
-        if (resp.statusCode == 200) {
-          final data = jsonDecode(resp.body);
-          final results = (data['results'] as List?) ?? [];
-          if (results.isNotEmpty) {
-            return results.take(5).map((m) {
-              final posterPath = (m['poster_path'] ?? '').toString();
-              return TrendMovieItem(
-                id: 'tmdb_${m['id']}',
-                title:
-                    (m['title'] ?? m['original_title'] ?? '트렌드 영화').toString(),
-                genre: '트렌드 화제작',
-                rating: ((m['vote_average'] as num?)?.toDouble() ?? 8.2),
-                releaseInfo: (m['release_date'] ?? '현재 상영·스트리밍').toString(),
-                synopsis: (m['overview'] ?? '놓치면 아쉬운 이번 주 화제작입니다.').toString(),
-                posterUrl: posterPath.isNotEmpty
-                    ? 'https://image.tmdb.org/t/p/w500$posterPath'
-                    : '',
-                badge: 'TMDB 인기',
-              );
-            }).toList();
-          }
-        }
-      }
-    } catch (_) {}
-
-    return const <TrendMovieItem>[];
+        if (resp.statusCode != 200) return const <TrendMovieItem>[];
+        final data = jsonDecode(resp.body);
+        final results = (data['results'] as List?) ?? [];
+        return results.take(5).map((m) => trendMovieFromTmdb(m as Map)).toList();
+      },
+    );
   }
 
   /// 2-1. Firestore 'trend_events' 실시간 공연·페스티벌·스포츠·핫플 크롤링 데이터 조회
+  /// 읽기 예외는 다시 던진다. 정상으로 0건이면 빈 목록.
   Future<List<Map<String, dynamic>>> fetchRealTrendEvents() async {
     try {
       final snap = await FirebaseFirestore.instance
@@ -613,7 +648,9 @@ class DiscoveryApiService {
         }).toList();
       }
     } catch (e) {
-      debugPrint('[DiscoveryApiService] fetchRealTrendEvents fallback: $e');
+      // 읽기 실패를 빈 목록으로 삼키지 않고 호출자에게 전달한다(#98). 호출자가 '실패'로 안내한다.
+      debugPrint('[DiscoveryApiService] fetchRealTrendEvents 읽기 실패: $e');
+      rethrow;
     }
     return const [];
   }

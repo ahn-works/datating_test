@@ -77,6 +77,9 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   List<Map<String, dynamic>> _realTrendEvents = const [];
   // 영화·트렌드·여행지는 따로 읽고, 실패(시간 초과·예외)는 섹션별로 기억한다(#98).
   bool _moviesFailed = false;
+  bool _moviesRetrying = false;
+  bool _trendEventsRetrying = false;
+  bool _countriesRetrying = false;
   bool _countriesFailed = false;
   bool _trendEventsFailed = false;
   // 다시 시도로 새 요청이 나가면 먼저 나간 늦은 응답이 덮어쓰지 못하게 번호를 매긴다.
@@ -323,40 +326,46 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     ]);
   }
 
-  Future<void> _loadMovies() async {
+  Future<void> _loadMovies({bool retry = false}) async {
     final req = ++_moviesReq;
+    if (retry && mounted) setState(() => _moviesRetrying = true);
     final r = await loadWithTimeout<List<TrendMovieItem>>(
       widget.moviesLoader ?? _service.fetchTrendMovies,
       timeout: widget.loadTimeout,
     );
     if (!mounted || req != _moviesReq) return;
     setState(() {
+      _moviesRetrying = false;
       _moviesFailed = r.failed;
       if (!r.failed) _movies = r.data ?? const <TrendMovieItem>[];
     });
   }
 
-  Future<void> _loadCountries() async {
+  Future<void> _loadCountries({bool retry = false}) async {
     final req = ++_countriesReq;
+    if (retry && mounted) setState(() => _countriesRetrying = true);
     final r = await loadWithTimeout<List<CountrySpotItem>>(
       widget.countriesLoader ?? _service.fetchTravelCountries,
       timeout: widget.loadTimeout,
     );
     if (!mounted || req != _countriesReq) return;
     setState(() {
+      _countriesRetrying = false;
       _countriesFailed = r.failed;
       if (!r.failed) _countries = r.data ?? const <CountrySpotItem>[];
     });
   }
 
-  Future<void> _loadTrendEvents() async {
+  Future<void> _loadTrendEvents({bool retry = false}) async {
     final req = ++_trendEventsReq;
+    if (retry && mounted) setState(() => _trendEventsRetrying = true);
     final r = await loadWithTimeout<List<Map<String, dynamic>>>(
       widget.trendEventsLoader ?? _service.fetchRealTrendEvents,
       timeout: widget.loadTimeout,
     );
     if (!mounted || req != _trendEventsReq) return;
     setState(() {
+      _trendEventsRetrying = false;
       _trendEventsFailed = r.failed;
       if (!r.failed) {
         _realTrendEvents = r.data ?? const <Map<String, dynamic>>[];
@@ -373,26 +382,34 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       if (_moviesFailed)
         DiscoveryFailureBand(
           message: discoveryFailureMessage(DiscoverySection.movies),
-          onRetry: _loadMovies,
+          onRetry: () => _loadMovies(retry: true),
+          retrying: _moviesRetrying,
         ),
       if (_trendEventsFailed)
         DiscoveryFailureBand(
           message: discoveryFailureMessage(DiscoverySection.trends),
-          onRetry: _loadTrendEvents,
+          onRetry: () => _loadTrendEvents(retry: true),
+          retrying: _trendEventsRetrying,
         ),
       if (_countriesFailed)
         DiscoveryFailureBand(
           message: discoveryFailureMessage(DiscoverySection.travel),
-          onRetry: _loadCountries,
+          onRetry: () => _loadCountries(retry: true),
+          retrying: _countriesRetrying,
         ),
     ];
     if (bands.isEmpty) return const SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      padding: const EdgeInsets.fromLTRB(
+        OomuTokens.spacingLg,
+        0,
+        OomuTokens.spacingLg,
+        OomuTokens.s12,
+      ),
       child: Column(
         children: [
           for (int i = 0; i < bands.length; i++) ...[
-            if (i > 0) const SizedBox(height: 6),
+            if (i > 0) const SizedBox(height: OomuTokens.s6),
             bands[i],
           ],
         ],
@@ -400,12 +417,12 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
     );
   }
 
-  /// 영화 카드 부제. 서비스 모델(TrendMovieItem)에는 period 가 없어 지금은 넘기지 못한다
-  /// (서비스에 period 필드가 생기면 period: 에 연결). 서비스가 채운 가짜 9.2·'절찬 상영중' 은 값 없음으로 본다.
+  /// 영화 카드 부제. 날짜 자리는 period → date(releaseInfo). 평점은 있을 때만 보인다(#98).
   String _movieBenefit(TrendMovieItem m) {
     return movieMetaText(
-      date: movieRealDate(m.releaseInfo),
-      rating: movieRealRating(m.rating, m.releaseInfo),
+      period: m.period,
+      date: m.releaseInfo,
+      rating: m.rating,
       genre: m.genre,
     );
   }

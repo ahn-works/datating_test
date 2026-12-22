@@ -34,8 +34,8 @@ const _movie = TrendMovieItem(
   id: 'm1',
   title: '테스트영화',
   genre: '실시간 박스오피스',
-  rating: 9.2,
-  releaseInfo: '절찬 상영중',
+  releaseInfo: '2026.12.10 ~ 2026.12.31',
+  period: '2026.12.10 ~ 2026.12.31',
   synopsis: '줄거리',
   posterUrl: '',
   badge: '박스오피스 인기',
@@ -111,7 +111,7 @@ void main() {
       expect(find.text('영화를 불러오지 못했어요'), findsNothing);
     });
 
-    testWidgets('영화 카드: 가짜 9.2 를 숨기고 기존 문구만 남는다', (tester) async {
+    testWidgets('영화 카드: 평점이 없으면 평점을 안 보이고 period 가 날짜 자리에 나온다', (tester) async {
       await tester.pumpWidget(_hub(
         movies: () async => const [_movie],
         countries: () async => const <CountrySpotItem>[],
@@ -120,7 +120,35 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('테스트영화'), findsWidgets);
       expect(find.textContaining('9.2'), findsNothing);
-      expect(find.textContaining('절찬 상영중'), findsWidgets);
+      expect(find.textContaining('절찬 상영중'), findsNothing);
+      expect(find.textContaining('2026.12.10 ~ 2026.12.31'), findsWidgets);
+    });
+
+    testWidgets('다시 시도를 누른 뒤 응답이 오기 전까지 띠에 \'불러오는 중…\' 이 보인다', (tester) async {
+      var movieCalls = 0;
+      final retry = Completer<List<TrendMovieItem>>();
+      await tester.pumpWidget(_hub(
+        movies: () {
+          movieCalls++;
+          if (movieCalls == 1) throw StateError('first fails');
+          return retry.future;
+        },
+        countries: () async => const <CountrySpotItem>[],
+        trends: () async => const <Map<String, dynamic>>[],
+        timeout: const Duration(seconds: 30),
+      ));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('다시 시도'), findsOneWidget);
+      expect(find.text('불러오는 중…'), findsNothing);
+      await tester.tap(find.text('다시 시도'));
+      await tester.pump();
+      expect(find.text('불러오는 중…'), findsOneWidget);
+      expect(find.text('다시 시도'), findsNothing);
+      expect(find.text('영화를 불러오지 못했어요'), findsOneWidget);
+      retry.complete(const [_movie]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('불러오는 중…'), findsNothing);
+      expect(find.text('영화를 불러오지 못했어요'), findsNothing);
     });
 
     testWidgets('영화 카드: 실제 평점·날짜가 있으면 그대로 보인다', (tester) async {
@@ -194,6 +222,25 @@ void main() {
       await tester.pumpWidget(home(() async => const <Map<String, dynamic>>[]));
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('동네 문화 행사와 핫플을 준비하고 있어요.'), findsOneWidget);
+      expect(find.text('트렌드를 불러오지 못했어요'), findsNothing);
+    });
+
+    testWidgets('다시 시도 후 응답 전까지 띠에 \'불러오는 중…\'', (tester) async {
+      var calls = 0;
+      final second = Completer<List<Map<String, dynamic>>>();
+      await tester.pumpWidget(home(() {
+        calls++;
+        if (calls == 1) throw StateError('fail');
+        return second.future;
+      }, timeout: const Duration(seconds: 30)));
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.tap(find.text('다시 시도'));
+      await tester.pump();
+      expect(find.text('불러오는 중…'), findsOneWidget);
+      expect(find.text('다시 시도'), findsNothing);
+      second.complete(const <Map<String, dynamic>>[]);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('불러오는 중…'), findsNothing);
       expect(find.text('트렌드를 불러오지 못했어요'), findsNothing);
     });
 
