@@ -77,30 +77,41 @@ class _BirthDateSheetState extends State<_BirthDateSheet> {
     FixedExtentScrollController? controller,
     int initialItem = 0,
   }) {
-    return CupertinoPicker(
-      key: key,
-      scrollController:
-          controller ?? FixedExtentScrollController(initialItem: initialItem),
-      itemExtent: _itemExtent,
-      selectionOverlay: Container(
-        decoration: BoxDecoration(
-          color: OomuTokens.surfaceMuted,
-          borderRadius: BorderRadius.circular(OomuTokens.r12),
-        ),
-      ),
-      onSelectedItemChanged: onChanged,
+    // 선택 줄 띠는 휠 '뒤'에 깐다. CupertinoPicker.selectionOverlay 는 항목 위에 그려져서
+    // 불투명한 띠가 고른 글자를 덮어 버렸다(#122). 띠의 색·모양·곡률은 그대로다.
+    return Stack(
+      alignment: Alignment.center,
       children: [
-        for (var i = 0; i < count; i++)
-          Center(
-            child: Text(
-              label(i),
-              style: const TextStyle(
-                fontSize: OomuTokens.fs17,
-                fontWeight: FontWeight.w600,
-                color: OomuTokens.textPrimary,
-              ),
+        IgnorePointer(
+          child: Container(
+            height: _itemExtent,
+            decoration: BoxDecoration(
+              color: OomuTokens.surfaceMuted,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
             ),
           ),
+        ),
+        CupertinoPicker(
+          key: key,
+          scrollController: controller ??
+              FixedExtentScrollController(initialItem: initialItem),
+          itemExtent: _itemExtent,
+          selectionOverlay: null,
+          onSelectedItemChanged: onChanged,
+          children: [
+            for (var i = 0; i < count; i++)
+              Center(
+                child: Text(
+                  label(i),
+                  style: const TextStyle(
+                    fontSize: OomuTokens.fs17,
+                    fontWeight: FontWeight.w600,
+                    color: OomuTokens.textPrimary,
+                  ),
+                ),
+              ),
+          ],
+        ),
       ],
     );
   }
