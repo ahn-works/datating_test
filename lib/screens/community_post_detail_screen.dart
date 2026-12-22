@@ -56,10 +56,14 @@ class CommunityPostDetailScreen extends StatefulWidget {
   final Future<void> Function(
       bool nextLiked, int nextCount, List<String> nextIds)? debugLikeWriter;
 
+  /// 시험용: 댓글 저장을 대신한다(글자를 받아 댓글 id 를 돌려준다). 실제 앱에서는 null.
+  final Future<String> Function(String text)? debugCommentWriter;
+
   const CommunityPostDetailScreen({
     super.key,
     required this.post,
     this.debugLikeWriter,
+    this.debugCommentWriter,
   });
 
   @override
@@ -248,36 +252,46 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
       'likedUserIds': <String>[],
     };
 
-    if (!_canUseFirestore || postId == null) {
+    final debugWriter = widget.debugCommentWriter;
+    if (debugWriter == null && (!_canUseFirestore || postId == null)) {
       setState(() => _isSubmittingComment = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('실제 게시글에서 댓글을 작성할 수 있어요.')),
       );
       return;
     }
+    // #128 — 서버 저장 확인(await)을 기다리지 않고 바로 입력창을 비운다.
+    // 저장이 실패하면 아래 catch 에서 쓰던 글자를 되돌려 놓는다.
+    _commentController.clear();
     try {
-      final db = FirebaseFirestore.instance;
-      final authorUid = FirebaseAuth.instance.currentUser?.uid;
-      if (authorUid == null) throw StateError('로그인 후 댓글을 남겨주세요.');
-      final postRef = db.collection('community_posts').doc(postId);
-      final commentRef = postRef.collection('comments').doc();
-      await commentRef.set({
-        'authorId': authorUid,
-        'author': myNick,
-        'authorAvatar': myAvatar,
-        'content': text,
-        'time': '방금 전',
-        'likes': 0,
-        'likedUserIds': <String>[],
-        'createdAt': FieldValue.serverTimestamp(),
-      });
+      final String commentId;
+      if (debugWriter != null) {
+        commentId = await debugWriter(text);
+      } else {
+        final db = FirebaseFirestore.instance;
+        final authorUid = FirebaseAuth.instance.currentUser?.uid;
+        if (authorUid == null) throw StateError('로그인 후 댓글을 남겨주세요.');
+        final postRef = db.collection('community_posts').doc(postId);
+        final commentRef = postRef.collection('comments').doc();
+        await commentRef.set({
+          'authorId': authorUid,
+          'author': myNick,
+          'authorAvatar': myAvatar,
+          'content': text,
+          'time': '방금 전',
+          'likes': 0,
+          'likedUserIds': <String>[],
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+        commentId = commentRef.id;
+      }
 
       if (!mounted) return;
-      newComm['id'] = commentRef.id;
+      newComm['id'] = commentId;
       _commentController.clear();
       FocusScope.of(context).unfocus();
       setState(() {
-        if (!_comments.any((comment) => comment['id'] == commentRef.id)) {
+        if (!_comments.any((comment) => comment['id'] == commentId)) {
           _comments.add(newComm);
         }
         _syncPostComments();
@@ -285,6 +299,9 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
     } catch (e) {
       debugPrint('[CommunityPostDetailScreen] comment save error: $e');
       if (!mounted) return;
+      if (_commentController.text.isEmpty) {
+        _commentController.text = text;
+      }
       setState(() => _isSubmittingComment = false);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
