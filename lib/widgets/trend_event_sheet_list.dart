@@ -112,7 +112,7 @@ class TrendEventRow extends StatelessWidget {
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 2),
+                                  horizontal: 8, vertical: 4),
                               decoration: BoxDecoration(
                                 color: OomuTokens.surfaceMuted,
                                 borderRadius:
@@ -168,6 +168,54 @@ class _Poster extends StatelessWidget {
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) => placeholder,
               ),
+      ),
+    );
+  }
+}
+
+/// 목록이 비었을 때: 불러오는 중 / 읽기 실패(다시 시도) / 행사 없음.
+class TrendSheetMessage extends StatelessWidget {
+  const TrendSheetMessage({
+    super.key,
+    required this.loading,
+    required this.failed,
+    required this.onRetry,
+  });
+
+  final bool loading;
+  final bool failed;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final message = loading
+        ? '잠시만요, 불러오고 있어요'
+        : failed
+            ? '행사를 불러오지 못했어요'
+            : '지금 볼 수 있는 행사가 없어요';
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            message,
+            style: const TextStyle(
+              fontSize: OomuTokens.fs14,
+              color: OomuTokens.textSecondary,
+            ),
+          ),
+          if (failed && !loading) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: onRetry,
+              style: TextButton.styleFrom(
+                minimumSize: const Size(88, 44),
+                foregroundColor: OomuTokens.textPrimary,
+              ),
+              child: const Text('다시 시도'),
+            ),
+          ],
+        ],
       ),
     );
   }

@@ -7,6 +7,9 @@ class TrendDates {
   const TrendDates._();
 
   static final RegExp _date = RegExp(r'(\d{4})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})');
+  /// '~12.31' 처럼 끝 날짜에 연도가 없는 경우.
+  static final RegExp _shortEnd =
+      RegExp(r'~\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?!\d)');
   static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
   /// '2027.01.01~2027.01.02', '개봉 2026-12-16 · 절찬 상영 중' 같은 글자에서
@@ -22,6 +25,21 @@ class TrendDates {
       if (found.length == 2) break;
     }
     if (found.isEmpty) return (start: null, end: null);
+    if (found.length == 1) {
+      final m = _shortEnd.firstMatch(period);
+      if (m != null) {
+        final mo = int.parse(m.group(1)!);
+        final d = int.parse(m.group(2)!);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          var end = DateTime(found.first.year, mo, d);
+          // '12.20~1.5' 는 해를 넘긴 것.
+          if (end.isBefore(found.first)) {
+            end = DateTime(found.first.year + 1, mo, d);
+          }
+          found.add(end);
+        }
+      }
+    }
     return (start: found.first, end: found.length > 1 ? found[1] : null);
   }
 
@@ -53,7 +71,7 @@ class TrendEntry {
   final String location;
   final String category;
 
-  /// '1.1(금)~1.2(토)'. 날짜를 못 읽으면 빈 글자.
+  /// '1.1(금)~1.2(토)'. 날짜를 못 읽으면 원래 기간 글자(없으면 빈 글자).
   final String dateLabel;
 
   /// 'D-10' / '진행 중'. 날짜를 못 읽으면 빈 글자.
@@ -112,12 +130,20 @@ List<TrendGroup> groupTrendEvents(
     final title = (item['title'] ?? '').toString().trim();
     final poster = (item['poster'] ?? '').toString().trim();
 
+    // '2026.10.01~' 처럼 끝이 정해지지 않은 기간.
+    final openEnded = start != null && end == null && period.contains('~');
+
     TrendEntry build(String badge) => TrendEntry(
           raw: item,
           title: title,
           location: dedupeLocation(rawLoc),
           category: category,
-          dateLabel: start == null ? '' : TrendDates.label(start, end),
+          // 날짜로 못 읽는 글자('상시 운영', '토요일 17:00')는 그대로 보여준다.
+          dateLabel: start == null
+              ? period.trim()
+              : openEnded
+                  ? '${TrendDates.label(start, null)}~'
+                  : TrendDates.label(start, end),
           badge: badge,
           poster: poster,
         );
@@ -128,7 +154,7 @@ List<TrendGroup> groupTrendEvents(
     }
 
     final last = end ?? start;
-    if (last.isBefore(today)) {
+    if (last.isBefore(today) && !openEnded) {
       // 날짜가 하나뿐인 영화('개봉 … 상영 중')는 끝난 게 아니라 상영 중이다.
       final stillShowing =
           end == null && (period.contains('상영') || period.contains('개봉'));
