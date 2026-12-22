@@ -46,6 +46,12 @@ void main() {
     expect(TrendDates.parse('2026.10.01.~').openEnded, isTrue);
   });
 
+  test('끊긴 상태의 빈 캐시는 행사 없음이 아니라 읽기 실패다', () {
+    expect(isFailedEmptyRead(empty: true, fromCache: true), isTrue);
+    expect(isFailedEmptyRead(empty: true, fromCache: false), isFalse);
+    expect(isFailedEmptyRead(empty: false, fromCache: true), isFalse);
+  });
+
   testWidgets('읽기 실패는 빈 목록과 다른 문구와 다시 시도 버튼을 보여준다', (tester) async {
     var retried = 0;
     await tester.pumpWidget(MaterialApp(

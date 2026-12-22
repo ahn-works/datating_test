@@ -106,6 +106,10 @@ class TrendGroup {
   final List<TrendEntry> entries;
 }
 
+/// Firestore 웹의 get() 은 끊긴 상태에서 오류 대신 빈 캐시를 돌려준다.
+bool isFailedEmptyRead({required bool empty, required bool fromCache}) =>
+    empty && fromCache;
+
 const String kTrendGroupOngoing = '진행 중';
 const String kTrendGroupUnknown = '일정 확인 필요';
 

@@ -991,11 +991,18 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                 .collection('trend_events')
                 .limit(50)
                 .get()
-                .then((snap) => snap.docs.map((d) {
-                      final data = Map<String, dynamic>.from(d.data());
-                      data['id'] = d.id;
-                      return data;
-                    }).toList())
+                .then((snap) {
+                  if (isFailedEmptyRead(
+                      empty: snap.docs.isEmpty,
+                      fromCache: snap.metadata.isFromCache)) {
+                    throw StateError('행사 읽기 실패(연결 끊김)');
+                  }
+                  return snap.docs.map((d) {
+                    final data = Map<String, dynamic>.from(d.data());
+                    data['id'] = d.id;
+                    return data;
+                  }).toList();
+                })
             : Future.value(<Map<String, dynamic>>[]));
     showModalBottomSheet(
       context: context,
