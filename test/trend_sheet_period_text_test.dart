@@ -34,6 +34,18 @@ void main() {
     expect(group.entries.single.dateLabel, '10.1(목)~');
   });
 
+  test('물결표 앞에 점이 있거나 끝이 월·일 글자여도 읽는다', () {
+    for (final period in [
+      '2026.12.01.~12.31.',
+      '2026. 12. 1. ~ 12. 31.',
+      '2026.12.01~12월 31일',
+    ]) {
+      expect(TrendDates.parse(period).end, DateTime(2026, 12, 31),
+          reason: period);
+    }
+    expect(TrendDates.parse('2026.10.01.~').openEnded, isTrue);
+  });
+
   testWidgets('읽기 실패는 빈 목록과 다른 문구와 다시 시도 버튼을 보여준다', (tester) async {
     var retried = 0;
     await tester.pumpWidget(MaterialApp(

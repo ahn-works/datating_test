@@ -8,11 +8,11 @@ class TrendDates {
 
   static final RegExp _date = RegExp(r'(\d{4})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})');
   // 첫 날짜 바로 뒤의 물결표(요일 괄호는 건너뜀). 시간 범위 '14:00~17:00' 은 걸리지 않는다.
-  static final RegExp _tilde = RegExp(r'^\s*(?:\([^)]*\))?\s*~\s*');
-  // 물결표 뒤의 연도 없는 끝: '12.31' 또는 '15'.
+  static final RegExp _tilde = RegExp(r'^\s*\.?\s*(?:\([^)]*\))?\s*~\s*');
+  // 물결표 뒤의 연도 없는 끝: '12.31', '12월 31일' 또는 '15'.
   static final RegExp _monthDay =
-      RegExp(r'^(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?![\d:])');
-  static final RegExp _dayOnly = RegExp(r'^(\d{1,2})(?![\d.:시])');
+      RegExp(r'^(\d{1,2})\s*(?:[.\-/]|월)\s*(\d{1,2})(?![\d:])');
+  static final RegExp _dayOnly = RegExp(r'^(\d{1,2})(?![\d.:시월])');
   static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
   /// '2027.01.01~2027.01.02', '개봉 2026-12-16 · 절찬 상영 중' 같은 글자에서
