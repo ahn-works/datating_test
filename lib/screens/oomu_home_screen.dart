@@ -997,7 +997,6 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                       return data;
                     }).toList())
             : Future.value(<Map<String, dynamic>>[]));
-    var trendsFuture = loadTrends();
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1009,10 +1008,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
       builder: (ctx) => SafeArea(
         child: SizedBox(
           height: MediaQuery.of(context).size.height * 0.85,
-          child: StatefulBuilder(
-            builder: (ctx, setSheet) => FutureBuilder<List<Map<String, dynamic>>>(
-            future: trendsFuture,
-            builder: (ctx, snapshot) {
+          child: TrendSheetLoader(
+            load: loadTrends,
+            builder: (ctx, snapshot, retry) {
               final resolvedItems = snapshot.data ?? items;
               return Column(
                 children: [
@@ -1058,8 +1056,7 @@ Expanded(
                           loading: snapshot.connectionState !=
                               ConnectionState.done,
                           failed: snapshot.hasError,
-                          onRetry: () =>
-                              setSheet(() => trendsFuture = loadTrends()),
+                          onRetry: retry,
                         );
                       }
                       final rows = <Object>[];
@@ -1100,7 +1097,6 @@ Expanded(
                 ],
               );
             },
-          ),
           ),
         ),
       ),

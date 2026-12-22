@@ -7,41 +7,62 @@ class TrendDates {
   const TrendDates._();
 
   static final RegExp _date = RegExp(r'(\d{4})\s*[.\-/]\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})');
-  /// '~12.31' 처럼 끝 날짜에 연도가 없는 경우.
-  static final RegExp _shortEnd =
-      RegExp(r'~\s*(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?!\d)');
+  // 첫 날짜 바로 뒤의 물결표(요일 괄호는 건너뜀). 시간 범위 '14:00~17:00' 은 걸리지 않는다.
+  static final RegExp _tilde = RegExp(r'^\s*(?:\([^)]*\))?\s*~\s*');
+  // 물결표 뒤의 연도 없는 끝: '12.31' 또는 '15'.
+  static final RegExp _monthDay =
+      RegExp(r'^(\d{1,2})\s*[.\-/]\s*(\d{1,2})(?![\d:])');
+  static final RegExp _dayOnly = RegExp(r'^(\d{1,2})(?![\d.:시])');
   static const List<String> _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
   /// '2027.01.01~2027.01.02', '개봉 2026-12-16 · 절찬 상영 중' 같은 글자에서
-  /// 앞의 날짜(start)와 뒤의 날짜(end)를 읽는다. 날짜가 없으면 start 가 null.
-  static ({DateTime? start, DateTime? end}) parse(String period) {
+  /// 시작(start)과 끝(end)을 읽는다. 날짜가 없으면 둘 다 null.
+  /// '~2027.03.01' 처럼 끝만 있으면 start 가 null, '2026.10.01~' 는 openEnded.
+  static ({DateTime? start, DateTime? end, bool openEnded}) parse(
+      String period) {
     final found = <DateTime>[];
+    RegExpMatch? first;
     for (final m in _date.allMatches(period)) {
-      final y = int.parse(m.group(1)!);
-      final mo = int.parse(m.group(2)!);
-      final d = int.parse(m.group(3)!);
-      if (mo < 1 || mo > 12 || d < 1 || d > 31) continue;
-      found.add(DateTime(y, mo, d));
+      final date = _valid(int.parse(m.group(1)!), int.parse(m.group(2)!),
+          int.parse(m.group(3)!));
+      if (date == null) continue;
+      first ??= m;
+      found.add(date);
       if (found.length == 2) break;
     }
-    if (found.isEmpty) return (start: null, end: null);
-    if (found.length == 1) {
-      final m = _shortEnd.firstMatch(period);
-      if (m != null) {
-        final mo = int.parse(m.group(1)!);
-        final d = int.parse(m.group(2)!);
-        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
-          var end = DateTime(found.first.year, mo, d);
-          // '12.20~1.5' 는 해를 넘긴 것.
-          if (end.isBefore(found.first)) {
-            end = DateTime(found.first.year + 1, mo, d);
-          }
-          found.add(end);
-        }
-      }
+    if (first == null) return (start: null, end: null, openEnded: false);
+    final start = found.first;
+    if (found.length > 1) {
+      return (start: start, end: found[1], openEnded: false);
     }
-    return (start: found.first, end: found.length > 1 ? found[1] : null);
+    final before = period.substring(0, first.start).trim();
+    final after = period.substring(first.end);
+    if (before.endsWith('~') || after.trimLeft().startsWith('까지')) {
+      return (start: null, end: start, openEnded: false);
+    }
+    final tilde = _tilde.firstMatch(after);
+    if (tilde == null) return (start: start, end: null, openEnded: false);
+    final rest = after.substring(tilde.end);
+    DateTime? end;
+    final md = _monthDay.firstMatch(rest);
+    final day = _dayOnly.firstMatch(rest);
+    if (md != null) {
+      final mo = int.parse(md.group(1)!);
+      final d = int.parse(md.group(2)!);
+      end = _valid(start.year, mo, d);
+      // '12.20~1.5' 는 해를 넘긴 것.
+      if (end != null && end.isBefore(start)) {
+        end = _valid(start.year + 1, mo, d);
+      }
+    } else if (day != null) {
+      end = _valid(start.year, start.month, int.parse(day.group(1)!));
+    }
+    final openEnded = rest.isEmpty || !RegExp(r'^\d').hasMatch(rest);
+    return (start: start, end: end, openEnded: openEnded);
   }
+
+  static DateTime? _valid(int y, int mo, int d) =>
+      (mo < 1 || mo > 12 || d < 1 || d > 31) ? null : DateTime(y, mo, d);
 
   /// 하루짜리는 '5.8(토)', 이틀 이상은 '1.1(금)~1.2(토)'.
   static String label(DateTime start, DateTime? end) {
@@ -131,7 +152,7 @@ List<TrendGroup> groupTrendEvents(
     final poster = (item['poster'] ?? '').toString().trim();
 
     // '2026.10.01~' 처럼 끝이 정해지지 않은 기간.
-    final openEnded = start != null && end == null && period.contains('~');
+    final openEnded = dates.openEnded;
 
     TrendEntry build(String badge) => TrendEntry(
           raw: item,
@@ -140,13 +161,21 @@ List<TrendGroup> groupTrendEvents(
           category: category,
           // 날짜로 못 읽는 글자('상시 운영', '토요일 17:00')는 그대로 보여준다.
           dateLabel: start == null
-              ? period.trim()
+              ? (end == null ? period.trim() : '~${TrendDates.label(end, null)}')
               : openEnded
                   ? '${TrendDates.label(start, null)}~'
                   : TrendDates.label(start, end),
           badge: badge,
           poster: poster,
         );
+
+    // 끝 날짜만 있는 행사는 끝나기 전까지 진행 중.
+    if (start == null && end != null) {
+      if (!end.isBefore(today)) {
+        ongoing.add(_Dated(end, build(kTrendGroupOngoing)));
+      }
+      continue;
+    }
 
     if (start == null) {
       unknown.add(build(''));

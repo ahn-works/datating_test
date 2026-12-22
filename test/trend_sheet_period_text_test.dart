@@ -47,4 +47,50 @@ void main() {
     await tester.tap(find.text('다시 시도'));
     expect(retried, 1);
   });
+
+  test('시간 범위의 물결표는 열린 기간이 아니다', () {
+    expect(groupTrendEvents([event('2026.12.10 14:00~17:00')], now), isEmpty);
+  });
+
+  test('끝 날짜만 일(day)로 적은 기간을 읽는다', () {
+    expect(groupTrendEvents([event('2026.12.01~15')], now), isEmpty);
+    expect(TrendDates.parse('2026.12.01~15').end, DateTime(2026, 12, 15));
+  });
+
+  test("'~날짜' 는 끝 날짜다", () {
+    expect(groupTrendEvents([event('~2026.12.01')], now), isEmpty);
+    final group = groupTrendEvents([event('~2027.03.01')], now).single;
+    expect(group.title, kTrendGroupOngoing);
+    expect(group.entries.single.dateLabel, '~3.1(월)');
+  });
+
+  testWidgets('읽기 실패 뒤 다시 시도하면 예외 없이 목록을 불러온다', (tester) async {
+    var calls = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: TrendSheetLoader(
+          load: () async {
+            calls++;
+            if (calls == 1) throw StateError('읽기 실패');
+            return [
+              {'title': '다시 불러온 행사'}
+            ];
+          },
+          builder: (context, snapshot, retry) => snapshot.hasData
+              ? Text(snapshot.data!.single['title'] as String)
+              : TrendSheetMessage(
+                  loading: snapshot.connectionState != ConnectionState.done,
+                  failed: snapshot.hasError,
+                  onRetry: retry),
+        ),
+      ),
+    ));
+    await tester.pump();
+    await tester.tap(find.text('다시 시도'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('다시 불러온 행사'), findsOneWidget);
+    expect(calls, 2);
+  });
 }

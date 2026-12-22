@@ -220,3 +220,36 @@ class TrendSheetMessage extends StatelessWidget {
     );
   }
 }
+
+/// 시트가 읽어 오는 목록을 한 번만 요청해 들고 있고, 실패하면 다시 요청한다.
+class TrendSheetLoader extends StatefulWidget {
+  const TrendSheetLoader({super.key, required this.load, required this.builder});
+
+  final Future<List<Map<String, dynamic>>> Function() load;
+  final Widget Function(
+      BuildContext context,
+      AsyncSnapshot<List<Map<String, dynamic>>> snapshot,
+      VoidCallback retry) builder;
+
+  @override
+  State<TrendSheetLoader> createState() => _TrendSheetLoaderState();
+}
+
+class _TrendSheetLoaderState extends State<TrendSheetLoader> {
+  late Future<List<Map<String, dynamic>>> _future = widget.load();
+
+  void _retry() {
+    // setState 콜백은 Future 를 돌려주면 안 되므로 블록으로 쓴다.
+    setState(() {
+      _future = widget.load();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _future,
+      builder: (context, snapshot) => widget.builder(context, snapshot, _retry),
+    );
+  }
+}
