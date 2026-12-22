@@ -6,6 +6,7 @@ import '../ui/oomu_tokens.dart';
 import 'home/home_bottom_inset.dart';
 import '../utils/firestore_time.dart';
 import '../utils/global_data.dart';
+// ignore: unused_import
 import '../utils/app_image.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -36,6 +37,8 @@ import 'home/home_meetup_section.dart';
 import '../widgets/gps_error_note.dart';
 import '../utils/home_location_label.dart';
 import '../utils/korean_text.dart';
+import '../utils/trend_sheet_groups.dart';
+import '../widgets/trend_event_sheet_list.dart';
 
 class OOMUHomeScreen extends StatefulWidget {
   final int initialTab;
@@ -1028,8 +1031,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                         const Text(
                           '우리 동네 인기 트렌드 전체',
                           style: TextStyle(
-                            fontSize: OomuTokens.fs18,
-                            fontWeight: FontWeight.bold,
+                            fontSize: OomuTokens.fs20,
+                            fontWeight: FontWeight.w700,
                             color: OomuTokens.textPrimary,
                           ),
                         ),
@@ -1042,141 +1045,58 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                     ),
                   ),
                   const Divider(height: 1, color: OomuTokens.border),
-                  Expanded(
-                    child: ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: resolvedItems.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (ctx, i) {
-                        final item = resolvedItems[i];
-                        final title = OomuUiHelpers.formatTitle(
-                            (item['title'] ?? '').toString());
-                        final rawLoc = (item['location'] ??
-                                item['place'] ??
-                                item['region'] ??
-                                '')
-                            .toString()
-                            .trim();
-                        final location = rawLoc.isNotEmpty ? rawLoc : '지역 미확인';
-                        final category =
-                            (item['category'] ?? item['tag'] ?? '').toString();
-                        final period = (item['period'] ?? '').toString();
-                        final poster =
-                            (item['poster'] ?? 'assets/images/cover_food.jpg')
-                                .toString();
-
-                        return InkWell(
-                          borderRadius: BorderRadius.circular(OomuTokens.r12),
-                          onTap: () {
-                            Navigator.pop(ctx);
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => EventDetailScreen(event: item),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: OomuTokens.surface,
-                              borderRadius:
-                                  BorderRadius.circular(OomuTokens.r12),
-                              border: Border.all(color: OomuTokens.border),
-                            ),
-                            child: Row(
-                              children: [
-                                ClipRRect(
-                                  borderRadius:
-                                      BorderRadius.circular(OomuTokens.r8),
-                                  child: SizedBox(
-                                    width: 60,
-                                    height: 60,
-                                    child: Image(
-                                      image: appImg(poster),
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Image.asset(
-                                        'assets/images/cover_food.jpg',
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      if (category.isNotEmpty) ...[
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                              horizontal: 6, vertical: 2),
-                                          decoration: BoxDecoration(
-                                            color: OomuTokens.primarySubtle,
-                                            borderRadius: BorderRadius.circular(
-                                                OomuTokens.r4),
-                                          ),
-                                          child: Text(
-                                            category,
-                                            style: const TextStyle(
-                                              fontSize: OomuTokens.fs11,
-                                              fontWeight: FontWeight.bold,
-                                              color: OomuTokens.coral,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                      ],
-                                      Text(
-                                        title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: OomuTokens.fs15,
-                                          fontWeight: FontWeight.w700,
-                                          color: OomuTokens.textPrimary,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Row(
-                                        children: [
-                                          const Icon(Icons.place_outlined,
-                                              size: 13,
-                                              color: OomuTokens.textSecondary),
-                                          const SizedBox(width: 2),
-                                          Flexible(
-                                            child: Text(
-                                              location,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
-                                                fontSize: OomuTokens.fs12,
-                                                color: OomuTokens.textSecondary,
-                                              ),
-                                            ),
-                                          ),
-                                          if (period.isNotEmpty) ...[
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              period,
-                                              style: const TextStyle(
-                                                fontSize: OomuTokens.fs11,
-                                                color: OomuTokens.textMuted,
-                                              ),
-                                            ),
-                                          ],
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+Expanded(
+                    child: () {
+                      // #124 — 날짜별 묶음(진행 중 / N월 / 일정 확인 필요). 끝난 행사는 뺀다.
+                      final groups =
+                          groupTrendEvents(resolvedItems, DateTime.now());
+                      if (groups.isEmpty) {
+                        final loading = snapshot.connectionState !=
+                            ConnectionState.done;
+                        return Center(
+                          child: Text(
+                            loading ? '잠시만요, 불러오고 있어요' : '지금 볼 수 있는 행사가 없어요',
+                            style: const TextStyle(
+                              fontSize: OomuTokens.fs14,
+                              color: OomuTokens.textSecondary,
                             ),
                           ),
                         );
-                      },
-                    ),
+                      }
+                      final rows = <Object>[];
+                      for (final g in groups) {
+                        rows.add(g);
+                        rows.addAll(g.entries);
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 24),
+                        itemCount: rows.length,
+                        itemBuilder: (ctx, i) {
+                          final row = rows[i];
+                          if (row is TrendGroup) {
+                            return TrendGroupHeader(
+                                title: row.title, first: i == 0);
+                          }
+                          final entry = row as TrendEntry;
+                          final item = entry.raw;
+                          final isLast = i + 1 >= rows.length ||
+                              rows[i + 1] is TrendGroup;
+                          return InkWell(
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => EventDetailScreen(event: item),
+                                ),
+                              );
+                            },
+                            child: TrendEventRow(
+                                entry: entry, showDivider: !isLast),
+                          );
+                        },
+                      );
+                    }(),
                   ),
                 ],
               );
