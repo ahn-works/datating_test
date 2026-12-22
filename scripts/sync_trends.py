@@ -34,6 +34,25 @@ BASE_FIRESTORE_URL = f"https://firestore.googleapis.com/v1/projects/{FIRESTORE_P
 USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
 
+def _admin_headers(extra=None):
+    """서비스계정 Bearer 토큰 헤더. 다른 자동화(scripts/firestore_helper.py)와 같은 방식.
+    REQUIRE_FIREBASE_AUTH=true 인데 FIREBASE_SERVICE_ACCOUNT_JSON 이 없으면 거기서 종료한다."""
+    from firestore_helper import _get_admin_headers
+    return _get_admin_headers(extra)
+
+
+def _fs_url(path, query=""):
+    """Firestore REST 주소. 웹 키가 비어 있으면 '?key=' 를 붙이지 않는다(서비스계정 인증이 대신한다)."""
+    params = []
+    if FIRESTORE_WEB_KEY:
+        params.append(f"key={FIRESTORE_WEB_KEY}")
+    if query:
+        params.append(query)
+    suffix = ("?" + "&".join(params)) if params else ""
+    return f"{BASE_FIRESTORE_URL}/{path}{suffix}"
+
+
+
 def http_get_json(url, headers=None):
     h = {"User-Agent": USER_AGENT}
     if headers:
@@ -54,13 +73,13 @@ def http_post_json(url, data, headers=None):
 
 
 def http_patch_firestore(doc_path, fields):
-    url = f"{BASE_FIRESTORE_URL}/{doc_path}?key={FIRESTORE_WEB_KEY}"
+    url = _fs_url(doc_path)
     body = {"fields": fields}
     post_bytes = json.dumps(body).encode("utf-8")
     req = urllib.request.Request(
         url,
         data=post_bytes,
-        headers={"Content-Type": "application/json", "User-Agent": USER_AGENT},
+        headers=_admin_headers({"Content-Type": "application/json", "User-Agent": USER_AGENT}),
         method="PATCH",
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
@@ -73,7 +92,7 @@ def load_credentials_from_firestore():
     r2_cfg = {}
 
     try:
-        data = http_get_json(f"{BASE_FIRESTORE_URL}/config/api_keys?key={FIRESTORE_WEB_KEY}")
+        data = http_get_json(_fs_url("config/api_keys"), headers=_admin_headers())
         fields = data.get("fields", {})
         kopis_key = fields.get("kopisApiKey", {}).get("stringValue", "")
         gemini_key = fields.get("geminiApiKey", {}).get("stringValue", "")
@@ -88,7 +107,7 @@ def load_credentials_from_firestore():
         print(f"[WARN] Failed to load config/api_keys: {e}")
 
     try:
-        r2_data = http_get_json(f"{BASE_FIRESTORE_URL}/config/r2_storage?key={FIRESTORE_WEB_KEY}")
+        r2_data = http_get_json(_fs_url("config/r2_storage"), headers=_admin_headers())
         rf = r2_data.get("fields", {})
         account_id = rf.get("accountId", {}).get("stringValue", "") or "81ffd88f0a14642f94a0c4206e160925"
         s3_ep = rf.get("s3Endpoint", {}).get("stringValue", "") or f"https://{account_id}.r2.cloudflarestorage.com"
@@ -1045,7 +1064,7 @@ def sync_to_firestore(events, r2_cfg=None):
 
     # 기존 문서 조회 후 포스터가 없거나 이전 주기의 오래된 문서 삭제
     try:
-        existing = http_get_json(f"{BASE_FIRESTORE_URL}/trend_events?key={FIRESTORE_WEB_KEY}&pageSize=100")
+        existing = http_get_json(_fs_url("trend_events", "pageSize=100"), headers=_admin_headers())
         for doc in existing.get("documents", []):
             doc_id = doc["name"].split("/")[-1]
             if doc_id not in active_ids:
@@ -1054,8 +1073,8 @@ def sync_to_firestore(events, r2_cfg=None):
                 if r2_key and r2_cfg:
                     if delete_r2_object(r2_key, r2_cfg):
                         print(f"  [CLEANUP] Deleted stale R2 asset: {r2_key}")
-                del_url = f"{BASE_FIRESTORE_URL}/trend_events/{doc_id}?key={FIRESTORE_WEB_KEY}"
-                req = urllib.request.Request(del_url, headers={"User-Agent": USER_AGENT}, method="DELETE")
+                del_url = _fs_url(f"trend_events/{doc_id}")
+                req = urllib.request.Request(del_url, headers=_admin_headers(), method="DELETE")
                 with urllib.request.urlopen(req, timeout=10):
                     print(f"  [CLEANUP] Removed stale trend_events/{doc_id}")
     except Exception as e:
@@ -1088,6 +1107,9 @@ def sync_to_firestore(events, r2_cfg=None):
             print(f"[WARN] Failed to write doc {doc_id}: {e}")
 
     print(f"[SUCCESS] Total {saved_count}/{len(events)} trend items synced to Firestore 'trend_events'")
+    if events and saved_count == 0:
+        print("[ERROR] 한 건도 저장하지 못했다 (인증·권한 확인). 워크플로를 실패로 끝낸다.")
+        sys.exit(1)
 
 
 def main():
