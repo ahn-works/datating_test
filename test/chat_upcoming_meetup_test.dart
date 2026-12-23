@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/screens/chat_screen.dart';
@@ -98,5 +100,51 @@ void main() {
     expect(find.byIcon(Icons.groups_rounded), findsNothing);
     expect(find.text('전체 대화'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('오늘이라도 이미 지난 시각이면 안 보여 준다(한국 시각 기준)', (tester) async {
+    final at = MeetupSchedule.kstNow().subtract(const Duration(hours: 1));
+    await _show(tester, rooms, (id) async => id == 'near' ? at : null);
+
+    expect(find.byIcon(Icons.groups_rounded), findsNothing);
+  });
+
+  testWidgets('방 번호와 모임 번호가 다르면 모임 번호로 읽는다', (tester) async {
+    final room = {..._room('room-1', '번개 방'), 'meetupId': 'm-1'};
+    await _show(
+        tester, [room], (id) async => id == 'm-1' ? _day(2, 18) : null);
+
+    expect(find.text(MeetupSchedule.formatLabel(_day(2, 18))), findsOneWidget);
+  });
+
+  testWidgets('화면을 다시 그려도 방마다 한 번만 읽는다', (tester) async {
+    final asked = <String>[];
+    await _show(tester, rooms, (id) {
+      asked.add(id);
+      return Completer<DateTime?>().future;
+    });
+    await tester.tap(find.text('대화방 이름 검색'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '모임');
+    await tester.pump();
+
+    expect(asked..sort(), ['far', 'near', 'past']);
+  });
+
+  testWidgets('다 읽기 전에는 카드를 띄우지 않는다(먼 모임이 떴다 바뀌지 않게)', (tester) async {
+    final near = Completer<DateTime?>();
+    await _show(
+        tester,
+        rooms,
+        (id) => id == 'near'
+            ? near.future
+            : Future.value(id == 'far' ? _day(10, 17) : null));
+
+    expect(find.byIcon(Icons.groups_rounded), findsNothing);
+
+    near.complete(_day(3, 17));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('가까운 모임 · 멤버 2명'), findsOneWidget);
   });
 }

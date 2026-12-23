@@ -78,12 +78,13 @@ class _ChatScreenState extends State<ChatScreen> {
       if (id.isEmpty || _starts.containsKey(id) || !_loadingStarts.add(id)) {
         continue;
       }
-      _readMeetupStart(id).then((at) {
-        if (mounted) setState(() => _starts[id] = at);
-      }).catchError((Object e) {
-        // 못 읽으면 그 방은 카드 후보에서 빠진다. 다음 갱신 때 다시 읽는다.
+      _readMeetupStart(id).catchError((Object e) {
+        // 못 읽으면 모르는 일정으로 둔다. 채팅 탭에 다시 들어오면 다시 읽는다.
         debugPrint('[chat_screen] 모임 일정 읽기 실패: $e');
-      }).whenComplete(() => _loadingStarts.remove(id));
+        return null;
+      }).then((at) {
+        if (mounted) setState(() => _starts[id] = at);
+      });
     }
   }
 
@@ -92,7 +93,10 @@ class _ChatScreenState extends State<ChatScreen> {
     final now = MeetupSchedule.kstNow();
     (ChatData, DateTime)? best;
     for (final room in rooms) {
-      final at = _starts[_meetupIdOf(room)];
+      final id = _meetupIdOf(room);
+      // 다 읽기 전에 고르면 먼 모임이 잠깐 떴다가 바뀐다.
+      if (id.isNotEmpty && !_starts.containsKey(id)) return null;
+      final at = _starts[id];
       if (at == null || at.isBefore(now)) continue;
       if (best == null || at.isBefore(best.$2)) best = (room, at);
     }
