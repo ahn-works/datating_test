@@ -8,6 +8,7 @@ import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
 import '../widgets/naver_map_view.dart';
 import '../utils/app_image.dart';
+import '../utils/current_spot.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
 import '../utils/meetup_distance.dart';
@@ -51,6 +52,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   bool _isLoading = false;
+  // 지도를 옮길 때마다 올린다. 늦게 온 현재 위치가 그 사이 고른 곳을 덮지 않게.
+  int _moveSeq = 0;
   String? _selectedMeetupId;
   int _mapZoomLevel = 3;
 
@@ -146,6 +149,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   // 검색 또는 핫스팟 클릭 시 지도 이동
   Future<void> _moveToLocation(double lat, double lng, String name) async {
     HapticFeedback.lightImpact();
+    _moveSeq++;
     setState(() {
       _currentLat = lat;
       _currentLng = lng;
@@ -192,29 +196,27 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
 
   // GPS 현재 위치로 이동
   Future<void> _moveToCurrentGps() async {
+    if (_isLoading) return;
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
+    final seq = _moveSeq;
     try {
-      final loc = globalData.userLocation.value;
-      double targetLat = 34.7677;
-      double targetLng = 127.6534;
-      String targetName = '여수시 화장동 (성산공원)';
-
-      if (!loc.contains('여수') &&
-          !loc.contains('화장동') &&
-          !loc.contains('전남') &&
-          loc.isNotEmpty) {
-        targetLat = 37.5568;
-        targetLng = 126.9238;
-        targetName = '마포구 서교동 (홍대입구역)';
+      final spot = await resolveCurrentSpot(
+        readDevice: readDevicePosition,
+        regionName: NaverMapService.coordToRegionName,
+        savedDong: globalData.userLocation.value,
+      );
+      // 기다리는 사이에 다른 곳을 골랐으면 늦게 온 위치로 덮지 않는다.
+      if (!mounted || seq != _moveSeq) return;
+      if (spot != null) {
+        await _moveToLocation(spot.lat, spot.lng, spot.name);
       }
-
-      await _moveToLocation(targetLat, targetLng, '내 GPS 현재 위치 ($targetName)');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('$targetName (동네 위치 정밀 동기화 완료)'),
-            backgroundColor: OomuTokens.verified,
+            content: Text(spot?.message ?? '위치를 못 읽었어요. 위치 권한을 확인해 주세요.'),
+            backgroundColor:
+                spot?.fromDevice == true ? OomuTokens.verified : null,
             duration: const Duration(seconds: 2),
           ),
         );
@@ -356,6 +358,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
 
   void _focusMeetupOnMap(Map<String, dynamic> m, {bool openDetail = false}) {
     HapticFeedback.selectionClick();
+    _moveSeq++;
     final double? lat = (m['lat'] is num) ? (m['lat'] as num).toDouble() : null;
     final double? lng = (m['lng'] is num) ? (m['lng'] as num).toDouble() : null;
     setState(() {

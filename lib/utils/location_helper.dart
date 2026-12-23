@@ -201,4 +201,19 @@ class LocationHelper {
 
     return null;
   }
+
+  /// 좌표에서 [maxKm] 안의 가장 가까운 동네 이름. 표에 가까운 곳이 없으면 null.
+  static String? nearestDongName(double lat, double lng, {double maxKm = 3}) {
+    String? best;
+    var bestMeters = maxKm * 1000;
+    for (final pt in _dongPoints) {
+      final meters = Geolocator.distanceBetween(lat, lng,
+          (pt['lat'] as num).toDouble(), (pt['lon'] as num).toDouble());
+      if (meters <= bestMeters) {
+        bestMeters = meters;
+        best = pt['name'] as String;
+      }
+    }
+    return best;
+  }
 }
