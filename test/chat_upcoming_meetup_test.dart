@@ -147,4 +147,13 @@ void main() {
     await tester.pump();
     expect(find.text('가까운 모임 · 멤버 2명'), findsOneWidget);
   });
+
+  testWidgets('한 방을 못 읽어도 다른 방의 모임은 카드에 뜬다', (tester) async {
+    await _show(tester, rooms, (id) async {
+      if (id == 'far') throw StateError('offline');
+      return id == 'near' ? _day(3, 17) : null;
+    });
+
+    expect(find.text('가까운 모임 · 멤버 2명'), findsOneWidget);
+  });
 }
