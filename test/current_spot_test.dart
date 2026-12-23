@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:oomu_app/utils/current_spot.dart';
 
 void main() {
@@ -93,6 +95,75 @@ void main() {
       expect(body, contains('resolveCurrentSpot'));
       expect(body, isNot(contains('126.9238')));
       expect(body, isNot(contains('내 GPS 현재 위치')));
+    });
+  });
+
+  test('이름을 못 찾은 곳은 모임 장소 칸에 글자를 채우지 않는다', () {
+    expect(hostPrefill(kUnnamedSpot), '');
+    expect(hostPrefill('영등포구 신길동'), '영등포구 신길동');
+    final s = File('lib/screens/explore_map_screen.dart').readAsStringSync();
+    expect(s.contains('initialLocation: _currentSpotName,'), isFalse);
+  });
+
+  group('기기 위치 읽기', () {
+    Future<LocationPermission> allowed() async => LocationPermission.whileInUse;
+    Future<Position?> webNoLast() async => throw UnsupportedError('web');
+    Position at(DateTime time) => Position(
+          latitude: 37.5113,
+          longitude: 126.9214,
+          timestamp: time,
+          accuracy: 10,
+          altitude: 0,
+          altitudeAccuracy: 0,
+          heading: 0,
+          headingAccuracy: 0,
+          speed: 0,
+          speedAccuracy: 0,
+        );
+
+    testWidgets('브라우저가 끝내 답하지 않아도 8초 안에 포기한다', (tester) async {
+      var done = false;
+      ({double lat, double lng})? result;
+      readDevicePosition(
+        checkPermission: allowed,
+        measure: () => Completer<Position>().future,
+        lastKnown: webNoLast,
+      ).then((r) {
+        done = true;
+        result = r;
+      });
+      await tester.pump(const Duration(seconds: 8));
+      expect(done, isTrue);
+      expect(result, isNull);
+    });
+
+    test('측정에 실패했을 때 오래된 마지막 위치는 쓰지 않는다', () async {
+      final r = await readDevicePosition(
+        checkPermission: allowed,
+        measure: () async => throw TimeoutException('gps'),
+        lastKnown: () async =>
+            at(DateTime.now().subtract(const Duration(hours: 1))),
+      );
+      expect(r, isNull);
+    });
+
+    test('방금 잡힌 마지막 위치는 쓴다', () async {
+      final r = await readDevicePosition(
+        checkPermission: allowed,
+        measure: () async => throw TimeoutException('gps'),
+        lastKnown: () async =>
+            at(DateTime.now().subtract(const Duration(seconds: 30))),
+      );
+      expect(r!.lat, 37.5113);
+    });
+
+    test('권한을 거부하면 null', () async {
+      final r = await readDevicePosition(
+        checkPermission: () async => LocationPermission.denied,
+        requestPermission: () async => LocationPermission.denied,
+        measure: () async => at(DateTime.now()),
+      );
+      expect(r, isNull);
     });
   });
 }

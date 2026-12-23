@@ -3,6 +3,13 @@ import 'package:geolocator/geolocator.dart';
 
 import 'location_helper.dart';
 
+/// 동네 이름을 못 찾았을 때 쓰는 이름. 장소 이름이 아니므로 저장하지 않는다.
+const String kUnnamedSpot = '현재 위치';
+
+/// '새 모임 개설'의 장소 칸에 미리 채울 값. 이름을 못 찾았으면 비워 둔다.
+String hostPrefill(String spotName) =>
+    spotName == kUnnamedSpot ? '' : spotName;
+
 /// 지도 '현재 위치' 버튼이 옮겨 갈 곳.
 class CurrentSpot {
   final double lat;
@@ -53,7 +60,7 @@ Future<CurrentSpot?> resolveCurrentSpot({
     return CurrentSpot(
       lat: pos.lat,
       lng: pos.lng,
-      name: name?.trim() ?? '현재 위치',
+      name: name?.trim() ?? kUnnamedSpot,
       message: name == null ? '현재 위치로 옮겼어요' : '${name.trim()} 근처로 옮겼어요',
       fromDevice: true,
     );
@@ -73,12 +80,20 @@ Future<CurrentSpot?> resolveCurrentSpot({
 }
 
 /// 기기의 지금 위치. 권한이 없거나 위치 기능이 꺼졌거나 너무 늦으면 null.
-Future<({double lat, double lng})?> readDevicePosition() async {
+/// 인자는 테스트에서만 바꿔 끼운다.
+Future<({double lat, double lng})?> readDevicePosition({
+  Future<LocationPermission> Function() checkPermission =
+      Geolocator.checkPermission,
+  Future<LocationPermission> Function() requestPermission =
+      Geolocator.requestPermission,
+  Future<Position> Function() measure = _measure,
+  Future<Position?> Function() lastKnown = Geolocator.getLastKnownPosition,
+}) async {
   try {
-    var permission = await Geolocator.checkPermission();
+    var permission = await checkPermission();
     if (permission == LocationPermission.denied) {
       // 권한 창을 그냥 두면 '지도 이동 중'이 끝나지 않으므로 제한 시간을 둔다.
-      permission = await Geolocator.requestPermission().timeout(
+      permission = await requestPermission().timeout(
         const Duration(seconds: 15),
         onTimeout: () => LocationPermission.denied,
       );
@@ -89,15 +104,17 @@ Future<({double lat, double lng})?> readDevicePosition() async {
     }
     Position? position;
     try {
-      position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.low,
-          timeLimit: Duration(seconds: 6),
-        ),
-      );
+      // 웹의 geolocator(4.1.4)는 timeLimit 을 1000배로 넘겨서 직접 끊는다.
+      position = await measure().timeout(const Duration(seconds: 7));
     } catch (e) {
       debugPrint('[current_spot] 새 위치 측정 실패, 마지막 위치를 본다: $e');
-      position = await Geolocator.getLastKnownPosition();
+      position = await lastKnown().timeout(const Duration(seconds: 1));
+      // 한참 전 위치를 '지금 위치'라고 하지 않는다.
+      if (position != null &&
+          DateTime.now().difference(position.timestamp) >
+              const Duration(minutes: 5)) {
+        return null;
+      }
     }
     if (position == null) return null;
     return (lat: position.latitude, lng: position.longitude);
@@ -106,3 +123,10 @@ Future<({double lat, double lng})?> readDevicePosition() async {
     return null;
   }
 }
+
+Future<Position> _measure() => Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.low,
+        timeLimit: Duration(seconds: 6),
+      ),
+    );

@@ -52,6 +52,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   final TextEditingController _searchController = TextEditingController();
 
   bool _isLoading = false;
+  // 현재 위치를 읽는 중. 검색이 끝나며 _isLoading 을 꺼도 두 번 부르지 않게 따로 둔다.
+  bool _isLocating = false;
   // 지도를 옮길 때마다 올린다. 늦게 온 현재 위치가 그 사이 고른 곳을 덮지 않게.
   int _moveSeq = 0;
   String? _selectedMeetupId;
@@ -196,7 +198,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
 
   // GPS 현재 위치로 이동
   Future<void> _moveToCurrentGps() async {
-    if (_isLoading) return;
+    if (_isLocating) return;
+    _isLocating = true;
     HapticFeedback.mediumImpact();
     setState(() => _isLoading = true);
     final seq = _moveSeq;
@@ -222,6 +225,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         );
       }
     } finally {
+      _isLocating = false;
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -420,7 +424,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => OOMUHostScreen(
-                    initialLocation: _currentSpotName,
+                    initialLocation: hostPrefill(_currentSpotName),
                     initialLat: _currentLat,
                     initialLng: _currentLng,
                   ),
@@ -957,7 +961,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => OOMUHostScreen(
-                                    initialLocation: _currentSpotName,
+                                    initialLocation: hostPrefill(_currentSpotName),
                                     initialLat: _currentLat,
                                     initialLng: _currentLng,
                                   ),
