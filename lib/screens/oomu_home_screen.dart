@@ -1500,7 +1500,7 @@ Expanded(
                           onExplore: () =>
                               setState(() => _homeDashboardTab = 0))
                       : const MyPageScreen(isEmbedded: true)))),
-      // '모임 열기'는 메뉴바 옆 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
+      // '모임 열기'는 메뉴바 위 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
       floatingActionButton: null,
       bottomNavigationBar: _buildBottomNav(context),
     );
