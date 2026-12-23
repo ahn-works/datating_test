@@ -1581,8 +1581,11 @@ Expanded(
         ),
 
         // 하단 여백: 플로팅 바·'모임 열기' 버튼 높이 + 16(최소 110)만큼 비워 마지막 카드가 가려지지 않게(#53-1)
+        // Scaffold 안쪽 context 로 재야 떠 있는 바·'+' 높이가 들어온다(바깥 context 는 항상 110).
         SliverToBoxAdapter(
-            child: SizedBox(height: homeListBottomPadding(context))),
+            child: Builder(
+                builder: (inner) =>
+                    SizedBox(height: homeListBottomPadding(inner)))),
       ],
     );
   }
@@ -1595,11 +1598,14 @@ Expanded(
   }
 
   Widget _buildDiscoveryDashboard() {
-    return ListView(
-      padding: EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
-      children: [
-        OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
-      ],
+    return Builder(
+      builder: (context) => ListView(
+        padding:
+            EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
+        children: [
+          OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
+        ],
+      ),
     );
   }
 

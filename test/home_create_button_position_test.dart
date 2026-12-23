@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:network_image_mock/network_image_mock.dart';
+import 'package:oomu_app/screens/home/home_discovery_section.dart';
 import 'package:oomu_app/screens/oomu_home_screen.dart';
 import 'package:oomu_app/utils/oomu_ui_helpers.dart';
 
@@ -38,6 +39,28 @@ void main() {
             of: bar, matching: find.text('MY')));
         expect(myOnOther.dx, closeTo(myOnHome.dx, 0.5));
         expect(tester.getRect(bar).width, closeTo(barRect.width, 0.5));
+      });
+    });
+
+    testWidgets('#130 ${size.width.toInt()}폭: 목록 끝까지 내리면 마지막 내용이 + 에 안 가린다',
+        (tester) async {
+      await mockNetworkImagesFor(() async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        await tester.pumpWidget(MaterialApp(
+            theme: OomuUiHelpers.buildTheme(),
+            home: const OOMUHomeScreen()));
+        await tester.pump(const Duration(milliseconds: 500));
+
+        final list = find.byType(CustomScrollView).first;
+        for (var i = 0; i < 8; i++) {
+          await tester.drag(list, const Offset(0, -600));
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+
+        final lastContent = tester.getRect(find.byType(HomeDiscoverySection));
+        final plusRect = tester.getRect(find.byTooltip('새 모임 열기'));
+        expect(lastContent.bottom, lessThanOrEqualTo(plusRect.top));
       });
     });
   }
