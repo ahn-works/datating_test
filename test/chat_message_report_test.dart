@@ -36,6 +36,8 @@ void main() {
     // 테스트에는 서버가 없어 저장이 실패한다 → 실패라고 말해야 한다
     expect(find.text('신고를 보내지 못했어요. 잠시 후 다시 해주세요.'), findsOneWidget);
     expect(find.textContaining('접수됐어요'), findsNothing);
+    // 안내는 한 번만
+    expect(find.byType(SnackBar), findsOneWidget);
 
     // 운영자가 찾을 수 있게 방과 메시지를 함께 남긴다
     final report = globalData.reportHistory.value.single;
