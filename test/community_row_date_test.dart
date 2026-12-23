@@ -23,7 +23,9 @@ void main() {
   });
 
   Future<void> show(WidgetTester tester, double width,
-      {required String author, required String location}) async {
+      {required String author,
+      required String location,
+      String image = ''}) async {
     await tester.binding.setSurfaceSize(Size(width, 800));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(MaterialApp(
@@ -40,6 +42,7 @@ void main() {
               'content': '가볍게 걸을 분 있을까요?',
               'author': author,
               'location': location,
+              'image': image,
               'manner': 36.5,
               'time': '11시간 전',
               'likes': 3,
@@ -77,4 +80,21 @@ void main() {
       expect(cut(tester, '아주아주긴닉네임을쓰는우리동네이웃'), isTrue);
     });
   });
+
+  for (final image in ['', 'assets/images/cover_cafe.jpg']) {
+    for (final scale in [1.3, 1.5, 2.0]) {
+      testWidgets(
+          '#78 360폭 글자 $scale배${image.isEmpty ? '' : ' 사진 글'}: 작성자 줄이 넘치지 않는다',
+          (tester) async {
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await mockNetworkImagesFor(() async {
+          await show(tester, 360,
+              author: '동네이웃_하늘', location: '서울 영등포구 신길동', image: image);
+          expect(tester.takeException(), isNull);
+          expect(find.text('동네이웃_하늘'), findsOneWidget);
+        });
+      });
+    }
+  }
 }
