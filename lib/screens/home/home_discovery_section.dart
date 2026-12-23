@@ -164,10 +164,9 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
 
     // 끝난 행사는 '전체보기' 시트와 같은 규칙으로 뺀다(#118).
     final now = DateTime.now();
-    final filteredItems = allItems
-        .where((it) => !isTrendEnded(it, now))
-        .where((it) => _matchesFilter(it, _selectedCategory))
-        .toList();
+    final liveItems = allItems.where((it) => !isTrendEnded(it, now)).toList();
+    final filteredItems =
+        liveItems.where((it) => _matchesFilter(it, _selectedCategory)).toList();
 
     final int totalPages = (filteredItems.length / 2).ceil().clamp(1, 99);
     final int safePage = _currentPageIndex.clamp(0, totalPages - 1);
@@ -270,9 +269,9 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
             ),
           ),
 
-        if (allItems.isEmpty && _trendLoadFailed)
+        if (liveItems.isEmpty && _trendLoadFailed)
           const SizedBox.shrink()
-        else if (allItems.isEmpty)
+        else if (liveItems.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(
               horizontal: OomuTokens.spacingLg,
