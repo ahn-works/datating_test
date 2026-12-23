@@ -231,11 +231,16 @@ class _ChatScreenState extends State<ChatScreen> {
                             color: OomuTokens.textMuted,
                           ),
                           SizedBox(width: OomuTokens.s8),
-                          Text(
-                            '대화방 이름 검색',
-                            style: TextStyle(
-                              fontSize: OomuTokens.fs16,
-                              color: OomuTokens.textMuted,
+                          // 글자를 크게 해도 넘치지 않게 남는 폭 안에서 줄인다.
+                          Flexible(
+                            child: Text(
+                              '대화방 이름 검색',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: OomuTokens.fs16,
+                                color: OomuTokens.textMuted,
+                              ),
                             ),
                           ),
                         ],

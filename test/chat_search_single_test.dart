@@ -25,14 +25,15 @@ class _Rooms extends FakeChatRepository {
 const _hint = '대화방 이름 검색';
 
 Future<void> _show(WidgetTester tester, List<String> titles,
-    {double bottom = 0}) async {
-  await tester.binding.setSurfaceSize(const Size(390, 844));
+    {double bottom = 0, double width = 390, double scale = 1}) async {
+  await tester.binding.setSurfaceSize(Size(width, 844));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(MaterialApp(
     theme: OomuUiHelpers.buildTheme(),
     home: MediaQuery(
       data: MediaQueryData(
-          size: const Size(390, 844),
+          size: Size(width, 844),
+          textScaler: TextScaler.linear(scale),
           padding: EdgeInsets.only(bottom: bottom)),
       child: ChatScreen(isEmbedded: true, repository: _Rooms(titles)),
     ),
@@ -91,5 +92,10 @@ void main() {
     final list = tester.widget<ListView>(find.byType(ListView));
     expect(list.padding!.resolve(TextDirection.ltr).bottom,
         greaterThanOrEqualTo(136));
+  });
+
+  testWidgets('글자를 3배로 키워도 검색창이 안 넘친다', (tester) async {
+    await _show(tester, const [], width: 360, scale: 3);
+    expect(tester.takeException(), isNull);
   });
 }
