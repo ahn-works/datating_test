@@ -230,3 +230,9 @@ class _Dated {
   final DateTime start;
   final TrendEntry entry;
 }
+
+/// 끝난 행사인지. 전체보기 시트(groupTrendEvents)와 같은 규칙을 쓴다(#118).
+/// 서비스(fetchRealTrendEvents)는 기간을 'period' 대신 'dday' 에 담아 넘긴다.
+bool isTrendEnded(Map<String, dynamic> item, DateTime now) => groupTrendEvents([
+      {...item, 'period': item['period'] ?? item['dday']}
+    ], now).isEmpty;
