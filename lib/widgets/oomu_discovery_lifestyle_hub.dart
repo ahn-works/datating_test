@@ -9,6 +9,7 @@ import '../utils/korean_text.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/location_helper.dart';
 import '../utils/discovery_load.dart';
+import '../utils/trend_sheet_groups.dart';
 import '../utils/nearby_place_filter.dart';
 import '../utils/weather_recipe_picker.dart';
 import 'balanced_text.dart';
@@ -368,7 +369,11 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
       _trendEventsRetrying = false;
       _trendEventsFailed = r.failed;
       if (!r.failed) {
-        _realTrendEvents = r.data ?? const <Map<String, dynamic>>[];
+        // 끝난 행사는 '전체보기' 시트와 같은 규칙으로 뺀다(#118).
+        final now = DateTime.now();
+        _realTrendEvents = (r.data ?? const <Map<String, dynamic>>[])
+            .where((e) => !isTrendEnded(e, now))
+            .toList();
       }
     });
   }

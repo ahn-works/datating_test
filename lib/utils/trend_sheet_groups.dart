@@ -230,3 +230,7 @@ class _Dated {
   final DateTime start;
   final TrendEntry entry;
 }
+
+/// 끝난 행사인지. 전체보기 시트(groupTrendEvents)와 같은 규칙을 쓴다(#118).
+bool isTrendEnded(Map<String, dynamic> item, DateTime now) =>
+    groupTrendEvents([item], now).isEmpty;
