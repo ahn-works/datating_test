@@ -1500,7 +1500,7 @@ Expanded(
                           onExplore: () =>
                               setState(() => _homeDashboardTab = 0))
                       : const MyPageScreen(isEmbedded: true)))),
-      // '모임 열기'는 메뉴바 옆 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
+      // '모임 열기'는 메뉴바 위 코랄 유리 동그라미(_buildCreateMeetupButton)로 옮김(누르면 같은 모임 개설 화면)
       floatingActionButton: null,
       bottomNavigationBar: _buildBottomNav(context),
     );
@@ -1581,8 +1581,11 @@ Expanded(
         ),
 
         // 하단 여백: 플로팅 바·'모임 열기' 버튼 높이 + 16(최소 110)만큼 비워 마지막 카드가 가려지지 않게(#53-1)
+        // Scaffold 안쪽 context 로 재야 떠 있는 바·'+' 높이가 들어온다(바깥 context 는 항상 110).
         SliverToBoxAdapter(
-            child: SizedBox(height: homeListBottomPadding(context))),
+            child: Builder(
+                builder: (inner) =>
+                    SizedBox(height: homeListBottomPadding(inner)))),
       ],
     );
   }
@@ -1595,11 +1598,14 @@ Expanded(
   }
 
   Widget _buildDiscoveryDashboard() {
-    return ListView(
-      padding: EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
-      children: [
-        OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
-      ],
+    return Builder(
+      builder: (context) => ListView(
+        padding:
+            EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
+        children: [
+          OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
+        ],
+      ),
     );
   }
 
@@ -1825,23 +1831,27 @@ Expanded(
     return Padding(
       // 떠 있는 바: 양옆 16, 아래 12 + 기기 안전 영역
       padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      // 메뉴바는 모든 탭에서 같은 폭·같은 자리, 홈의 '+' 만 그 위에 띄운다(#130 B안).
+      // 옆에 두면 홈에서만 바가 좁아져 다른 탭의 MY 자리에 '+' 가 왔다.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: _glassSurface(
-              radius: 24,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeBottom: true,
-                child: _buildBottomNavBar(context),
-              ),
+          if (showCreateButton) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: _buildCreateMeetupButton(context),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _glassSurface(
+            radius: 24,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: _buildBottomNavBar(context),
             ),
           ),
-          if (showCreateButton) ...[
-            const SizedBox(width: 12),
-            _buildCreateMeetupButton(context),
-          ],
         ],
       ),
     );
