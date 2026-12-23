@@ -1825,23 +1825,27 @@ Expanded(
     return Padding(
       // 떠 있는 바: 양옆 16, 아래 12 + 기기 안전 영역
       padding: EdgeInsets.fromLTRB(16, 0, 16, 12 + bottomInset),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      // 메뉴바는 모든 탭에서 같은 폭·같은 자리, 홈의 '+' 만 그 위에 띄운다(#130 B안).
+      // 옆에 두면 홈에서만 바가 좁아져 다른 탭의 MY 자리에 '+' 가 왔다.
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: _glassSurface(
-              radius: 24,
-              child: MediaQuery.removePadding(
-                context: context,
-                removeBottom: true,
-                child: _buildBottomNavBar(context),
-              ),
+          if (showCreateButton) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: _buildCreateMeetupButton(context),
+            ),
+            const SizedBox(height: 12),
+          ],
+          _glassSurface(
+            radius: 24,
+            child: MediaQuery.removePadding(
+              context: context,
+              removeBottom: true,
+              child: _buildBottomNavBar(context),
             ),
           ),
-          if (showCreateButton) ...[
-            const SizedBox(width: 12),
-            _buildCreateMeetupButton(context),
-          ],
         ],
       ),
     );
