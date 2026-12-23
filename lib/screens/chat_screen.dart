@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import '../services/chat_repository.dart';
@@ -7,6 +9,7 @@ import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
 import '../utils/firestore_time.dart';
+import '../utils/meetup_schedule.dart';
 import 'home/home_bottom_inset.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
@@ -17,11 +20,15 @@ class ChatScreen extends StatefulWidget {
   final VoidCallback? onExplore;
   final ChatRepository? repository;
 
+  /// 모임 시작 시각(한국 시각 벽시계 값)을 읽는다. 테스트에서 바꿔 끼운다.
+  final Future<DateTime?> Function(String meetupId)? meetupStart;
+
   const ChatScreen({
     super.key,
     this.isEmbedded = false,
     this.onExplore,
     this.repository,
+    this.meetupStart,
   });
 
   @override
@@ -46,6 +53,60 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(_bind);
     });
   }
+
+  // 방의 모임 시작 시각. null 은 일정을 모르는 방. 방마다 한 번만 읽는다.
+  final Map<String, DateTime?> _starts = {};
+  final Set<String> _loadingStarts = {};
+
+  String _meetupIdOf(ChatData room) =>
+      (room['meetupId'] ?? room['id'] ?? '').toString();
+
+  Future<DateTime?> _readMeetupStart(String meetupId) async {
+    final read = widget.meetupStart;
+    if (read != null) return read(meetupId);
+    if (Firebase.apps.isEmpty) return null;
+    final doc = await FirebaseFirestore.instance
+        .collection('meetups')
+        .doc(meetupId)
+        .get();
+    return MeetupSchedule.startOf(doc.data());
+  }
+
+  void _loadStarts(List<ChatData> rooms) {
+    for (final room in rooms) {
+      final id = _meetupIdOf(room);
+      if (id.isEmpty || _starts.containsKey(id) || !_loadingStarts.add(id)) {
+        continue;
+      }
+      _readMeetupStart(id).catchError((Object e) {
+        // 못 읽으면 모르는 일정으로 둔다. 채팅 탭에 다시 들어오면 다시 읽는다.
+        debugPrint('[chat_screen] 모임 일정 읽기 실패: $e');
+        return null;
+      }).then((at) {
+        if (mounted) setState(() => _starts[id] = at);
+      });
+    }
+  }
+
+  /// 남은 모임 중 가장 가까운 방. 지났거나 일정을 모르는 방은 뺀다(#146).
+  (ChatData, DateTime)? _nextMeetup(List<ChatData> rooms) {
+    final now = MeetupSchedule.kstNow();
+    (ChatData, DateTime)? best;
+    for (final room in rooms) {
+      final id = _meetupIdOf(room);
+      // 다 읽기 전에 고르면 먼 모임이 잠깐 떴다가 바뀐다.
+      if (id.isNotEmpty && !_starts.containsKey(id)) return null;
+      final at = _starts[id];
+      if (at == null || at.isBefore(now)) continue;
+      if (best == null || at.isBefore(best.$2)) best = (room, at);
+    }
+    return best;
+  }
+
+  // 시각을 모르는 일정은 23시 59분으로 계산되므로 날짜만 쓴다.
+  String _meetupLabel(DateTime at) => at.hour == 23 && at.minute == 59
+      ? '${at.month}월 ${at.day}일(${MeetupSchedule.weekdays[at.weekday - 1]})'
+      : MeetupSchedule.formatLabel(at);
 
   void _bind() {
     _uid = _repo.currentUid;
@@ -297,7 +358,9 @@ class _ChatScreenState extends State<ChatScreen> {
                         );
                       }
 
-                      final firstRoom = rooms.first;
+                      _loadStarts(rooms);
+                      final next = _nextMeetup(rooms);
+                      final firstRoom = next?.$1 ?? rooms.first;
                       final firstTitle =
                           (firstRoom['title'] ?? '우리 동네 모임').toString();
                       final firstMembers = chatParticipantIds(firstRoom).length;
@@ -310,7 +373,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 ? homeListBottomPadding(context)
                                 : OomuTokens.s24),
                         children: [
-                          // 다가오는 모임 카드 (정돈된 단일 스타일)
+                          // 다가오는 모임 카드 (정돈된 단일 스타일). 남은 모임이 있을 때만.
+                          if (next != null)
                           Padding(
                             padding: const EdgeInsets.fromLTRB(
                               OomuTokens.s20,
@@ -361,9 +425,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
-                                            '다가오는 모임 · 실시간 모임톡',
-                                            style: TextStyle(
+                                          Text(
+                                            _meetupLabel(next.$2),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
                                               fontSize: OomuTokens.fs14,
                                               fontWeight: OomuTokens.w700,
                                               color: OomuTokens.textPrimary,
