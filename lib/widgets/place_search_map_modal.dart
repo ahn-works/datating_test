@@ -3,6 +3,7 @@ import 'dart:async';
 import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
+import '../utils/gps_cutoff.dart';
 import '../utils/location_helper.dart';
 import '../utils/place_map_fit.dart';
 import '../utils/server_place_search.dart';
@@ -503,7 +504,8 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission =
+            await Geolocator.requestPermission().timeout(gpsPermissionCutoff);
       }
       if (permission == LocationPermission.denied ||
           permission == LocationPermission.deniedForever) {
@@ -525,7 +527,7 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),
-      );
+      ).timeout(gpsCutoff);
 
       final newLatLng = LatLng(position.latitude, position.longitude);
       _selectedLatLng = newLatLng;

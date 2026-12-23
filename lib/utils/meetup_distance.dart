@@ -2,6 +2,7 @@ import 'package:geolocator/geolocator.dart';
 
 import '../services/naver_map_service.dart';
 import 'global_data.dart';
+import 'gps_cutoff.dart';
 import 'location_helper.dart';
 
 /// 모임 장소까지의 거리와 소요시간 — 홈·상세·지도 탐색이 모두 이 값 하나만 쓴다 (#34).
@@ -119,7 +120,7 @@ class MeetupDistance {
             accuracy: LocationAccuracy.low,
             timeLimit: Duration(seconds: 2),
           ),
-        );
+        ).timeout(gpsCutoff);
         final d = between(
           fromLat: pos.latitude,
           fromLng: pos.longitude,

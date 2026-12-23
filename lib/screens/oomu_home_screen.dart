@@ -447,7 +447,10 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                               });
                               final detected =
                                   await LocationHelper.getCurrentDongName();
-                              setModalState(() => isGpsLocating = false);
+                              // 찾는 중에 창을 닫았으면 창 상태는 건드리지 않는다.
+                              if (ctx.mounted) {
+                                setModalState(() => isGpsLocating = false);
+                              }
 
                               if (detected != null && detected.isNotEmpty) {
                                 setState(() {
