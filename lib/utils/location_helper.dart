@@ -1,6 +1,7 @@
 import '../services/naver_map_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'gps_cutoff.dart';
 
 class LocationHelper {
   static String? _cachedDongName;
@@ -74,7 +75,7 @@ class LocationHelper {
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),
-      );
+      ).timeout(gpsCutoff);
 
       debugPrint(
           '[LocationHelper] Got coordinates: ${position.latitude}, ${position.longitude}');

@@ -13,6 +13,7 @@ import '../widgets/live_profile.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
+import '../utils/gps_cutoff.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/ugc_action_sheets.dart';
 import 'chat/chat_modals.dart';
@@ -280,7 +281,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
     try {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
+        permission =
+            await Geolocator.requestPermission().timeout(gpsPermissionCutoff);
         if (permission == LocationPermission.denied) {
           ScaffoldMessenger.of(context)
               .showSnackBar(const SnackBar(content: Text('위치 권한이 거부됐어요.')));
@@ -299,7 +301,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),
-      );
+      ).timeout(gpsCutoff);
       final String naverMapUrl =
           'https://map.naver.com/p/search/${Uri.encodeComponent('내 현재 위치')}?c=${position.longitude},${position.latitude},16,0,0,0,dh';
 
