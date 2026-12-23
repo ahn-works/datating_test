@@ -54,14 +54,20 @@ Future<CurrentSpot?> resolveCurrentSpot({
     } catch (e) {
       debugPrint('[current_spot] 동네 이름 조회 실패: $e');
     }
-    if (name == null || name.trim().isEmpty) {
-      name = LocationHelper.nearestDongName(pos.lat, pos.lng);
+    // 장소 서버는 도로명 주소에서 이름을 잘라 '영등포로' 같은 길 이름을 줄 때가 많다.
+    name = name?.trim();
+    if (name == null ||
+        name.isEmpty ||
+        name.endsWith('로') ||
+        name.endsWith('길')) {
+      name = LocationHelper.nearestDongName(pos.lat, pos.lng) ??
+          (name == null || name.isEmpty ? null : name);
     }
     return CurrentSpot(
       lat: pos.lat,
       lng: pos.lng,
-      name: name?.trim() ?? kUnnamedSpot,
-      message: name == null ? '현재 위치로 옮겼어요' : '${name.trim()} 근처로 옮겼어요',
+      name: name ?? kUnnamedSpot,
+      message: name == null ? '현재 위치로 옮겼어요' : '$name 근처로 옮겼어요',
       fromDevice: true,
     );
   }
@@ -74,7 +80,7 @@ Future<CurrentSpot?> resolveCurrentSpot({
     lat: coords['lat']!,
     lng: coords['lng']!,
     name: dong,
-    message: '위치를 못 읽어서 설정한 동네($dong)로 옮겼어요',
+    message: '위치를 못 읽어서 우리 동네($dong)로 옮겼어요',
     fromDevice: false,
   );
 }

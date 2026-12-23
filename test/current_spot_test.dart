@@ -34,6 +34,24 @@ void main() {
       expect(spot.fromDevice, isTrue);
     });
 
+    test('장소 서버가 도로 이름을 주면 가까운 동네 이름을 쓴다', () async {
+      final spot = await resolveCurrentSpot(
+        readDevice: device,
+        regionName: (lat, lng) async => '영등포구 영등포로',
+        savedDong: '',
+      );
+      expect(spot!.name, '영등포구 신길동');
+    });
+
+    test('가까운 동네를 모르면 도로 이름이라도 쓴다', () async {
+      final spot = await resolveCurrentSpot(
+        readDevice: () async => (lat: 36.0, lng: 128.0),
+        regionName: (lat, lng) async => '구미시 송원동로10길',
+        savedDong: '',
+      );
+      expect(spot!.name, '구미시 송원동로10길');
+    });
+
     test('가까운 동네가 없으면 이름을 지어내지 않고 "현재 위치"라고 한다', () async {
       final spot = await resolveCurrentSpot(
         readDevice: () async => (lat: 36.0, lng: 128.0),
@@ -64,7 +82,9 @@ void main() {
       expect(spot.lng, 126.9214);
       expect(spot.name, '영등포구 신길동');
       expect(spot.fromDevice, isFalse);
-      expect(spot.message, contains('설정한 동네'));
+      expect(spot.message, contains('우리 동네'));
+      // 게스트는 동네를 고른 적이 없어도 기본값이 있으므로 '설정한'이라고 하지 않는다.
+      expect(spot.message, isNot(contains('설정한')));
       expect(spot.message, isNot(contains('GPS 현재 위치')));
     });
 
