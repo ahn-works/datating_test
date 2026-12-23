@@ -7,6 +7,7 @@ import '../ui/oomu_empty_state.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/global_data.dart';
 import '../utils/firestore_time.dart';
+import 'home/home_bottom_inset.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 import 'oomu_home_screen.dart';
@@ -135,34 +136,7 @@ class _ChatScreenState extends State<ChatScreen> {
             color: OomuTokens.textPrimary,
           ),
         ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: OomuTokens.s16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(OomuTokens.rPill),
-              onTap: () => setState(() {
-                _searching = !_searching;
-                _search = '';
-              }),
-              child: Tooltip(
-                message: _searching ? '검색 닫기' : '대화방 검색',
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: const BoxDecoration(
-                    color: OomuTokens.surfaceMuted,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    _searching ? Icons.close_rounded : Icons.search_rounded,
-                    size: 19,
-                    color: OomuTokens.textPrimary,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+        // 검색을 여는 곳은 아래 검색창 하나(#131 A안). 닫기는 검색창 안 ×.
       ),
       body: Column(
         children: [
@@ -176,19 +150,19 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             child: _searching
                 ? Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s12),
+                    height: 48,
+                    padding: const EdgeInsets.only(
+                        left: OomuTokens.s16, right: OomuTokens.s4),
                     decoration: BoxDecoration(
-                      color: OomuTokens.surface,
-                      borderRadius: BorderRadius.circular(OomuTokens.rPill),
-                      border: Border.all(color: OomuTokens.coral),
+                      color: OomuTokens.surfaceMuted,
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
                     ),
                     child: Row(
                       children: [
                         const Icon(
                           Icons.search_rounded,
-                          size: 18,
-                          color: OomuTokens.coral,
+                          size: 20,
+                          color: OomuTokens.textMuted,
                         ),
                         const SizedBox(width: OomuTokens.s8),
                         Expanded(
@@ -196,18 +170,43 @@ class _ChatScreenState extends State<ChatScreen> {
                             autofocus: true,
                             onChanged: (value) =>
                                 setState(() => _search = value.trim()),
+                            cursorColor: OomuTokens.textPrimary,
                             style: const TextStyle(
-                              fontSize: OomuTokens.fs14,
+                              fontSize: OomuTokens.fs16,
                               color: OomuTokens.textPrimary,
                             ),
                             decoration: const InputDecoration(
-                              hintText: '채팅방 · 이웃 검색',
+                              hintText: '대화방 이름 검색',
                               hintStyle: TextStyle(
-                                fontSize: OomuTokens.fs14,
+                                fontSize: OomuTokens.fs16,
                                 color: OomuTokens.textMuted,
                               ),
                               border: InputBorder.none,
                               isDense: true,
+                              contentPadding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        Tooltip(
+                          message: '검색 닫기',
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius:
+                                  BorderRadius.circular(OomuTokens.rPill),
+                              onTap: () => setState(() {
+                                _searching = !_searching;
+                                _search = '';
+                              }),
+                              child: const SizedBox(
+                                width: 44,
+                                height: 44,
+                                child: Icon(
+                                  Icons.close_rounded,
+                                  size: 20,
+                                  color: OomuTokens.textMuted,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -217,25 +216,25 @@ class _ChatScreenState extends State<ChatScreen> {
                 : GestureDetector(
                     onTap: () => setState(() => _searching = true),
                     child: Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s12),
+                      height: 48,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: OomuTokens.s16),
                       decoration: BoxDecoration(
-                        color: OomuTokens.surface,
-                        borderRadius: BorderRadius.circular(OomuTokens.rPill),
-                        border: Border.all(color: OomuTokens.border),
+                        color: OomuTokens.surfaceMuted,
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                       ),
                       child: const Row(
                         children: [
                           Icon(
                             Icons.search_rounded,
-                            size: 18,
+                            size: 20,
                             color: OomuTokens.textMuted,
                           ),
                           SizedBox(width: OomuTokens.s8),
                           Text(
-                            '채팅방 · 이웃 검색',
+                            '대화방 이름 검색',
                             style: TextStyle(
-                              fontSize: OomuTokens.fs14,
+                              fontSize: OomuTokens.fs16,
                               color: OomuTokens.textMuted,
                             ),
                           ),
@@ -278,7 +277,11 @@ class _ChatScreenState extends State<ChatScreen> {
                                     (r['host'] ?? r['hostName'] ?? '')
                                         .toString(),
                               ) &&
-                              (r['title'] ?? '').toString().contains(_search))
+                              // 영문 대소문자는 가리지 않는다(#131).
+                              (r['title'] ?? '')
+                                  .toString()
+                                  .toLowerCase()
+                                  .contains(_search.toLowerCase()))
                           .toList();
                       if (rooms.isEmpty) {
                         return _notice(
@@ -296,7 +299,11 @@ class _ChatScreenState extends State<ChatScreen> {
                       final firstId = (firstRoom['id'] ?? '').toString();
 
                       return ListView(
-                        padding: const EdgeInsets.only(bottom: OomuTokens.s24),
+                        // 홈 안에서는 떠 있는 하단 바만큼 비워 마지막 방이 안 가리게(#131).
+                        padding: EdgeInsets.only(
+                            bottom: widget.isEmbedded
+                                ? homeListBottomPadding(context)
+                                : OomuTokens.s24),
                         children: [
                           // 다가오는 모임 카드 (정돈된 단일 스타일)
                           Padding(
