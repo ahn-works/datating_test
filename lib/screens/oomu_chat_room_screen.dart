@@ -14,6 +14,7 @@ import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../widgets/naver_map_view.dart';
+import '../widgets/ugc_action_sheets.dart';
 import 'chat/chat_modals.dart';
 import 'chat/chat_system_cards.dart';
 import '../utils/oomu_nav.dart';
@@ -747,8 +748,13 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         );
       },
       onReport: () {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('신고가 접수됐어요. 검토 후 조치할게요.')),
+        // 게시글·댓글과 같은 신고 흐름: 사유 선택 → 저장 성공일 때만 접수 안내
+        UgcActionSheets.showReportDialog(
+          context: context,
+          targetType: '채팅 메시지',
+          // 운영자가 메시지를 찾을 수 있게 방 ID 를 함께 남긴다
+          targetId: '${widget.chatRoomId}/$msgId',
+          targetUser: sender,
         );
       },
       onBlock: () {
