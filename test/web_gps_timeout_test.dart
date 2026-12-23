@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:network_image_mock/network_image_mock.dart';
 import 'package:oomu_app/screens/oomu_chat_room_screen.dart';
+import 'package:oomu_app/screens/oomu_home_screen.dart';
 import 'package:oomu_app/utils/location_helper.dart';
 import 'package:oomu_app/utils/meetup_distance.dart';
 import 'package:oomu_app/widgets/place_search_map_modal.dart';
@@ -144,5 +146,43 @@ void main() {
     await _wait(tester, 10);
     expect(find.text('현재 위치를 확인하지 못했어요. 위치는 전송하지 않았어요.'), findsOneWidget);
     expect(repo.writes, 0);
+  });
+
+  testWidgets('채팅 위치 공유: 4초 걸려 온 위치는 그대로 보낸다', (tester) async {
+    GeolocatorPlatform.instance =
+        _FakeGps(answerAfter: const Duration(seconds: 4));
+    final repo = FakeChatRepository();
+    addTearDown(repo.sessions.close);
+    addTearDown(repo.updates.close);
+    await tester.pumpWidget(MaterialApp(
+      home: OOMUChatScreen(
+          title: '방', memberCount: 2, chatRoomId: 'r', repository: repo),
+    ));
+    await _wait(tester, 1);
+    await tester.tap(find.byTooltip('도구함 열기'));
+    await _wait(tester, 1);
+    await tester.tap(find.text('위치 공유'));
+    await _wait(tester, 6);
+    expect(repo.writes, 1);
+  });
+
+  testWidgets('홈 동네 설정: 찾는 중에 창을 닫아도 오류가 안 난다', (tester) async {
+    GeolocatorPlatform.instance = _FakeGps();
+    await mockNetworkImagesFor(() async {
+      // 테스트 글꼴은 실제보다 넓어 좁은 폭에서는 넘친다. 여기서는 배치를 보지 않는다.
+      await tester.binding.setSurfaceSize(const Size(600, 900));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(const MaterialApp(home: OOMUHomeScreen()));
+      await _wait(tester, 1);
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+      await _wait(tester, 1);
+      await tester.tap(find.text('현재 위치로 동네 자동 찾기 (GPS 연동)'));
+      await _wait(tester, 1);
+      await tester.tapAt(const Offset(195, 20)); // 창 바깥을 눌러 닫기
+      await _wait(tester, 1);
+      expect(find.text('우리 동네 설정'), findsNothing);
+      await _wait(tester, 10);
+      expect(tester.takeException(), isNull);
+    });
   });
 }
