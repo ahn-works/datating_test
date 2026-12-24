@@ -1,8 +1,8 @@
 import 'oomu_ui_helpers.dart';
 
 /// 행사(`trend_events`)의 '우리동네' 판정. 행사는 장소(공연장 이름)와 시·도 단위
-/// `region` 만 갖고 있어, 설정 동네의 시·도와 같거나 장소 글자가 설정 동네와 맞는
-/// 행사를 우리동네로 본다(#154).
+/// `region` 만 갖고 있어, 설정 동네의 시·도와 같은 행사를 우리동네로 본다.
+/// `region` 이 빈 행사만 장소 글자로 판정한다(#154).
 class EventRegion {
   EventRegion._();
 
@@ -83,12 +83,41 @@ class EventRegion {
     '양평군',
   ];
 
+  // GPS 로 잡은 이름은 시·도가 빠진다('해운대구 우동'). 한 도시에만 있는 이름만 넣는다.
+  static const _cityByDistrict = {
+    '해운대구': '부산',
+    '부산진구': '부산',
+    '수영구': '부산',
+    '동래구': '부산',
+    '사하구': '부산',
+    '사상구': '부산',
+    '금정구': '부산',
+    '연제구': '부산',
+    '영도구': '부산',
+    '기장군': '부산',
+    '수성구': '대구',
+    '달서구': '대구',
+    '달성군': '대구',
+    '연수구': '인천',
+    '남동구': '인천',
+    '부평구': '인천',
+    '계양구': '인천',
+    '미추홀구': '인천',
+    '유성구': '대전',
+    '대덕구': '대전',
+    '광산구': '광주',
+    '제주시': '제주',
+    '서귀포시': '제주',
+  };
+
   /// 설정 동네가 속한 시·도(행사 `region` 값). 알 수 없으면 null.
   static String? of(String location) {
     final first = location.trim().split(RegExp(r'\s+')).first;
     if (first.isEmpty) return null;
     if (_gyeonggi.contains(first)) return '경기';
     if (_seoulDistricts.contains(first)) return '서울';
+    final byDistrict = _cityByDistrict[first];
+    if (byDistrict != null) return byDistrict;
     for (final city in _cities) {
       if (first.startsWith(city)) return city;
     }
@@ -96,8 +125,10 @@ class EventRegion {
   }
 
   static bool isNearby(String currentLocation, Map<String, dynamic> item) {
+    // 지역 값이 있으면 그것만 본다. 장소 글자까지 보면 '문수'가
+    // '울산문수축구경기장'에 걸리듯 다른 도시 행사가 섞인다.
     final region = (item['region'] ?? '').toString().trim();
-    if (region.isNotEmpty && region == of(currentLocation)) return true;
+    if (region.isNotEmpty) return region == of(currentLocation);
     final venue = (item['location'] ?? item['place'] ?? '').toString().trim();
     return venue.isNotEmpty &&
         OomuUiHelpers.matchesRegionFilter(currentLocation, venue);

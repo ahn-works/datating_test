@@ -61,6 +61,29 @@ void main() {
     });
   });
 
+  group('지역 값이 있는 행사는 장소 글자로 끌어오지 않는다', () {
+    test("'문수'가 울산문수축구경기장에 걸리지 않는다", () {
+      expect(
+          EventRegion.isNearby(
+              '여수시 문수동', _event('울산 경기', '울산문수축구경기장', '울산')),
+          isFalse);
+    });
+
+    test("'나성동' 안의 '성동'으로 서울 행사가 뜨지 않는다", () {
+      expect(
+          EventRegion.isNearby('세종시 나성동', _event('서울 팝업', '성수동 연무장길', '서울')),
+          isFalse);
+    });
+
+    test('시·도 이름이 빠진 GPS 동네도 알아본다', () {
+      expect(EventRegion.of('해운대구 우동'), '부산');
+      expect(EventRegion.of('수성구 범어동'), '대구');
+      expect(EventRegion.of('연수구 송도동'), '인천');
+      expect(EventRegion.of('유성구 봉명동'), '대전');
+      expect(EventRegion.of('서귀포시 중문동'), '제주');
+    });
+  });
+
   for (final c in [
     ('영등포구 신길동', '서울 공연'),
     ('부산 해운대구 우동', '부산 공연'),
