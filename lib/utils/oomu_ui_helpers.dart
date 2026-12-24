@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../data/korea_districts.dart';
 import '../ui/oomu_theme.dart';
 import '../ui/oomu_tokens.dart';
 import 'global_data.dart';
@@ -430,11 +431,20 @@ class OomuUiHelpers {
     final lng = meetup['lng'];
     if (lat is! num || lng is! num) {
       final hostRegion = (meetup['hostRegion'] ?? '').toString().trim();
-      final namesOtherArea =
-          _districtOf(_bracketAddress(location) ?? location.trim()) != null;
-      return hostRegion.isNotEmpty &&
-          !namesOtherArea &&
-          matchesRegionFilter(currentLocation, hostRegion);
+      if (hostRegion.isEmpty) return false;
+      final hostDistricts = districtsIn(hostRegion);
+      // 장소에 다른 시·군·구를 적었으면 만든 사람의 동네가 아니다.
+      if (districtsIn(location).any((d) => !hostDistricts.contains(d))) {
+        return false;
+      }
+      // 동 이름만 같은 다른 도시('강릉시 교동'·'여수시 교동')로 섞이지 않게 한다.
+      final myDistricts = districtsIn(currentLocation);
+      if (hostDistricts.isNotEmpty &&
+          myDistricts.isNotEmpty &&
+          hostDistricts.intersection(myDistricts).isEmpty) {
+        return false;
+      }
+      return matchesRegionFilter(currentLocation, hostRegion);
     }
     final dong =
         LocationHelper.nearestDongName(lat.toDouble(), lng.toDouble());
