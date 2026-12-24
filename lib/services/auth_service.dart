@@ -8,6 +8,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/global_data.dart';
 import '../utils/image_compressor.dart';
 import '../utils/server_config.dart';
+// ignore: unused_import (사진 삭제를 서버로 옮겨 여기서는 쓰지 않지만 import 는 지우지 않는 규칙)
 import 'r2_storage_service.dart';
 import 'solapi_sms_service.dart';
 import 'naver_map_service.dart';
@@ -44,6 +45,9 @@ class AuthService {
 
   // 테스트 시 구글 로그인 창의 결과(취소·실패)를 흉내 내기 위한 훅
   Future<UserCredential> Function()? debugGoogleSignIn;
+
+  // 테스트 시 회원탈퇴에 쓰는 로그인 토큰을 흉내 내기 위한 훅
+  Future<String?> Function()? debugIdToken;
 
   String? get _activeAuthUid {
     if (debugCurrentUidGetter != null) {
@@ -186,44 +190,37 @@ class AuthService {
     }
   }
 
-  /// 회원 탈퇴 (Firebase Auth 계정 및 Firestore 사용자 데이터 완전 영구 삭제)
+  /// 회원 탈퇴(#174). 지우는 일은 서버가 한다: 사진 → 글·모임·채팅 → 프로필 → 로그인 계정.
+  /// 앱에서 직접 지우면 로그인한 지 오래된 계정은 Firebase 가 막아 자료만 사라지고 계정이 남았다.
+  /// 실패하면 로그인 상태를 그대로 두어 다시 시도할 수 있게 하고, 성공했을 때만 세션을 비운다.
   Future<void> deleteAccount() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-    final uid = user.uid;
-
+    final String? token;
     try {
-      // 0. 내가 올린 사진(Cloudflare R2)을 모두 삭제 — 계정을 지우면 토큰이 없어져 지울 수 없으므로 가장 먼저(체크리스트 63번)
-      final deletedPhotos = await r2Storage.deleteAllMyPhotos();
-      debugPrint('[AuthService] R2 photos deleted on withdrawal: $deletedPhotos');
-
-      // 1. Firestore 내 사용자 관련 데이터 영구 삭제
-      try {
-        await _firestore
-            .collection('users')
-            .doc(uid)
-            .collection('private')
-            .doc('contact')
-            .delete();
-      } catch (_) {}
-      try {
-        await _firestore.collection('user_states').doc(uid).delete();
-      } catch (_) {}
-      try {
-        await _firestore.collection('users').doc(uid).delete();
-      } catch (_) {}
-
-      // 2. 인메모리 글로벌 상태 즉시 초기화 (AGENTS.md 세션 무결성 원칙)
-      globalData.resetSession();
-
-      // 3. Firebase Auth 계정 삭제
-      await user.delete();
-      debugPrint('[AuthService] User $uid account deleted successfully');
-    } catch (e) {
-      debugPrint('[AuthService] deleteAccount error: $e');
+      token = debugIdToken != null
+          ? await debugIdToken!()
+          : await _auth.currentUser?.getIdToken(true);
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'user-not-found') rethrow;
+      // 지난 시도에서 서버는 끝냈는데 앱이 응답을 못 받은 경우다.
       await signOut();
-      rethrow;
+      return;
     }
+    if (token == null || token.isEmpty) throw StateError('로그인이 필요해요.');
+
+    final response = await http
+        .post(
+          Uri.parse('${ServerConfig.serverProxyUrl}/api/account/delete'),
+          headers: {
+            'Authorization': 'Bearer $token',
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 90));
+    if (response.statusCode != 200) {
+      throw StateError('회원탈퇴 실패(${response.statusCode})');
+    }
+    await signOut();
   }
 
   /// ID 토큰 Custom Claims ('admin: true') 실시간 검증 및 동기화

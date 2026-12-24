@@ -550,13 +550,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: '회원 탈퇴 안내',
       message:
-          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없어요.\n정말 탈퇴를 진행할까요?',
+          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없어요. 내가 연 모임과 채팅방은 참여한 이웃에게서도 사라져요.\n정말 탈퇴를 진행할까요?',
       confirmLabel: '탈퇴하기',
       confirmColor: OomuTokens.error,
     );
     if (!ok || !context.mounted) return;
+    final navigator = Navigator.of(context);
+    final progress = _showWithdrawProgress(context);
     try {
-      await authService.deleteAccount();
+      try {
+        await authService.deleteAccount();
+      } finally {
+        if (navigator.mounted) navigator.pop();
+        await progress;
+      }
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('회원 탈퇴가 안전하게 완료됐어요.')),
@@ -567,17 +574,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
         (_) => false,
       );
     } catch (e) {
-      // 체크리스트 C21: 원시 오류 문구 대신 사람이 읽을 안내를 보인다.
-      // 최근 로그인이 오래되면 Firebase 가 requires-recent-login 으로 막는다(이때 계정은 남고 프로필만 지워질 수 있음).
+      // 체크리스트 C21: 원시 오류 문구 대신 사람이 읽을 안내를 보인다. 로그인은 그대로라 다시 시도할 수 있다.
+      debugPrint('[SettingsScreen] 회원탈퇴 실패: $e');
       if (!context.mounted) return;
-      final raw = e.toString();
-      final text = raw.contains('requires-recent-login')
-          ? '보안을 위해 다시 로그인한 뒤 탈퇴를 진행해 주세요.'
-          : '탈퇴가 완료되지 않았어요. 잠시 후 다시 시도해 주세요.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(text)),
+        const SnackBar(content: Text('탈퇴가 완료되지 않았어요. 잠시 후 다시 시도해 주세요.')),
       );
     }
+  }
+
+  /// 탈퇴를 처리하는 동안 띄우는 시트. 끝날 때까지 닫히지 않아 다른 화면에서 새 글이 써지지 않는다.
+  Future<void> _showWithdrawProgress(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isDismissible: false,
+      enableDrag: false,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (_) => const PopScope(
+        canPop: false,
+        child: OomuSheet(
+          title: '탈퇴를 처리하고 있어요',
+          showHandle: false,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
+                OomuTokens.pagePadding, OomuTokens.s20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '사진과 글, 채팅을 지우는 중이에요. 잠시만 기다려 주세요.',
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs14,
+                    height: 1.5,
+                    color: OomuTokens.textSecondary,
+                  ),
+                ),
+                SizedBox(height: OomuTokens.s20),
+                LinearProgressIndicator(
+                  minHeight: 4,
+                  color: OomuTokens.primary,
+                  backgroundColor: OomuTokens.surfaceMuted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _showTermsDialog(BuildContext context) {

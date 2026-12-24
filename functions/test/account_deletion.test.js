@@ -1,0 +1,337 @@
+/**
+ * 회원탈퇴(#174) — Firestore 에뮬레이터에서 실제 저장 모양 그대로 확인한다.
+ * 가짜 프로젝트(demo-*)만 쓰므로 운영 Firebase 에 접속하지 않는다.
+ * 실행: cd rules_test && npm run test:account-deletion
+ */
+const assert = require('node:assert');
+const { after, beforeEach, test } = require('node:test');
+
+if (!process.env.FIRESTORE_EMULATOR_HOST) {
+  throw new Error('에뮬레이터에서만 실행한다(운영 DB 보호): npm run test:account-deletion');
+}
+
+const admin = require('firebase-admin');
+const fbApp = admin.initializeApp({ projectId: 'demo-oomu-account-deletion' });
+const db = fbApp.firestore();
+const { deleteAccount } = require('../account_deletion');
+
+const ME = 'uid_me';
+const HOST = 'uid_host';
+const PAL = 'uid_pal';
+
+const okAuth = (log = []) => ({ deleteUser: async (uid) => { log.push(uid); } });
+const okPhotos = async () => {};
+const run = (over = {}) => deleteAccount({
+  db, auth: okAuth(), uid: ME, deletePhotos: okPhotos, ...over,
+});
+
+const at = (n) => admin.firestore.Timestamp.fromMillis(1700000000000 + n * 1000);
+const get = async (path) => (await db.doc(path).get()).data();
+const exists = async (path) => (await db.doc(path).get()).exists;
+
+async function wipe() {
+  for (const col of await db.listCollections()) await db.recursiveDelete(col);
+}
+
+async function seed() {
+  const w = {
+    [`users/${ME}`]: { nickname: '나', avatarUrl: 'a/me.png', bookmarkedUsers: [PAL], savedMeetupIds: ['m_host'] },
+    [`users/${ME}/private/contact`]: { phone: '01000000001' },
+    [`users/${ME}/notifications/n1`]: { title: 't' },
+    [`user_states/${ME}`]: { blockedUids: [] },
+    [`users/${PAL}`]: { nickname: '이웃', bookmarkedUsers: [ME] },
+    [`users/${PAL}/private/contact`]: { phone: '01000000002' },
+    [`user_states/${PAL}`]: { blockedUids: ['x'] },
+    'phone_verifications/01000000001': { code: 'x' },
+    'phone_verifications/01000000002': { code: 'y' },
+
+    // 내가 연 모임과 채팅방
+    'meetups/m_mine': { hostUid: ME, title: '내 모임', participantIds: [ME, PAL], members: [ME, PAL] },
+    [`meetups/m_mine/applications/${PAL}`]: { userId: PAL, status: 'approved', partySize: 1 },
+    'chatRooms/m_mine': { hostUid: ME, participants: [ME, PAL], lastMessage: 'x' },
+    'chatRooms/m_mine/messages/1': { senderId: PAL, text: '이웃 글', timestamp: at(1) },
+
+    // 남이 연 모임에 2명으로 참여해 승인됨
+    'meetups/m_host': {
+      hostUid: HOST, title: '남의 모임', maxMembers: 6, occupiedSeats: 4,
+      participantIds: [HOST, ME, PAL], members: [HOST, ME, PAL],
+      memberNames: ['방장', '나', '나'], memberAvatars: ['a/h.png', 'a/me.png', 'a/p.png'],
+    },
+    [`meetups/m_host/applications/${ME}`]: { userId: ME, nickname: '나', avatarUrl: 'a/me.png', status: 'approved', partySize: 2 },
+    [`meetups/m_host/applications/${PAL}`]: { userId: PAL, nickname: '나', status: 'approved', partySize: 1 },
+    'chatRooms/m_host': { hostUid: HOST, participants: [HOST, ME, PAL], leftUserIds: [], members: 4, lastMessage: '내 마지막 말' },
+    'chatRooms/m_host/messages/1': { senderId: PAL, text: '이웃 말', timestamp: at(1) },
+    'chatRooms/m_host/messages/2': { senderId: ME, text: '내 말', timestamp: at(2) },
+    'chatRooms/m_host/messages/3': { senderId: ME, text: '내 마지막 말', timestamp: at(3) },
+
+    // 인원을 '2/4' 글자로 적는 옛 모임
+    'meetups/m_old': { hostUid: HOST, members: '3/4', participantIds: [HOST, ME], occupiedSeats: 3 },
+    [`meetups/m_old/applications/${ME}`]: { userId: ME, nickname: '나', status: 'approved', partySize: 1 },
+    'chatRooms/m_old': { hostUid: HOST, participants: [HOST, ME], members: 3, lastMessage: '🎉 나님이 모임장 승인으로 단톡방에 합류했어요!' },
+
+    // 신청만 하고 승인 대기
+    'meetups/m_wait': { hostUid: HOST, participantIds: [HOST], members: [HOST], occupiedSeats: 1 },
+    [`meetups/m_wait/applications/${ME}`]: { userId: ME, status: 'pending', partySize: 1 },
+
+    // 이미 나간 방에 남은 내 말
+    'chatRooms/r_left': { hostUid: HOST, participants: [HOST], leftUserIds: [ME, PAL], lastMessage: '방장 말' },
+    'chatRooms/r_left/messages/1': { senderId: ME, text: '예전 내 말', timestamp: at(1) },
+    'chatRooms/r_left/messages/2': { senderId: HOST, text: '방장 말', timestamp: at(2) },
+    // 나와 상관없는 이웃의 합류 안내는 그대로 둔다('하나'님은 내 닉네임 '나'로 끝난다)
+    'chatRooms/r_other_notice': { hostUid: HOST, participants: [HOST, ME], lastMessage: '🎉 하나님이 모임장 승인으로 단톡방에 합류했어요!' },
+
+    // 글과 댓글
+    'community_posts/p_mine': { authorId: ME, title: '내 글' },
+    'community_posts/p_mine/comments/c1': { authorId: PAL, content: '이웃 댓글' },
+    'community_posts/p_old': { userId: ME, title: '옛 형식 내 글' },
+    'community_posts/p_pal': { authorId: PAL, title: '이웃 글', likedUserIds: [ME, HOST], likes: 2 },
+    'community_posts/p_pal/comments/c1': { authorId: ME, content: '내 댓글', likedUserIds: [] },
+    'community_posts/p_pal/comments/c2': { authorId: PAL, content: '이웃 댓글', likedUserIds: [ME], likes: 1 },
+
+    // 알림·문의·신고·한도·태그
+    'notifications/1': { userId: ME }, 'notifications/2': { userId: PAL },
+    'inquiries/1': { userId: ME }, 'inquiries/2': { userId: PAL },
+    'reports/1': { reporterId: ME, targetUid: PAL },
+    [`crowd_tag_limits/${ME}`]: { count: 1 }, [`gps_verify_limits/${ME}`]: { count: 1 },
+    [`contact_lookup_limits/${ME}`]: { count: 1 }, [`contact_lookup_limits/${PAL}`]: { count: 1 },
+    'crowd_tags/t1': { tag: '보드게임', count: 2 },
+    [`crowd_tags/t1/votes/${ME}`]: { at: 1, uid: ME }, [`crowd_tags/t1/votes/${PAL}`]: { at: 1, uid: PAL },
+  };
+  const batch = db.batch();
+  for (const [path, data] of Object.entries(w)) batch.set(db.doc(path), data);
+  await batch.commit();
+}
+
+async function snapshot() {
+  const out = {};
+  const walk = async (col) => {
+    for (const d of (await col.get()).docs) {
+      out[d.ref.path] = Object.fromEntries(Object.entries(d.data()).sort(([a], [b]) => a.localeCompare(b)));
+      for (const sub of await d.ref.listCollections()) await walk(sub);
+    }
+  };
+  for (const col of await db.listCollections()) await walk(col);
+  return JSON.stringify(out);
+}
+
+beforeEach(async () => { await wipe(); await seed(); });
+// 서버 주소를 실제로 불러 확인한다. 본인 확인과 사진 서버만 흉내 낸다.
+const server = require('../app').listen(0);
+const realFetch = global.fetch;
+const photoCalls = [];
+let photoStatus = 200;
+const deletedUsers = [];
+const auth = admin.auth();
+auth.verifyIdToken = async (token) => {
+  if (!token.startsWith('token-')) throw new Error('bad token');
+  return { uid: token.slice('token-'.length) };
+};
+auth.deleteUser = async (uid) => { deletedUsers.push(uid); };
+global.fetch = async (url, options) => {
+  if (!String(url).endsWith('/api/r2/delete-mine')) return realFetch(url, options);
+  photoCalls.push(options.headers.Authorization);
+  return new Response('{}', { status: photoStatus });
+};
+const request = (token, body = {}) => realFetch(`http://127.0.0.1:${server.address().port}/api/account/delete`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  body: JSON.stringify(body),
+});
+
+beforeEach(() => { photoCalls.length = 0; deletedUsers.length = 0; photoStatus = 200; });
+after(async () => { server.close(); server.closeAllConnections(); await fbApp.delete(); });
+
+test('서버: 로그인하지 않았거나 토큰이 틀리면 거부하고 아무것도 지우지 않는다', async () => {
+  const before = await snapshot();
+  assert.strictEqual((await request(null, { uid: ME })).status, 401);
+  assert.strictEqual((await request('forged', { uid: ME })).status, 401);
+  assert.strictEqual(await snapshot(), before);
+  assert.deepStrictEqual([photoCalls, deletedUsers], [[], []]);
+});
+
+test('서버: 요청에 남의 uid 를 넣어도 로그인한 본인만 지워진다', async () => {
+  const res = await request(`token-${PAL}`, { uid: ME, userId: ME });
+  assert.strictEqual(res.status, 200);
+  assert.deepStrictEqual(deletedUsers, [PAL]);
+  assert.strictEqual(await exists(`users/${PAL}`), false);
+  assert.strictEqual(await exists(`users/${ME}`), true);
+  assert.strictEqual(await exists('community_posts/p_mine'), true);
+  assert.deepStrictEqual(photoCalls, [`Bearer token-${PAL}`]);
+});
+
+test('서버: 사진 서버가 실패하면 503 이고 자료와 계정이 남는다', async () => {
+  const before = await snapshot();
+  photoStatus = 500;
+  const res = await request(`token-${ME}`);
+  assert.strictEqual(res.status, 503);
+  const body = await res.text();
+  assert.ok(!body.includes(ME) && !body.includes('0100000'), '내부 정보가 응답에 없다');
+  assert.strictEqual(await snapshot(), before);
+  assert.deepStrictEqual(deletedUsers, []);
+});
+
+test('안내한 범위의 내 자료가 모두 지워지고 계정은 마지막에 지워진다', async () => {
+  const deleted = [];
+  const auth = {
+    deleteUser: async (uid) => {
+      assert.strictEqual(await exists(`users/${uid}`), false, '계정보다 자료가 먼저');
+      deleted.push(uid);
+    },
+  };
+  await run({ auth });
+  assert.deepStrictEqual(deleted, [ME]);
+  for (const path of [
+    `users/${ME}`, `users/${ME}/private/contact`, `users/${ME}/notifications/n1`, `user_states/${ME}`,
+    'phone_verifications/01000000001',
+    'meetups/m_mine', `meetups/m_mine/applications/${PAL}`, 'chatRooms/m_mine', 'chatRooms/m_mine/messages/1',
+    `meetups/m_host/applications/${ME}`, `meetups/m_old/applications/${ME}`, `meetups/m_wait/applications/${ME}`,
+    'chatRooms/m_host/messages/2', 'chatRooms/m_host/messages/3', 'chatRooms/r_left/messages/1',
+    'community_posts/p_mine', 'community_posts/p_mine/comments/c1', 'community_posts/p_old',
+    'community_posts/p_pal/comments/c1',
+    'notifications/1', 'inquiries/1',
+    `crowd_tag_limits/${ME}`, `gps_verify_limits/${ME}`, `contact_lookup_limits/${ME}`, `crowd_tags/t1/votes/${ME}`,
+  ]) assert.strictEqual(await exists(path), false, `남아 있음: ${path}`);
+
+  // uid 가 남는 곳은 신고 기록과 다른 회원 본인의 문서(북마크)뿐이다.
+  const rest = JSON.parse(await snapshot());
+  const leftovers = Object.keys(rest).filter((p) => p.includes(ME) || JSON.stringify(rest[p]).includes(ME));
+  assert.deepStrictEqual(leftovers.sort(), ['reports/1', `users/${PAL}`]);
+});
+
+test('다른 회원의 자료는 그대로다', async () => {
+  await run();
+  for (const path of [
+    `users/${PAL}`, `users/${PAL}/private/contact`, `user_states/${PAL}`, 'phone_verifications/01000000002',
+    'meetups/m_host', `meetups/m_host/applications/${PAL}`, 'chatRooms/m_host/messages/1', 'chatRooms/r_left/messages/2',
+    'community_posts/p_pal', 'community_posts/p_pal/comments/c2', 'notifications/2', 'inquiries/2', 'reports/1',
+    `contact_lookup_limits/${PAL}`, `crowd_tags/t1/votes/${PAL}`,
+  ]) assert.strictEqual(await exists(path), true, `사라짐: ${path}`);
+});
+
+test('참여했던 모임에서 내 자리만 빠진다', async () => {
+  await run();
+  const m = await get('meetups/m_host');
+  assert.deepStrictEqual(m.participantIds, [HOST, PAL]);
+  assert.deepStrictEqual(m.members, [HOST, PAL]);
+  assert.strictEqual(m.occupiedSeats, 2, '2명으로 신청했으니 2자리가 빈다');
+  assert.deepStrictEqual(m.memberNames, ['방장', '나'], '닉네임이 같은 다른 회원은 남는다');
+  assert.deepStrictEqual(m.memberAvatars, ['a/h.png', 'a/p.png']);
+  const old = await get('meetups/m_old');
+  assert.strictEqual(old.members, '2/4');
+  assert.strictEqual(old.occupiedSeats, 2);
+  assert.strictEqual((await get('meetups/m_wait')).occupiedSeats, 1, '승인 전이면 인원은 그대로');
+});
+
+test('남의 채팅방에서는 내 말만 빠지고 미리보기에도 남지 않는다', async () => {
+  await run();
+  const room = await get('chatRooms/m_host');
+  assert.deepStrictEqual(room.participants, [HOST, PAL]);
+  assert.strictEqual(room.members, 2);
+  assert.strictEqual(room.lastMessage, '이웃 말');
+  assert.strictEqual((await get('chatRooms/m_old')).lastMessage, '', '합류 안내에 있던 내 닉네임');
+  const left = await get('chatRooms/r_left');
+  assert.deepStrictEqual(left.leftUserIds, [PAL]);
+  assert.strictEqual(left.lastMessage, '방장 말');
+  assert.ok((await get('chatRooms/r_other_notice')).lastMessage.startsWith('🎉 하나님이'));
+});
+
+test('내 말만 길게 이어져도 그 앞의 이웃 말이 미리보기가 된다', async () => {
+  const batch = db.batch();
+  for (let i = 0; i < 120; i++) {
+    batch.set(db.doc(`chatRooms/m_host/messages/long${i}`), { senderId: ME, text: `내 말 ${i}`, timestamp: at(10 + i) });
+  }
+  await batch.commit();
+  await run();
+  assert.strictEqual((await get('chatRooms/m_host')).lastMessage, '이웃 말');
+});
+
+test('내가 누른 좋아요가 빠지고 수가 맞는다', async () => {
+  await run();
+  const post = await get('community_posts/p_pal');
+  assert.deepStrictEqual(post.likedUserIds, [HOST]);
+  assert.strictEqual(post.likes, 1);
+  assert.strictEqual((await get('community_posts/p_pal/comments/c2')).likes, 0);
+});
+
+test('사진 삭제가 실패하면 아무 자료도 지우지 않는다', async () => {
+  const before = await snapshot();
+  const log = [];
+  await assert.rejects(run({ auth: okAuth(log), deletePhotos: async () => { throw new Error('worker down'); } }));
+  assert.strictEqual(await snapshot(), before);
+  assert.deepStrictEqual(log, []);
+});
+
+test('자료를 찾다가 실패하면 사진도 자료도 건드리지 않는다', async () => {
+  const before = await snapshot();
+  let photos = 0;
+  const broken = new Proxy(db, {
+    get(target, key) {
+      if (key === 'collectionGroup') return () => { throw new Error('index missing'); };
+      const v = target[key];
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+  await assert.rejects(run({ db: broken, deletePhotos: async () => { photos++; } }));
+  assert.strictEqual(await snapshot(), before);
+  assert.strictEqual(photos, 0);
+});
+
+test('계정 삭제에서 멈춰도 다시 시도하면 끝난다', async () => {
+  await assert.rejects(run({ auth: { deleteUser: async () => { throw new Error('auth down'); } } }));
+  const middle = await get('meetups/m_host');
+  const log = [];
+  await run({ auth: okAuth(log) });
+  assert.deepStrictEqual(log, [ME]);
+  assert.strictEqual((await get('meetups/m_host')).occupiedSeats, middle.occupiedSeats, '두 번 빠지지 않는다');
+});
+
+test('어느 단계에서 끊겨도 다시 시도하면 한 번에 끝낸 것과 같다', async () => {
+  await run();
+  const expected = await snapshot();
+  // n 번째 쓰기에서 끊는다. recursiveDelete 는 하위 문서만 지워진 채 끊긴 상황도 만든다.
+  const cutAt = (n) => {
+    let writes = 0;
+    return new Proxy(db, {
+      get(target, key) {
+        const v = target[key];
+        if (['runTransaction', 'batch', 'recursiveDelete'].includes(key)) {
+          return (...args) => {
+            if (++writes === n) throw new Error('cut');
+            return v.apply(target, args);
+          };
+        }
+        return typeof v === 'function' ? v.bind(target) : v;
+      },
+    });
+  };
+  let cuts = 0;
+  for (let n = 1; ; n++) {
+    await wipe();
+    await seed();
+    try { await run({ db: cutAt(n) }); break; } catch (e) { assert.strictEqual(e.message, 'cut'); }
+    cuts++;
+    await run();
+    assert.strictEqual(await snapshot(), expected, `${n}번째 쓰기에서 끊긴 뒤`);
+  }
+  assert.ok(cuts > 10, `끊어 본 곳 ${cuts}`);
+});
+
+test('이미 지워진 계정이면 성공으로 끝난다', async () => {
+  await run({ auth: { deleteUser: async () => { throw Object.assign(new Error('gone'), { code: 'auth/user-not-found' }); } } });
+});
+
+test('uid 가 비면 아무것도 하지 않고 거부한다', async () => {
+  const before = await snapshot();
+  for (const uid of ['', undefined, null, 'a/b']) await assert.rejects(run({ uid }));
+  assert.strictEqual(await snapshot(), before);
+});
+
+test('자료가 500건을 넘어도 모두 지운다', async () => {
+  for (let i = 0; i < 3; i++) {
+    const b = db.batch();
+    for (let j = 0; j < 400; j++) b.set(db.collection('notifications').doc(`many_${i}_${j}`), { userId: ME });
+    await b.commit();
+  }
+  await run();
+  assert.strictEqual((await db.collection('notifications').where('userId', '==', ME).get()).size, 0);
+});

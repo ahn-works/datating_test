@@ -95,3 +95,10 @@ jobs:
 
       - name: Firestore rules emulator tests
         run: npm test
+
+      - name: Install server dependencies
+        run: npm ci --no-audit --no-fund
+        working-directory: functions
+
+      - name: Account deletion emulator tests
+        run: npm run test:account-deletion
