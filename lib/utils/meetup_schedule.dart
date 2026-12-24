@@ -24,6 +24,12 @@ class MeetupSchedule {
   /// 지금 시각의 KST 벽시계 값.
   static DateTime kstNow() => toKstWall(DateTime.now());
 
+  /// [toKstWall] 의 반대. 화면에서 고른 한국 시각(벽시계 값)을 저장할 실제 순간(UTC)으로 바꾼다.
+  /// 기기 시간대의 DateTime 을 그대로 저장하면 해외 기기에서 시각이 어긋난다(#91).
+  static DateTime fromKstWall(DateTime wall) => DateTime.utc(wall.year,
+          wall.month, wall.day, wall.hour, wall.minute, wall.second)
+      .subtract(const Duration(hours: 9));
+
   /// 모임 열기에서 고른 날짜·시각([date] 의 연월일 + [hour]:[minute])이 지금(KST)보다 이전인지(#58 OA2).
   /// 같은 분이면 지난 것으로 보지 않는다(지금 시각 그대로 고르는 건 허용).
   static bool isBeforeNow(DateTime date, int hour, int minute, {DateTime? now}) {
