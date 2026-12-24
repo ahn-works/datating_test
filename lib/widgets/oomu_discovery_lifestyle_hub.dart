@@ -16,6 +16,7 @@ import 'balanced_text.dart';
 import 'bouncy_tap.dart';
 import 'balanced_heading.dart';
 import 'discovery_failure_band.dart';
+import 'public_space_views.dart';
 
 /// 발견(Discovery) 탭 전용 에이블리(ABLY) 스타일 동네 큐레이션 허브
 /// - 동네모임 탭과 명확히 차별화하여 '우리 동네에만 있는 할인·이벤트·날씨 맞춤 맛집/레시피·청년지원금·트렌드'를
@@ -615,6 +616,10 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
 
         // 4. 선택된 카테고리별 정돈된 추천 콘텐츠 피드
         _buildSelectedCategoryContent(),
+
+        // 5. 공유누리 공공 공간(#165 B안)
+        const SizedBox(height: OomuTokens.s32),
+        PublicSpaceSection(region: widget.currentLocation),
 
         const Padding(
           padding: OomuInsets.listBottomWithTabs,

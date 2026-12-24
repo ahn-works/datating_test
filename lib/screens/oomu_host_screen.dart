@@ -10,6 +10,7 @@ import '../ui/oomu_tokens.dart';
 import '../ui/oomu_sheet.dart';
 import '../widgets/place_search_map_modal.dart';
 import '../widgets/meetup_schedule_sheet.dart';
+import '../widgets/public_space_views.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:image_picker/image_picker.dart';
 import '../services/r2_storage_service.dart';
@@ -17,6 +18,7 @@ import '../utils/global_data.dart';
 import '../utils/meetup_schedule.dart';
 import '../utils/meetup_member_options.dart';
 import '../utils/oomu_ui_helpers.dart';
+import '../utils/public_spaces.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
 
@@ -154,6 +156,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   String? _selectedPlaceResolvedName;
   String _selectedPlaceAddress = '';
   String _selectedPlaceDistanceLabel = '';
+  PublicSpace? _pickedPublicSpace; // 공유누리 목록에서 고른 장소(#165)
   final Color textPrimary = OomuTokens.textPrimary;
   final Color textSecondary = OomuTokens.textSecondary;
   final Color surfaceColor = OomuTokens.bgCanvas;
@@ -1302,6 +1305,51 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     }
   }
 
+  void _pickPublicSpace(PublicSpace space) {
+    _placeDebounce?.cancel();
+    setState(() {
+      _pickedPublicSpace = space;
+      _locationController.text = space.placeLabel;
+      _locationError = null;
+      _selectedPlaceLat = space.lat;
+      _selectedPlaceLng = space.lng;
+      _selectedPlaceResolvedName = space.placeLabel;
+      _selectedPlaceAddress = space.shortAddress;
+      _selectedPlaceDistanceLabel =
+          NaverMapService.formatDistanceFromNeighborhood(space.lat, space.lng);
+    });
+  }
+
+  /// 스터디·회의·미팅 모임일 때 장소 아래에 공공 회의실을 권한다(#165 A안).
+  /// 다른 장소를 이미 고른 뒤에는 가리지 않게 숨긴다.
+  Widget _buildPublicSpacePicker() {
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _titleController,
+      builder: (context, title, _) {
+        // 글자를 고치면 좌표가 지워지므로, 저장될 좌표가 그 공간의 것일 때만 고른 상태다.
+        final space = _pickedPublicSpace;
+        final picked = space != null &&
+                space.lat == _selectedPlaceLat &&
+                space.lng == _selectedPlaceLng
+            ? space
+            : null;
+        final show = picked != null ||
+            (_selectedPlaceLat == null &&
+                suggestsMeetingRoom(
+                  subCategory: _selectedSubCategory,
+                  title: title.text,
+                  tags: _selectedCustomTags,
+                ));
+        if (!show) return const SizedBox.shrink();
+        return PublicSpacePicker(
+          region: globalData.userLocation.value,
+          selected: picked,
+          onSelect: _pickPublicSpace,
+        );
+      },
+    );
+  }
+
   Widget _buildLocationField(BuildContext context) {
     final hasError = _locationError != null;
     return Padding(
@@ -1525,6 +1573,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
               ),
             ),
           ],
+          _buildPublicSpacePicker(),
         ],
       ),
     );

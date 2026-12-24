@@ -31,6 +31,7 @@ import '../widgets/ugc_action_sheets.dart';
 import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
+import '../widgets/public_space_views.dart';
 import 'login_screen.dart';
 import '../ui/oomu_login_prompt.dart';
 import 'user_profile_screen.dart';
@@ -1111,6 +1112,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                               label: '장소',
                               value: locName,
                             ),
+                          if (_targetLat != null && _targetLng != null)
+                            NearbyParkingRow(
+                                lat: _targetLat!, lng: _targetLng!),
                           if (maxCapacity > 0 || memberCount > 0)
                             OomuInfoRow(
                               icon: Icons.group_outlined,
