@@ -618,8 +618,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'memberAvatars': globalData.userAvatar.value.isNotEmpty
             ? [globalData.userAvatar.value]
             : <String>[],
-        'deadline': MeetupSchedule.applicationDeadline(scheduledDateTime)
-            .toUtc()
+        'deadline': MeetupSchedule.fromKstWall(
+                MeetupSchedule.applicationDeadline(scheduledDateTime))
             .toIso8601String(),
         'closedByHost': false,
         'status': 'open',
@@ -630,7 +630,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'isFemaleOnly': _genderLimit.toString().contains('여'),
         'date': scheduleLabel,
         if (scheduledDateTime != null)
-          'scheduledAt': Timestamp.fromDate(scheduledDateTime),
+          'scheduledAt': Timestamp.fromDate(
+              MeetupSchedule.fromKstWall(scheduledDateTime)),
         'createdAt': FieldValue.serverTimestamp(),
       });
 
