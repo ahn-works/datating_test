@@ -184,16 +184,18 @@ async function leaveRoom(db, roomRef, uid, me) {
 }
 
 // 연락처의 번호는 회원이 직접 적은 값이라 남의 번호일 수 있다. 두 경우에만 지운다.
-//  - verified: 마지막 인증번호를 번호 주인이 맞게 넣었다(문자를 새로 보내면 false 로 돌아간다)
+//  - 번호 주인이 마지막 인증번호를 맞게 넣었고(verified, 문자를 새로 보내면 false 로 돌아간다) 그 번호를 쓰는 다른 회원이 없다
 //  - 문자 한도 기간이 지났다: 누구의 번호든 지워도 달라지는 것이 없다
-async function forgetPhone(db, phone) {
+async function forgetPhone(db, phone, uid) {
   if (!phone) return;
   const ref = db.collection('phone_verifications').doc(phone);
   await db.runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
     if (!data) return;
+    const users = await tx.get(db.collectionGroup('private').where('phone', '==', phone).limit(2));
+    const usedByOther = users.docs.some((d) => d.ref.parent.parent.id !== uid);
     const last = Math.max(Number(data.dayStart) || 0, Number(data.lastSentAt) || 0);
-    if (data.verified === true || Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
+    if ((data.verified === true && !usedByOther) || Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
   });
 }
 
@@ -217,7 +219,7 @@ async function deleteAccount({ db, auth, uid, deletePhotos }) {
   for (const ref of mine.rooms) await leaveRoom(db, ref, uid, mine);
   await deleteRefs(db, mine.messages);
   await deleteRefs(db, mine.single);
-  await forgetPhone(db, mine.phone);
+  await forgetPhone(db, mine.phone, uid);
   await deleteRefs(db, ['user_states', 'crowd_tag_limits', 'gps_verify_limits', 'contact_lookup_limits']
     .map((name) => db.collection(name).doc(uid)));
 

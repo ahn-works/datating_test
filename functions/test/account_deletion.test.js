@@ -362,6 +362,15 @@ test('방금 인증을 마친 내 번호는 가입한 날 탈퇴해도 남지 �
   assert.strictEqual(await exists('phone_verifications/01000000000'), false);
 });
 
+test('다른 회원이 쓰는 번호면 그 회원이 인증을 마쳤어도 문자 한도를 풀지 않는다', async () => {
+  const now = Date.now();
+  const victim = { verified: true, sendsToday: 10, dayStart: now - 1000, lastSentAt: now - 1000 };
+  await db.doc('phone_verifications/01012345678').set(victim);
+  await db.doc(`users/${ME}/private/contact`).set({ phone: '010-1234-5678' });
+  await run();
+  assert.deepStrictEqual(await get('phone_verifications/01012345678'), victim);
+});
+
 test('승인을 기다리던 모임의 이웃 합류 안내는 이름이 같아도 그대로다', async () => {
   const notice = '🎉 이웃님이 모임장 승인으로 단톡방에 합류했어요!';
   await db.doc(`meetups/m_wait/applications/${ME}`).update({ nickname: '이웃' });
