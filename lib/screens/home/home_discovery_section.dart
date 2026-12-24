@@ -7,6 +7,7 @@ import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
 import '../../utils/discovery_load.dart';
+import '../../utils/event_region.dart';
 import '../../utils/trend_sheet_groups.dart';
 import '../../widgets/discovery_failure_band.dart';
 import '../../utils/korean_text.dart';
@@ -114,12 +115,9 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
 
     if (filter == '우리동네') {
       if (loc.isEmpty || loc == '지역 미확인') return false;
-      final firstToken = widget.currentLocation.trim().split(' ').first;
       return item['isSuggested'] == true ||
           item['isMyNeighborhood'] == true ||
-          loc.contains('여수') ||
-          loc.contains('화장') ||
-          (firstToken.isNotEmpty && loc.contains(firstToken));
+          EventRegion.isNearby(widget.currentLocation, item);
     }
     if (filter == '콘서트') {
       return cat.contains('공연·콘서트') ||
