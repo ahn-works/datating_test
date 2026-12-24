@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../ui/oomu_theme.dart';
 import '../ui/oomu_tokens.dart';
 import 'global_data.dart';
-import 'meetup_distance.dart';
+import 'location_helper.dart';
 
 /// OOMU 공통 UI/데이터 정규화 헬퍼 및 테마 토큰 (docs/OOMU_UI_GUIDE.md 60-30-10 단일 기준)
 class OomuUiHelpers {
@@ -338,9 +338,8 @@ class OomuUiHelpers {
   }
 
   /// 모임용 지역 판정. 장소 글자에 동네가 없어도('조선다방') 저장된 좌표가
-  /// 설정 동네 중심 [meetupRadiusMeters] 안이면 우리 동네다(#151).
-  static const double meetupRadiusMeters = 3000;
-
+  /// 가리키는 동네(3km 안의 가장 가까운 곳)에 글자와 같은 규칙을 적용한다(#151).
+  /// 거리만 보면 옆 구 모임까지 섞이므로 지역 규칙은 하나만 둔다.
   static bool matchesMeetupRegion(
       String currentLocation, Map<String, dynamic> meetup) {
     final location = (meetup['location'] ?? '').toString();
@@ -348,10 +347,9 @@ class OomuUiHelpers {
     final lat = meetup['lat'];
     final lng = meetup['lng'];
     if (lat is! num || lng is! num) return false;
-    final distance = MeetupDistance.fromNeighborhood(
-        lat.toDouble(), lng.toDouble(),
-        userLocation: currentLocation);
-    return distance != null && distance.meters <= meetupRadiusMeters;
+    final dong =
+        LocationHelper.nearestDongName(lat.toDouble(), lng.toDouble());
+    return dong != null && matchesRegionFilter(currentLocation, dong);
   }
 
   /// 12. OOMU 공통 ThemeData (정의는 lib/ui/oomu_theme.dart 단일 원천)

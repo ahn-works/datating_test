@@ -26,10 +26,22 @@ void main() {
       expect(match(_meetup('a', '조선다방', lat: 34.7760, lng: 127.6460)), isTrue);
     });
 
-    test('좌표가 3km 밖이면 계속 제외', () {
+    test('다른 지역 좌표는 계속 제외', () {
       expect(match(_meetup('a', '별다방', lat: 37.5113, lng: 126.9214)), isFalse);
-      // 북쪽으로 약 4km
-      expect(match(_meetup('a', '별다방', lat: 34.8110, lng: 127.6450)), isFalse);
+    });
+
+    test('가까워도 다른 구의 모임은 섞이지 않는다', () {
+      // 노량진동에서 신길동까지 약 2km
+      final sinGil = _meetup('a', '별다방', lat: 37.5113, lng: 126.9214);
+      expect(
+          OomuUiHelpers.matchesMeetupRegion('서울 동작구 노량진동', sinGil), isFalse);
+      expect(
+          OomuUiHelpers.matchesMeetupRegion('서울 영등포구 신길동', sinGil), isTrue);
+    });
+
+    test('좌표표에 없는 동네 사용자에게도 같은 시의 모임이 보인다', () {
+      final cafe = _meetup('a', '조선다방', lat: 34.7760, lng: 127.6460);
+      expect(OomuUiHelpers.matchesMeetupRegion('전남 여수시 봉산동', cafe), isTrue);
     });
 
     test('좌표가 없거나 이상하면 전처럼 글자로만 본다', () {
