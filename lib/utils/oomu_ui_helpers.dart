@@ -226,10 +226,17 @@ class OomuUiHelpers {
     // '마포구 성산동') 낱말이 들어 있어도 여수가 아니다(#160).
     final currentIsYeosu = _isYeosuArea(current);
     final city = _cityName(current);
+    final itemAddress = _bracketAddress(item) ?? item;
     final itemIsYeosu = _isYeosuArea(item) &&
-        (currentIsYeosu || city == null || !item.contains(city));
+        (currentIsYeosu || city == null || !itemAddress.contains(city));
     // 동 이름이 같아도('교동') 다른 지역 사용자에게 여수 장소는 보이지 않는다.
-    if (!currentIsYeosu && itemIsYeosu && item.contains('여수')) return 0;
+    // 상호의 '여수'('여수밤바다')가 아니라 주소가 여수라고 말할 때만이다.
+    if (!currentIsYeosu &&
+        itemIsYeosu &&
+        itemAddress.split(RegExp(r'\s+')).take(2).any(
+            (word) => word == '여수' || word == '여수시')) {
+      return 0;
+    }
 
     // 1. Exact dong/eup/myeon/ga match -> Score 3
     for (final p in parts.reversed) {
@@ -340,9 +347,19 @@ class OomuUiHelpers {
   ];
 
   static bool _isYeosuArea(String text) {
-    final district = _districtOf(text);
+    final address = _bracketAddress(text) ?? text;
+    final district = _districtOf(address);
     if (district != null && district != '여수시') return false;
-    return _yeosuCluster.any(text.contains);
+    return _yeosuCluster.any(address.contains);
+  }
+
+  /// 저장 형식 "상호 (시도 시군구 동)" 의 괄호 안 주소. 주소가 없으면 null.
+  static String? _bracketAddress(String text) {
+    for (final match in RegExp(r'\(([^()]+)\)').allMatches(text)) {
+      final inner = match.group(1)!.trim();
+      if (_districtOf(inner) != null) return inner;
+    }
+    return null;
   }
 
   static const _provinceWords = {
@@ -365,7 +382,7 @@ class OomuUiHelpers {
     if (const {'중구', '동구', '서구', '남구', '북구'}.contains(word)) return word;
     final isDistrict = word.length >= 3 &&
         RegExp(r'^[가-힣]+[시군구]$').hasMatch(word) &&
-        !RegExp(r'(입구|출구|지구|축구|농구|야구|당구|탁구|낚시|문구|장군|친구|도시|전시)$')
+        !RegExp(r'(입구|출구|지구|항구|축구|농구|야구|당구|탁구|낚시|문구|장군|친구|도시|전시)$')
             .hasMatch(word);
     return isDistrict ? word : null;
   }
