@@ -183,21 +183,18 @@ Future<List<PublicSpace>> loadPublicSpacesNearRegion(
   return fetchPublicSpaces(type, center.lat, center.lng);
 }
 
+// 제목은 아무 말이나 들어오므로 뜻이 분명한 표현만 둔다. '책'·'강의'·'미팅'처럼
+// 다른 말에도 흔한 낱말은 '책모임', '팀 미팅'같이 묶어서만 본다('산책 모임', '3:3 미팅' 제외).
+final _meetingRoomPhrases = RegExp(r'스터디|세미나|모각코|북\s?클럽|조별\s?과제'
+    r'|공부(?!터)|(?<!구)독서|토론(?!토)|(?<![산대정])책\s?(?:모임|읽)'
+    r'|(?<![가-힣])회의(?!감|적)|(?:정기|주민|동아리|화상|임원|운영|팀)\s?회의'
+    r'|(?:팀|업무|비즈니스)\s?미팅');
+
 /// 공공 회의실을 권할 만한 모임인지(스터디·회의·미팅).
 bool suggestsMeetingRoom({
   required String subCategory,
   String title = '',
   Iterable<String> tags = const [],
-}) {
-  if (subCategory.startsWith('소셜 게더링')) return true;
-  final text = [title, ...tags].join(' ');
-  // '한강의', '정책', '교회의', '토론토'처럼 다른 말 속에 든 낱말은 세지 않는다.
-  if (RegExp('스터디|공부|독서|세미나|모각코|코딩|면접|토론(?!토)'
-          '|(?<![가-힣])(?:강의|회의|책(?!임|상))')
-      .hasMatch(text)) {
-    return true;
-  }
-  // '3:3 미팅'은 소개팅이다.
-  return text.contains('미팅') &&
-      !RegExp(r'소개팅|\d\s*[:대]\s*\d').hasMatch('$subCategory $text');
-}
+}) =>
+    subCategory.startsWith('소셜 게더링') ||
+    _meetingRoomPhrases.hasMatch([title, ...tags].join(' '));

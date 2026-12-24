@@ -158,9 +158,13 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
   Widget build(BuildContext context) {
     final spaces = _spaces;
     if (_failed && _noRegion) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: OomuTokens.s12),
-        child: Text('동네를 먼저 설정하면 가까운 곳을 보여 드려요', style: _captionStyle),
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: OomuTokens.s12),
+        child: Text(
+            widget.region.trim().isEmpty
+                ? '동네를 먼저 설정하면 가까운 곳을 보여 드려요'
+                : '우리 동네 위치를 찾지 못했어요',
+            style: _captionStyle),
       );
     }
     if (_failed) {

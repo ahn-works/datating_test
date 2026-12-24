@@ -139,18 +139,25 @@ void main() {
     expect(boxColor(iconBox(find.byType(OomuSheet))), OomuTokens.surfaceMuted);
   });
 
-  testWidgets('동네를 찾지 못하면 다시 시도 대신 동네 설정을 안내한다', (tester) async {
-    await pump(
-        tester,
-        PublicSpacePicker(
-            region: '',
-            selected: null,
-            onSelect: (_) {},
-            loader: (_, __) async =>
-                throw const PublicSpaceException('REGION_NOT_FOUND')));
-    await tester.pumpAndSettle();
-    expect(find.text('다시 시도'), findsNothing);
+  testWidgets('동네가 없을 때와 동네 위치를 못 찾았을 때를 구분해 안내한다', (tester) async {
+    Future<void> show(String region) async {
+      await pump(
+          tester,
+          PublicSpacePicker(
+              key: UniqueKey(),
+              region: region,
+              selected: null,
+              onSelect: (_) {},
+              loader: (_, __) async =>
+                  throw const PublicSpaceException('REGION_NOT_FOUND')));
+      await tester.pumpAndSettle();
+      expect(find.text('다시 시도'), findsNothing);
+    }
+
+    await show('');
     expect(find.text('동네를 먼저 설정하면 가까운 곳을 보여 드려요'), findsOneWidget);
+    await show('고흥군 봉래면');
+    expect(find.text('우리 동네 위치를 찾지 못했어요'), findsOneWidget);
   });
 
   testWidgets('B: 실패하면 다시 시도할 수 있고, 없으면 없다고 말한다', (tester) async {
