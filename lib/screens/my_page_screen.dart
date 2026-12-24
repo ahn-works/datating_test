@@ -83,6 +83,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
         col.where('hostUid', isEqualTo: uid).get(),
         col.where('creatorId', isEqualTo: uid).get(),
         if (nick.isNotEmpty) col.where('hostName', isEqualTo: nick).get(),
+        if (nick.isNotEmpty) col.where('host', isEqualTo: nick).get(),
       ]);
       final meetups = <Map<String, dynamic>>[];
       for (final snap in results) {
