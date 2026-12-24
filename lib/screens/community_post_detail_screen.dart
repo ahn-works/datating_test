@@ -1609,7 +1609,7 @@ class _CommunityPostDetailScreenState extends State<CommunityPostDetailScreen> {
                             color: OomuTokens.textPrimary,
                           ),
                           decoration: const InputDecoration(
-                            hintText: '이웃들과 나눌 따뜻한 댓글을 입력하세요...',
+                            hintText: '댓글을 남겨 주세요',
                             hintStyle: TextStyle(
                               color: OomuTokens.textMuted,
                               fontSize: OomuTokens.fs14,
