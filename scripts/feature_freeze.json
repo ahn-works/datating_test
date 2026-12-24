@@ -1,4 +1,24 @@
 {
   "_설명": "100% 통과해 고정한 기능과 그 파일 목록. 기준: docs/OOMU_풀스택_검사기준.md 5장, 사람용 목록: docs/FEATURE_FREEZE.md. 여기 적힌 경로가 바뀐 push 는 Branch CI 가 실패시킨다. 해제는 대표 승인 후 커밋 메시지에 [freeze-unlock: 기능 이름].",
-  "features": []
+  "features": [
+    {
+      "name": "사진 업로드·표시·삭제(Cloudflare)",
+      "frozen_on": "2026-11-30",
+      "frozen_commit": "05bbab5",
+      "report": "docs/reports/검사보고서_20261130_사진업로드_5차.md",
+      "paths": [
+        "lib/services/r2_storage_service.dart",
+        "workers/oomu-upload/worker.js",
+        "workers/oomu-upload/wrangler.toml",
+        "lib/utils/image_compressor.dart",
+        "lib/utils/image_compressor_stub.dart",
+        "lib/utils/image_compressor_web.dart",
+        "test/r2_storage_test.dart"
+      ],
+      "tests": [
+        "test/r2_storage_test.dart",
+        "test/balanced_text_keep_all_test.dart"
+      ]
+    }
+  ]
 }

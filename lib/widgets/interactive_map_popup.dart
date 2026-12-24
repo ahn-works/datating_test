@@ -1,18 +1,20 @@
-import '../services/kakao_map_service.dart';
+import '../services/naver_map_service.dart';
+import '../utils/meetup_distance.dart';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import 'package:latlong2/latlong.dart';
-import 'kakao_map_view.dart';
+import 'naver_map_view.dart';
 
 class InteractiveMapPopup extends StatefulWidget {
   final LatLng initialCenter;
   final String locationName;
-  final String kakaoLink;
+  final String mapLink;
 
   const InteractiveMapPopup({
     super.key,
     required this.initialCenter,
     required this.locationName,
-    required this.kakaoLink,
+    required this.mapLink,
   });
 
   @override
@@ -29,7 +31,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
   }
 
   Future<void> _calcDistance() async {
-    final text = await KakaoMapService.getDistanceTextFromCurrent(
+    final text = await MeetupDistance.textFromCurrent(
       widget.initialCenter.latitude,
       widget.initialCenter.longitude,
     );
@@ -42,16 +44,16 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
   Widget build(BuildContext context) {
     return Dialog(
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(OomuTokens.r24)),
       clipBehavior: Clip.antiAlias,
       child: SizedBox(
         width: double.infinity,
         height: MediaQuery.of(context).size.height * 0.72,
         child: Stack(
           children: [
-            // 1. Genuine Kakao Map View (Official Kakao Maps SDK & Tiles)
+            // 1. 네이버 지도 뷰
             Positioned.fill(
-              child: KakaoMapView(
+              child: NaverMapView(
                 lat: widget.initialCenter.latitude,
                 lng: widget.initialCenter.longitude,
                 locationName: widget.locationName,
@@ -94,7 +96,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                             widget.locationName,
                             style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 16,
+                                fontSize: OomuTokens.fs16,
                                 fontWeight: FontWeight.bold),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -105,15 +107,15 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF03C75A),
-                                  borderRadius: BorderRadius.circular(4),
+                                  color: OomuTokens.naverGreen,
+                                  borderRadius: BorderRadius.circular(OomuTokens.r4),
                                 ),
                                 child: const Text(
                                   '네이버 지도',
                                   style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w900),
+                                      fontSize: OomuTokens.fs11,
+                                      fontWeight: FontWeight.w700),
                                 ),
                               ),
                               const SizedBox(width: 6),
@@ -121,7 +123,7 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                                 _distanceText,
                                 style: const TextStyle(
                                     color: Colors.white70,
-                                    fontSize: 11.5,
+                                    fontSize: OomuTokens.fs12,
                                     fontWeight: FontWeight.w600),
                               ),
                             ],
@@ -143,48 +145,48 @@ class _InteractiveMapPopupState extends State<InteractiveMapPopup> {
                 children: [
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => KakaoMapService.launchNaverMap(
+                      onPressed: () => NaverMapService.launchNaverMap(
                         widget.locationName,
                         lat: widget.initialCenter.latitude,
                         lng: widget.initialCenter.longitude,
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
-                            const Color(0xFF03C75A), // Naver Green
+                            OomuTokens.naverGreen, // Naver Green
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                            borderRadius: BorderRadius.circular(OomuTokens.r14)),
                         elevation: 3,
                       ),
                       icon: const Icon(Icons.my_location_rounded, size: 18),
                       label: const Text('네이버 지도 보기',
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w800)),
+                              fontSize: OomuTokens.fs14, fontWeight: FontWeight.w700)),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () => KakaoMapService.launchNaverDirections(
+                      onPressed: () => NaverMapService.launchNaverDirections(
                         widget.locationName,
                         lat: widget.initialCenter.latitude,
                         lng: widget.initialCenter.longitude,
                       ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor:
-                            const Color(0xFF191919), // Midnight Black
+                            OomuTokens.kakaoText, // Midnight Black
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14)),
+                            borderRadius: BorderRadius.circular(OomuTokens.r14)),
                         elevation: 3,
                       ),
                       icon: const Icon(Icons.directions_rounded,
-                          size: 18, color: Color(0xFF03C75A)),
+                          size: 18, color: OomuTokens.naverGreen),
                       label: const Text('네이버 길찾기',
                           style: TextStyle(
-                              fontSize: 14, fontWeight: FontWeight.w800)),
+                              fontSize: OomuTokens.fs14, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ],

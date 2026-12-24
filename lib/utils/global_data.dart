@@ -218,15 +218,15 @@ class GlobalData {
       myPostsCount.value = (data['postCount'] as num).toInt();
     }
     if (data['savedMeetups'] is List && (data['savedMeetups'] as List).isNotEmpty) {
-      savedMeetups.value = (data['savedMeetups'] as List)
+      savedMeetups.value = dropRecentlyUnliked((data['savedMeetups'] as List)
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .where((m) => (m['title'] ?? '').toString() != '찜한 모임')
-          .toList();
+          .toList());
     } else if (data['savedMeetupIds'] is List && (data['savedMeetupIds'] as List).isNotEmpty) {
-      savedMeetups.value = (data['savedMeetupIds'] as List)
+      savedMeetups.value = dropRecentlyUnliked((data['savedMeetupIds'] as List)
           .map((id) => <String, dynamic>{'id': id.toString(), '_pending': true})
-          .toList();
+          .toList());
     }
     if (data['blockedUsers'] is List) {
       blockedUsers.value = (data['blockedUsers'] as List)
@@ -396,7 +396,7 @@ class GlobalData {
     if (requestGeneration != null && requestGeneration != _syncGeneration) {
       return;
     }
-    savedMeetups.value = loadedMeetups;
+    savedMeetups.value = dropRecentlyUnliked(loadedMeetups);
     if (orphanIds.isNotEmpty && _canSyncUserDoc) {
       try {
         await FirebaseFirestore.instance.collection('users').doc(uid).set({
@@ -672,7 +672,8 @@ class GlobalData {
     }
   }
 
-  Future<void> submitReport({
+  /// 신고를 기록한다. 서버 저장까지 성공하면 true, 실패하면 false(화면은 실패 안내를 띄운다).
+  Future<bool> submitReport({
     required String targetType,
     required String targetId,
     required String targetUser,
@@ -713,8 +714,17 @@ class GlobalData {
         'status': 'pending_review',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      return true;
     } catch (e) {
       debugPrint('[GlobalData] Firestore submitReport error: $e');
+      // 서버에 못 보냈는데 "접수됨"으로 남지 않게 내역 상태를 바꾼다.
+      final failed = List<Map<String, dynamic>>.from(reportHistory.value);
+      final i = failed.indexWhere((r) => r['id'] == reportEntry['id']);
+      if (i >= 0) {
+        failed[i] = {...failed[i], 'status': '전송 안 됨 (다시 시도해 주세요)'};
+        reportHistory.value = failed;
+      }
+      return false;
     }
   }
 
@@ -724,30 +734,86 @@ class GlobalData {
         .any((m) => (m['id'] ?? m['title'])?.toString() == id);
   }
 
-  void toggleFavorite(Map<String, dynamic> meetup) {
+  /// 방금 해제한 찜(id → 해제 시각). 해제 직후 서버에서 늦게 도착한 옛 목록이
+  /// 화면을 덮어써 '일부 모임을 불러오지 못했어요'가 뜨는 것을 막는다.
+  final Map<String, DateTime> _recentlyUnliked = {};
+  static const Duration _unlikeGrace = Duration(seconds: 30);
+
+  /// 서버에서 받은 찜 목록에서 방금(30초 안) 해제한 모임을 뺀다.
+  @visibleForTesting
+  List<Map<String, dynamic>> dropRecentlyUnliked(
+      List<Map<String, dynamic>> list,
+      {DateTime? now}) {
+    final at = now ?? DateTime.now();
+    _recentlyUnliked.removeWhere((_, t) => at.difference(t) > _unlikeGrace);
+    if (_recentlyUnliked.isEmpty) return list;
+    return list
+        .where((m) => !_recentlyUnliked.containsKey((m['id'] ?? m['title'])?.toString()))
+        .toList();
+  }
+
+  /// 테스트에서 찜 저장(Firestore)을 대신하는 자리. 운영 코드에서는 항상 null.
+  @visibleForTesting
+  Future<void> Function(String uid, String id, bool isAdding, int count)?
+      debugFavoriteWriter;
+
+  /// 찜/해제. 화면(`savedMeetups`)은 바로 바꾸고, 서버 저장이 거절·실패하면
+  /// 그 한 건만 원래대로 되돌리고 `false` 를 돌려준다(호출한 화면이 안내를 띄운다).
+  /// 저장할 수 없는 상태(게스트·Firebase 없음)는 화면 상태만 바꾸고 `true`.
+  Future<bool> toggleFavorite(Map<String, dynamic> meetup) async {
     final list = List<Map<String, dynamic>>.from(savedMeetups.value);
     final id = (meetup['id'] ?? meetup['title'])?.toString();
-    if (id == null || id.isEmpty) return;
+    if (id == null || id.isEmpty) return false;
     final index =
         list.indexWhere((m) => (m['id'] ?? m['title'])?.toString() == id);
     final bool isAdding = index < 0;
+    final snapshot = Map<String, dynamic>.from(
+        isAdding ? meetup : Map<String, dynamic>.from(list[index]));
     if (!isAdding) {
       list.removeAt(index);
     } else {
       list.insert(0, Map<String, dynamic>.from(meetup));
     }
     savedMeetups.value = list;
+    if (isAdding) {
+      _recentlyUnliked.remove(id);
+    } else {
+      _recentlyUnliked[id] = DateTime.now();
+    }
 
-    if (_canSyncUserDoc) {
-      try {
-        FirebaseFirestore.instance.collection('users').doc(activeUserId).set({
+    final writer = debugFavoriteWriter;
+    if (writer == null && !_canSyncUserDoc) return true;
+    final uid = activeUserId;
+    final int requestSession = _sessionGeneration;
+    try {
+      if (writer != null) {
+        await writer(uid, id, isAdding, list.length);
+      } else {
+        await FirebaseFirestore.instance.collection('users').doc(uid).set({
           'savedMeetupCount': list.length,
           'savedMeetupIds': isAdding
               ? FieldValue.arrayUnion([id])
               : FieldValue.arrayRemove([id]),
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-      } catch (_) {}
+      }
+      return true;
+    } catch (e) {
+      debugPrint('[GlobalData] toggleFavorite 저장 실패($id): $e');
+      // 그 사이 계정이 바뀌었으면 새 계정의 찜은 건드리지 않는다.
+      if (isActiveSession(requestSession, uid)) {
+        final current = List<Map<String, dynamic>>.from(savedMeetups.value);
+        final at = current
+            .indexWhere((m) => (m['id'] ?? m['title'])?.toString() == id);
+        if (isAdding && at >= 0) {
+          current.removeAt(at);
+        } else if (!isAdding && at < 0) {
+          current.insert(0, snapshot);
+          _recentlyUnliked.remove(id);
+        }
+        savedMeetups.value = current;
+      }
+      return false;
     }
   }
 

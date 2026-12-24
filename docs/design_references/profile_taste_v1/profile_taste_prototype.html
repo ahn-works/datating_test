@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OOMU (우무) — 프로필 온보딩 & 시안 A 상세보기 프로덕션 UI</title>
+  <!-- Pretendard Font -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#F2F0EC',
+            appBg: '#F7F6F4',
+            appWarm: '#EFECE7',
+            surface: '#FFFFFF',
+            ink: '#141517',
+            inkSub: '#52565E',
+            inkMuted: '#8C919B',
+            line: '#E6E4DF',
+            brand: '#D95D39',
+            brandSoft: '#FDF3F0',
+            trust: '#1B7F5C',
+            trustSoft: '#EFF8F4',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #F2F0EC;
+      color: #141517;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .iphone-shell {
+      box-shadow:
+        0 28px 60px -14px rgba(20, 21, 23, 0.22),
+        0 0 0 1px rgba(20, 21, 23, 0.1),
+        inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+    }
+    .hairline-b {
+      border-bottom: 1px solid #E6E4DF;
+    }
+    .hairline-t {
+      border-top: 1px solid #E6E4DF;
+    }
+    .hairline-all {
+      border: 1px solid #E6E4DF;
+    }
+
+    /* 8pt 스페이싱 가이드 오버레이 (토글 ON 시에만 노출) */
+    .grid-guide {
+      display: none;
+      pointer-events: none;
+    }
+    .spacing-guide-on .grid-guide {
+      display: flex;
+    }
+    .spacing-guide-on .tap-node {
+      outline: 1px dashed rgba(27, 127, 92, 0.55);
+      outline-offset: -1px;
+    }
+    .guide-tag {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 9px;
+      font-weight: 700;
+      line-height: 1;
+      padding: 2px 5px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    /* 인앱 바텀시트 트랜지션 */
+    .sheet-mask {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-mask.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-box {
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-mask.active .sheet-box {
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== 상단 프로덕션 워크스페이스 바 ==================== -->
+  <header class="sticky top-0 z-50 bg-[#F2F0EC]/92 backdrop-blur-xl hairline-b">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      
+      <!-- 좌측 브랜드 마크 -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-7 h-7 rounded-[8px] bg-ink text-white flex items-center justify-center text-[11px] font-bold tracking-tight">
+          OO
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-[14px] font-bold tracking-[-0.025em] text-ink">OOMU Production UI</span>
+          <span class="hidden sm:inline-flex px-2 py-0.5 rounded-[5px] bg-surface hairline-all text-[11px] font-medium text-inkSub">
+            390 × 844px · 4/8pt Grid
+          </span>
+        </div>
+      </div>
+
+      <!-- 중앙 뷰 모드 & 스텝 점퍼 -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <!-- 뷰 모드 스위처 -->
+        <div class="flex items-center gap-1 bg-black/[0.05] p-1 rounded-[10px] shrink-0">
+          <button onclick="setViewMode('DUAL')" data-vmode="DUAL" class="vmode-btn px-2.5 py-1 rounded-[7px] text-[12px] font-semibold transition whitespace-nowrap">
+            온보딩 + 시안A 실시간 프리뷰 (2-Up)
+          </button>
+          <button onclick="setViewMode('ONBOARDING')" data-vmode="ONBOARDING" class="vmode-btn px-2.5 py-1 rounded-[7px] text-[12px] font-semibold transition whitespace-nowrap">
+            온보딩 단독 뷰
+          </button>
+          <button onclick="setViewMode('PROFILE')" data-vmode="PROFILE" class="vmode-btn px-2.5 py-1 rounded-[7px] text-[12px] font-semibold transition whitespace-nowrap">
+            시안A 프로필 단독 뷰
+          </button>
+        </div>
+
+        <!-- 스텝 빠른 이동 필 -->
+        <div id="step-jumper" class="flex items-center gap-1 bg-surface hairline-all p-1 rounded-[10px] shrink-0">
+          ${[1, 2, 3, 4, 5].map(s => `
+            <button onclick="jumpStep(${s})" data-sjump="${s}" class="sjump-btn px-2 py-1 rounded-[6px] text-[11px] font-semibold tabular-nums transition">
+              Step ${s}
+            </button>
+          `).join('')}
+        </div>
+      </div>
+
+      <!-- 우측 8pt 스페이싱 가이드 토글 -->
+      <div class="flex items-center justify-end shrink-0">
+        <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-surface hover:bg-appBg hairline-all px-3 py-1.5 rounded-[9px] transition">
+          <span class="text-[11.5px] font-semibold text-ink">8pt 스페이싱 가이드</span>
+          <div class="relative">
+            <input type="checkbox" id="guide-switch" class="sr-only peer" onchange="toggleSpacingGuide()" />
+            <div class="w-7 h-4 bg-zinc-300 rounded-full peer peer-checked:after:translate-x-3 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-trust"></div>
+          </div>
+        </label>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- ==================== 메인 2-Up / 단독 스테이지 ==================== -->
+  <main id="stage-root" class="flex-1 py-6 sm:py-8 px-4 sm:px-6 flex flex-col items-center justify-center">
+    <div id="devices-wrapper" class="w-full max-w-[1040px] flex flex-col lg:flex-row items-center lg:items-start justify-center gap-8 xl:gap-14">
+
+      <!-- ==================== LEFT DEVICE: 5-Step Onboarding ==================== -->
+      <div id="left-device-wrap" class="flex flex-col items-center shrink-0">
+        <div class="h-[32px] mb-2.5 flex items-center gap-2 text-[12px] font-semibold text-inkSub">
+          <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+          <span>가입 온보딩 설정 플로우</span>
+          <span class="text-inkMuted font-normal tabular-nums">(390 × 844px)</span>
+        </div>
+
+        <div class="relative w-[390px] max-w-[calc(100vw-32px)] h-[844px] bg-[#141517] rounded-[48px] p-[10px] iphone-shell">
+          <!-- Dynamic Island -->
+          <div class="absolute top-[19px] left-1/2 -translate-x-1/2 w-[108px] h-[28px] bg-black rounded-full z-40 flex items-center justify-end px-2.5 pointer-events-none">
+            <div class="w-2.5 h-2.5 rounded-full bg-[#1D1F24] border border-white/10"></div>
+          </div>
+
+          <!-- iOS Screen -->
+          <div class="relative w-full h-full rounded-[38px] overflow-hidden bg-surface text-ink flex flex-col">
+            <!-- iOS Status Bar -->
+            <div class="h-[46px] px-7 pt-3 flex items-center justify-between text-[12px] font-semibold tabular-nums text-ink shrink-0">
+              <span>9:41</span>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3ZM12 9C9.3 9 6.81 9.89 4.8 11.4L6.6 13.8C8.1 12.67 9.97 12 12 12C14.03 12 15.9 12.67 17.4 13.8L19.2 11.4C17.19 9.89 14.7 9 12 9Z"/></svg>
+                <div class="w-[21px] h-[10px] border border-current rounded-[3px] p-[1.5px] flex items-center">
+                  <div class="w-4/5 h-full bg-current rounded-[1px]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Onboarding App Mount -->
+            <div id="onboarding-screen" class="flex-1 flex flex-col overflow-hidden relative"></div>
+
+            <!-- Completion Bottom Sheet -->
+            <div id="complete-sheet-mask" class="sheet-mask absolute inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end" onclick="if(event.target===this) closeCompleteSheet()">
+              <div class="sheet-box w-full bg-surface text-ink rounded-t-[26px] px-5 pt-3 pb-8 shadow-2xl">
+                <div class="w-9 h-1 bg-ink/15 rounded-full mx-auto mb-4"></div>
+                <div id="complete-sheet-content"></div>
+              </div>
+            </div>
+
+            <!-- Home Indicator -->
+            <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-[132px] h-[4.5px] rounded-full z-40 pointer-events-none bg-ink/20"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== RIGHT DEVICE: Variant A Profile Detail ==================== -->
+      <div id="right-device-wrap" class="flex flex-col items-center shrink-0">
+        <!-- 상단 데이터 소스 스위처 -->
+        <div class="h-[32px] mb-2.5 flex items-center gap-1 bg-surface hairline-all p-0.5 rounded-[9px]">
+          <button onclick="setDataSource('LIVE')" data-dsrc="LIVE" class="dsrc-btn px-2.5 py-1 rounded-[7px] text-[11.5px] font-semibold transition whitespace-nowrap">
+            실시간 입력 데이터
+          </button>
+          <button onclick="setDataSource('FALLBACK')" data-dsrc="FALLBACK" class="dsrc-btn px-2.5 py-1 rounded-[7px] text-[11.5px] font-semibold transition whitespace-nowrap">
+            미입력 Fallback 미리보기
+          </button>
+        </div>
+
+        <div class="relative w-[390px] max-w-[calc(100vw-32px)] h-[844px] bg-[#141517] rounded-[48px] p-[10px] iphone-shell">
+          <!-- Dynamic Island -->
+          <div class="absolute top-[19px] left-1/2 -translate-x-1/2 w-[108px] h-[28px] bg-black rounded-full z-40 flex items-center justify-end px-2.5 pointer-events-none">
+            <div class="w-2.5 h-2.5 rounded-full bg-[#1D1F24] border border-white/10"></div>
+          </div>
+
+          <!-- iOS Screen -->
+          <div class="relative w-full h-full rounded-[38px] overflow-hidden bg-surface text-ink flex flex-col">
+            <!-- iOS Status Bar (Over Hero Image) -->
+            <div class="absolute top-0 inset-x-0 h-[46px] z-30 px-7 pt-3 flex items-center justify-between text-[12px] font-semibold tabular-nums text-white pointer-events-none">
+              <span>9:41</span>
+              <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 21L15.6 16.2C14.6 15.45 13.35 15 12 15C10.65 15 9.4 15.45 8.4 16.2L12 21ZM12 3C7.95 3 4.21 4.34 1.2 6.6L3 9C5.5 7.12 8.62 6 12 6C15.38 6 18.5 7.12 21 9L22.8 6.6C19.79 4.34 16.05 3 12 3ZM12 9C9.3 9 6.81 9.89 4.8 11.4L6.6 13.8C8.1 12.67 9.97 12 12 12C14.03 12 15.9 12.67 17.4 13.8L19.2 11.4C17.19 9.89 14.7 9 12 9Z"/></svg>
+                <div class="w-[21px] h-[10px] border border-current rounded-[3px] p-[1.5px] flex items-center">
+                  <div class="w-4/5 h-full bg-current rounded-[1px]"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Variant A Profile Mount -->
+            <div id="profile-screen" class="w-full h-full relative overflow-hidden"></div>
+
+            <!-- Trust Verification Sheet -->
+            <div id="trust-sheet-mask" class="sheet-mask absolute inset-0 z-50 bg-black/45 backdrop-blur-[2px] flex items-end" onclick="if(event.target===this) closeTrustSheet()">
+              <div class="sheet-box w-full bg-surface text-ink rounded-t-[26px] px-5 pt-3 pb-8 shadow-2xl">
+                <div class="w-9 h-1 bg-ink/15 rounded-full mx-auto mb-4"></div>
+                <div id="trust-sheet-content"></div>
+              </div>
+            </div>
+
+            <!-- Home Indicator -->
+            <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-[132px] h-[4.5px] rounded-full z-40 pointer-events-none bg-ink/20"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- In-App Toast -->
+  <div id="toast-bar" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <!-- ==================== PRODUCTION JAVASCRIPT ==================== -->
+  <script>
+    /* ==========================================================================
+       1. 1.5px Geometric SVG Icons (Zero Emojis Guaranteed)
+       ========================================================================== */
+    const ICON = {
+      back: `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>`,
+      check: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`,
+      pin: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
+      shield: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>`,
+      thermometer: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/></svg>`,
+      user: `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+      refresh: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>`,
+      plus: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`,
+      search: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`,
+      bookmark: `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+      bookmarkFill: `<svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`,
+      more: `<svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>`,
+      chevronRight: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>`,
+      clock: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+      glass: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8 22h8M12 15v7M6 3h12l-1.5 9a4.5 4.5 0 0 1-9 0L6 3z"/></svg>`,
+      flame: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+      activity: `<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`,
+    };
+
+    /* ==========================================================================
+       2. Production Master Datasets (Zero Emojis)
+       ========================================================================== */
+    const PORTRAIT_SAMPLES = [
+      {
+        url: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=900&q=85',
+        fallback: 'linear-gradient(155deg, #2D2621 0%, #5B4739 48%, #8A6D57 100%)',
+        tag: '가입 등록 기본 사진',
+      },
+      {
+        url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=85',
+        fallback: 'linear-gradient(155deg, #3A3834 0%, #6D675E 50%, #9E9689 100%)',
+        tag: '교체된 일상 무드 사진',
+      },
+    ];
+
+    const BIO_PRESETS = [
+      '퇴근 후 가볍게 맥주 한잔이나 맛집 탐방 같이 할 동네친구 찾아요',
+      '주말에 같이 러닝하거나 근처 카페에서 수다 떨 편한 동네친구 구해요',
+      '심야영화 보고 동네 이자카야에서 하이볼 한잔할 메이트 찾고 있어요',
+      '매운 음식 잘 드시고 주말 근교 드라이브 같이 다닐 동네친구 환영해요',
+    ];
+
+    const OUTFIT_STYLES = [
+      '꾸안꾸 캐주얼', '미니멀·모던', '아메카지', '스트릿',
+      '시티보이·걸', '스포티·애슬레저', '프레피·단정', '빈티지·레트로',
+      '워크웨어', '고프코어', '올블랙', '포멀·세미정장',
+      '페미닌·내추럴', '원마일웨어'
+    ];
+
+    const TIME_SLOTS = [
+      '평일 퇴근 후 (19시~)', '평일 저녁 식사', '금요일 밤',
+      '주말 점심·브런치', '주말 오후 카페', '주말 저녁 한잔', '유동적·번개 가능'
+    ];
+
+    const ALCOHOL_CAPACITIES = [
+      '논알콜·분위기만', '반 병 이하', '1병 정도', '1병 반~2병', '2병 이상 주당'
+    ];
+
+    const ALCOHOL_TYPES = [
+      '생맥주·수제맥주', '소주', '소맥', '하이볼',
+      '와인(레드·화이트)', '내추럴 와인', '사케·청주', '전통주·막걸리',
+      '위스키·싱글몰트', '칵테일·진토닉', '고량주·연태', '논알콜·목테일'
+    ];
+
+    const BAR_ATMOSPHERES = [
+      '조용한 이자카야', '레트로 노포·포차', '루프탑·야장', '감성 와인바',
+      '캐주얼 펍·탭하우스', '혼술·바테이블', '고깃집·삼겹살집', '전집·막걸리집',
+      'LP바·재즈바', '활기찬 호프집', '룸·프라이빗', '심야 식당'
+    ];
+
+    const SPICE_STEPS = [
+      { lv: 1, title: 'Lv.1 맵찔이', ref: '진라면 순한맛' },
+      { lv: 2, title: 'Lv.2 적당히', ref: '진라면 매운맛' },
+      { lv: 3, title: 'Lv.3 표준', ref: '신라면·열라면' },
+      { lv: 4, title: 'Lv.4 매운맛 선호', ref: '불닭볶음면' },
+      { lv: 5, title: 'Lv.5 엽떡·마라 고수', ref: '매운맛 마니아' },
+    ];
+
+    const FOOD_FACTIONS = [
+      {
+        id: 'korean',
+        label: '한식파',
+        dishes: ['김치찌개', '된장찌개', '삼겹살·목살', '국밥·순대국', '제육볶음', '닭갈비', '감자탕', '곱창·막창', '칼국수·수제비', '보쌈·족발']
+      },
+      {
+        id: 'japanese',
+        label: '일식파',
+        dishes: ['초밥·오마카세', '라멘', '돈카츠', '모츠나베', '야키토리', '숙성회·사시미', '우동·소바', '규동·덮밥']
+      },
+      {
+        id: 'chinese',
+        label: '중식파',
+        dishes: ['마라탕·샹궈', '짬뽕·짜장', '탕수육·꿔바로우', '양꼬치', '딤섬', '마파두부', '유린기', '훠궈']
+      },
+      {
+        id: 'western',
+        label: '양식파',
+        dishes: ['파스타', '화덕피자', '스테이크', '수제버거', '브런치', '리조또', '타코·멕시칸', '뇨끼']
+      },
+      {
+        id: 'asian',
+        label: '아시안·동남아',
+        dishes: ['쌀국수', '팟타이', '분짜', '카레·난', '반미', '월남쌈', '똠얌꿍', '나시고렝']
+      },
+      {
+        id: 'snack',
+        label: '분식·야식파',
+        dishes: ['떡볶이·순대', '치킨·치맥', '김밥·쫄면', '라면·만두', '닭발·오돌뼈', '피자·야식', '어묵탕', '토스트']
+      },
+      {
+        id: 'meat',
+        label: '육류·구이파',
+        dishes: ['소고기·한우', '삼겹살·항정살', '양갈비', '닭구이', '대창·특양', '오리로스', '갈매기살', '수육']
+      },
+      {
+        id: 'seafood',
+        label: '해산물·회파',
+        dishes: ['광어·우럭회', '조개구이·찜', '대게·새우', '연어·참치', '해물파전', '매운탕', '굴·석화', '물회']
+      },
+      {
+        id: 'dessert',
+        label: '카페·디저트파',
+        dishes: ['아메리카노·라떼', '핸드드립', '소금빵·베이커리', '케이크·타르트', '빙수·젤라또', '크로플·와플', '말차·티', '구움과자']
+      }
+    ];
+
+    const WORKOUT_TABS = [
+      {
+        id: 'weight',
+        label: '실내 웨이트',
+        venues: ['동네 헬스장', '24시 피트니스', '크로스핏 박스', '기구 필라테스', '그룹PT']
+      },
+      {
+        id: 'running',
+        label: '야외 러닝·산책',
+        venues: ['수변공원 러닝', '동네 공원 트랙', '저녁 밤산책', '러닝크루', '둘레길 걷기']
+      },
+      {
+        id: 'racket',
+        label: '구기·라켓',
+        venues: ['실내 배드민턴', '야외 테니스', '스크린골프', '풋살장', '탁구·스쿼시']
+      },
+      {
+        id: 'indoor',
+        label: '인도어 스포츠',
+        venues: ['볼더링·클라이밍', '실내 수영장', '볼링장', '요가 스튜디오', '복싱·주짓수']
+      },
+      {
+        id: 'outdoor',
+        label: '라이딩·아웃도어',
+        venues: ['자전거 라이딩', '근교 등산', '스케이트보드', '캠핑·백패킹', '수상레저']
+      }
+    ];
+
+    // 4대 놀거리 각 20개 = 총 80개
+    const LEISURE_PILLARS = [
+      {
+        id: 'movie',
+        label: '영화',
+        items: [
+          '퇴근 후 심야영화', '주말 조조영화', '넷플릭스 정주행', '스릴러·추리물', 'SF·판타지',
+          '액션·블록버스터', '코미디·예능', '로맨스·멜로', '애니메이션·지브리', '독립·예술영화',
+          '공포·오컬트', '다큐멘터리', '영화관 팝콘메이트', '영화 보고 카페수다', 'OTT 시리즈 토론',
+          '음악영화·공연실황', '마블·DC 히어로', '고전 명작 다시보기', '단편영화제 관람', '유튜브·예능 클립 공유'
+        ]
+      },
+      {
+        id: 'food',
+        label: '맛집',
+        items: [
+          '동네 숨은 노포탐방', '신상 카페 도장깨기', '점심 혼밥 탈출', '퇴근 후 국밥 한그릇', '빵지순례·베이커리',
+          '주말 브런치 투어', '매운맛 챌린지', '고기 굽기 장인', '횟집·해산물 투어', '디저트·빙수 탐방',
+          '가성비 백반집', '야시장·길거리음식', '심야 라멘·우동', '웨이팅 맛집 도전', '로컬 찐맛집 공유',
+          '테이크아웃 피크닉', '와인·치즈 페어링', '전통시장 먹거리', '건강식·포케 맛집', '2차 카페·빙수 코스'
+        ]
+      },
+      {
+        id: 'travel',
+        label: '여행',
+        items: [
+          '주말 근교 드라이브', '바다 보며 멍때리기', '당일치기 기차여행', '감성 캠핑·차박', '호캉스·스파',
+          '수변·한강 피크닉', '일출·노을 명소', '뚜벅이 골목투어', '맛집 중심 먹방여행', '게스트하우스 파티',
+          '섬 여행·여객선', '한옥마을 산책', '야경 드라이브', '글램핑·바비큐', '축제·플리마켓 구경',
+          '식물원·수목원 나들이', '사진 출사 여행', '해외 자유여행 메이트', '즉흥 당일치기 번개', '펜션·풀빌라 모임'
+        ]
+      },
+      {
+        id: 'game',
+        label: '게임',
+        items: [
+          '보드게임 카페', 'PC방 롤·발로란트', '닌텐도 스위치', '방탈출 카페', '코인노래방',
+          '볼링·다트 내기', '당구·포켓볼', '스크린야구·골프', '콘솔 플스 게임', '마피아·추리게임',
+          '모바일 협동게임', '만화카페 정주행', '퍼즐·레고 조립', '원데이 클래스', '독서모임·책수다',
+          '사진·필름카메라', 'LP·음악 감상', '반려동물 동반 산책', '동네 카페 수다번개', '오버쿡드·파티게임'
+        ]
+      }
+    ];
+
+    const FRIEND_PREFERENCES = [
+      '약속 시간 칼같이 지키는', '대화 코드·개그결 맞는', '잘 먹고 음식 안 가리는',
+      '술자리 텐션 비슷한', '선 넘지 않고 매너 좋은', '갑작스러운 번개도 환영',
+      '리액션 좋고 잘 웃는', '조용히 얘기 잘 들어주는', '정산 깔끔하고 배려 깊은',
+      '취미 하나쯤 겹치는'
+    ];
+
+    /* ==========================================================================
+       3. Application State
+       ========================================================================== */
+    const state = {
+      viewMode: 'DUAL',       // 'DUAL' | 'ONBOARDING' | 'PROFILE'
+      dataSource: 'LIVE',     // 'LIVE' | 'FALLBACK'
+      spacingGuide: false,
+      step: 1,
+      bookmarked: false,
+
+      // Step 1: 동네 인증 & 우무 안심 온기 (36.5 -> 50.0)
+      location: '여수시 여천동',
+      trust: {
+        gps: true,      // +3.5
+        phone: true,    // +3.0
+        noshow: true,   // +2.5
+        finance: true,  // +2.5
+        manner: true,   // +2.0
+      },
+
+      // Step 2: 기본 프로필 & 옷스타일
+      name: '서연',
+      age: 26,
+      photoIdx: 0,
+      bioIdx: 0,
+      bio: BIO_PRESETS[0],
+      outfits: ['꾸안꾸 캐주얼', '미니멀·모던', '스포티·애슬레저'],
+      customOutfits: [],
+      showOutfitInput: false,
+
+      // Step 3: 만남 리듬 & 약속 텐션
+      days: ['화', '목', '토'],
+      timeSlots: ['평일 퇴근 후 (19시~)', '주말 저녁 한잔'],
+      blitzStyle: '당일 번개 OK',
+      contactTempo: '적당한 일상 공유',
+      groupAndSplit: ['1:1 편하게', '1/N 깔끔 정산'],
+
+      // Step 4: 술취향 & 식성·맵기 파벌
+      alcoholCap: '1병 반~2병',
+      alcoholTypes: ['생맥주·수제맥주', '소주', '하이볼'],
+      barAtmospheres: ['조용한 이자카야', '레트로 노포·포차', '루프탑·야장'],
+      spiceLevel: 3,
+      activeFaction: 'korean',
+      selectedDishes: {
+        korean: ['김치찌개', '된장찌개', '삼겹살·목살'],
+        japanese: ['초밥·오마카세', '야키토리'],
+        chinese: ['마라탕·샹궈'],
+        western: [],
+        asian: [],
+        snack: [],
+        meat: [],
+        seafood: [],
+        dessert: []
+      },
+
+      // Step 5: 운동 공간 & 4대 놀거리(80종) & 이상형
+      activeWorkoutTab: 'weight',
+      selectedWorkouts: ['동네 헬스장', '수변공원 러닝', '저녁 밤산책'],
+      activeLeisureTab: 'movie',
+      leisureQuery: '',
+      selectedLeisures: {
+        movie: ['퇴근 후 심야영화', '스릴러·추리물'],
+        food: ['동네 숨은 노포탐방', '신상 카페 도장깨기'],
+        travel: ['주말 근교 드라이브', '바다 보며 멍때리기'],
+        game: ['보드게임 카페', '코인노래방']
+      },
+      customLeisures: {
+        movie: [],
+        food: [],
+        travel: [],
+        game: []
+      },
+      friendPrefs: ['약속 시간 칼같이 지키는', '대화 코드·개그결 맞는', '정산 깔끔하고 배려 깊은']
+    };
+
+    function calcTemperature(t = state.trust) {
+      let temp = 36.5;
+      if (t.gps) temp += 3.5;
+      if (t.phone) temp += 3.0;
+      if (t.noshow) temp += 2.5;
+      if (t.finance) temp += 2.5;
+      if (t.manner) temp += 2.0;
+      return Math.min(50.0, temp).toFixed(1);
+    }
+
+    function calcCompleteness() {
+      let score = 35;
+      if (calcTemperature() === '50.0') score += 15;
+      if (state.outfits.length > 0) score += 10;
+      if (state.days.length > 0) score += 10;
+      if (state.alcoholTypes.length > 0) score += 10;
+      const dishCount = Object.values(state.selectedDishes).flat().length;
+      if (dishCount > 0) score += 10;
+      const leisureCount = Object.values(state.selectedLeisures).flat().length + Object.values(state.customLeisures).flat().length;
+      if (leisureCount > 0) score += 10;
+      return Math.min(100, score);
+    }
+
+    /* ==========================================================================
+       4. LEFT DEVICE: 5-Step Onboarding Renderer
+       ========================================================================== */
+    function renderOnboardingScreen() {
+      const mount = document.getElementById('onboarding-screen');
+      const tempStr = calcTemperature();
+      const isMaxTemp = tempStr === '50.0';
+      const tempPct = Math.round(((parseFloat(tempStr) - 36.5) / 13.5) * 100);
+
+      const stepMeta = [
+        {
+          h: '동네 인증과 안심 약속으로 50.0°C를 채워주세요',
+          sub: '직장·학교 인증 없이, 동네 인증과 5가지 기본 약속만으로 신뢰 온기 50.0°C로 시작할 수 있어요.',
+          cta: '다음: 기본 프로필 및 옷스타일'
+        },
+        {
+          h: '기본 소개와 평소 옷스타일을 알려주세요',
+          sub: '가입 시 등록한 사진은 그대로 유지되며, 평소 즐겨 입는 스타일을 최대 4개 선택할 수 있어요.',
+          cta: '다음: 만남 리듬 & 약속 텐션'
+        },
+        {
+          h: '편하게 만날 수 있는 요일과 텐션을 골라주세요',
+          sub: '생활 리듬이 비슷한 동네친구와 매칭될 수 있도록 선호 요일과 약속 스타일을 선택해주세요.',
+          cta: '다음: 술취향 & 식성·맵기 파벌'
+        },
+        {
+          h: '술자리 취향과 음식·맵기 스타일을 알려주세요',
+          sub: '주종·분위기와 음식 파벌별 세부 메뉴를 선택하면 첫 만남 메뉴를 고르기 훨씬 쉬워져요.',
+          cta: '다음: 활동 공간 & 4대 놀거리'
+        },
+        {
+          h: '함께 즐길 활동 공간과 일상 놀거리를 골라주세요',
+          sub: '운동 공간과 4대 놀거리 80종 추천에서 선택하거나 새로운 일상 태그를 직접 추천해보세요.',
+          cta: '프로필 완성하고 동네친구 둘러보기'
+        }
+      ];
+      const meta = stepMeta[state.step - 1];
+
+      let contentHtml = '';
+
+      // ---------------- STEP 1 ----------------
+      if (state.step === 1) {
+        const trustRows = [
+          {
+            key: 'gps',
+            title: '동네 GPS 인증',
+            delta: '+3.5°C',
+            sub: state.location,
+            hasLocSwitch: true,
+          },
+          {
+            key: 'phone',
+            title: '휴대폰 본인 인증',
+            delta: '+3.0°C',
+            sub: state.trust.phone ? 'PASS 간편 본인확인 완료' : '터치하여 PASS 본인확인 연결',
+          },
+          {
+            key: 'noshow',
+            title: '노쇼 ZERO 약속 서약',
+            delta: '+2.5°C',
+            sub: '당일 3시간 전 무단 취소 방지 원칙 동의',
+          },
+          {
+            key: 'finance',
+            title: '금액·정산 투명 서약',
+            delta: '+2.5°C',
+            sub: '1/N 정산 및 사전 비용 안내 원칙 동의',
+          },
+          {
+            key: 'manner',
+            title: '클린 매너 가이드 동의',
+            delta: '+2.0°C',
+            sub: '불쾌한 언행·영업 행위 제로 서약',
+          },
+        ];
+
+        contentHtml = `
+          <div class="space-y-4">
+            <!-- Live Warmth Gauge Card -->
+            <div class="rounded-[18px] bg-appBg hairline-all p-4">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="${isMaxTemp ? 'text-trust' : 'text-brand'}">${ICON.thermometer}</span>
+                  <span class="text-[12.5px] font-semibold text-inkSub">현재 우무 안심 온기</span>
+                </div>
+                <span class="text-[18px] font-bold tabular-nums tracking-[-0.02em] ${isMaxTemp ? 'text-trust' : 'text-brand'}">
+                  ${tempStr}°C
+                </span>
+              </div>
+
+              <div class="mt-2.5 h-[6px] bg-line rounded-full overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300 ${isMaxTemp ? 'bg-trust' : 'bg-brand'}" style="width: ${tempPct}%"></div>
+              </div>
+
+              <div class="mt-2.5 flex items-center justify-between">
+                <span class="text-[11.5px] text-inkMuted tabular-nums">기본 36.5°C → 최대 50.0°C</span>
+                ${isMaxTemp
+                  ? `<span class="px-2 py-0.5 rounded-[6px] bg-trustSoft text-trust text-[11px] font-bold">50.0°C 골드 스타트 달성</span>`
+                  : `<span class="text-[11px] font-semibold text-brand">모두 동의 시 50.0°C 달성</span>`
+                }
+              </div>
+            </div>
+
+            <!-- 5 Clean Interactive Trust Rows -->
+            <div class="space-y-2">
+              ${trustRows.map(row => {
+                const active = state.trust[row.key];
+                return `
+                  <div onclick="toggleTrust('${row.key}')" class="tap-node cursor-pointer min-h-[58px] rounded-[16px] p-3.5 hairline-all transition flex items-center justify-between gap-3 ${active ? 'bg-trustSoft/55 border-trust/30' : 'bg-surface hover:bg-appBg'}">
+                    <div class="flex items-start gap-2.5 min-w-0 flex-1">
+                      <div class="w-5 h-5 rounded-full flex items-center justify-center mt-0.5 shrink-0 transition ${active ? 'bg-trust text-white' : 'bg-appBg hairline-all text-transparent'}">
+                        ${ICON.check}
+                      </div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">${row.title}</span>
+                          <span class="text-[11.5px] font-bold tabular-nums ${active ? 'text-trust' : 'text-inkMuted'}">${row.delta}</span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-0.5 flex-wrap">
+                          <span class="text-[12px] text-inkSub leading-[1.4]">${row.sub}</span>
+                          ${row.hasLocSwitch ? `
+                            <button type="button" onclick="event.stopPropagation(); toggleCityLocation()" class="px-2 py-0.5 rounded-full bg-surface hairline-all text-[11px] font-semibold text-ink hover:border-ink/40 transition">
+                              위치 변경
+                            </button>
+                          ` : ''}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------- STEP 2 ----------------
+      if (state.step === 2) {
+        const photo = PORTRAIT_SAMPLES[state.photoIdx];
+        const allOutfits = [...OUTFIT_STYLES, ...state.customOutfits];
+
+        contentHtml = `
+          <div class="space-y-6">
+            <!-- Existing Photo Card -->
+            <div class="rounded-[18px] bg-appBg hairline-all p-3.5 flex items-center gap-3.5">
+              <div class="relative w-[64px] h-[78px] rounded-[12px] overflow-hidden shrink-0 hairline-all flex items-center justify-center text-white/80" style="background: ${photo.fallback};">
+                <img src="${photo.url}" alt="대표 프로필 사진" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+                <span class="pointer-events-none">${ICON.user}</span>
+              </div>
+              <div class="flex-1 min-w-0">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-[5px] bg-trustSoft text-trust text-[10.5px] font-bold">
+                  가입 사진 유지 중
+                </span>
+                <div class="text-[13.5px] font-bold text-ink mt-1 tracking-[-0.015em]">가입 시 등록한 대표 프로필 사진</div>
+                <p class="text-[11.5px] text-inkSub mt-0.5 leading-[1.4]">별도 재등록 없이 기존 사진이 그대로 적용됩니다</p>
+              </div>
+              <button type="button" onclick="togglePhotoSample()" class="tap-node min-h-[40px] px-2.5 rounded-[10px] bg-surface hairline-all text-[12px] font-semibold text-ink hover:border-ink/40 transition shrink-0">
+                교체
+              </button>
+            </div>
+
+            <!-- One-line Bio Input -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <label class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">한 줄 인사말</label>
+                <button type="button" onclick="cycleBioPreset()" class="inline-flex items-center gap-1 text-[11.5px] font-semibold text-brand hover:underline">
+                  ${ICON.refresh}
+                  <span>문구 추천</span>
+                </button>
+              </div>
+              <textarea rows="2" oninput="updateBioText(this.value)" class="w-full p-3.5 rounded-[14px] bg-appBg hairline-all text-[13px] leading-[1.55] text-ink focus:outline-none focus:bg-surface focus:border-ink resize-none">${state.bio}</textarea>
+            </div>
+
+            <!-- 평소 옷스타일 (복수 선택, 최대 4개) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <div>
+                  <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">평소 옷스타일</span>
+                  <span class="text-[12px] text-inkMuted ml-1">복수 선택, 최대 4개</span>
+                </div>
+                <span class="text-[12px] font-bold text-brand tabular-nums">${state.outfits.length} / 4</span>
+              </div>
+
+              <div class="flex flex-wrap gap-2">
+                ${allOutfits.map(item => {
+                  const selected = state.outfits.includes(item);
+                  return `
+                    <button type="button" onclick="toggleOutfit('${item}')" class="tap-node min-h-[40px] px-3.5 py-2 rounded-[12px] text-[12.5px] font-semibold transition flex items-center gap-1.5 ${selected ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${selected ? ICON.check : ''}
+                      <span>${item}</span>
+                    </button>
+                  `;
+                }).join('')}
+
+                ${!state.showOutfitInput ? `
+                  <button type="button" onclick="openOutfitInput()" class="tap-node min-h-[40px] px-3.5 py-2 rounded-[12px] bg-appBg border border-dashed border-ink/25 text-[12.5px] font-semibold text-inkSub hover:text-ink transition flex items-center gap-1">
+                    ${ICON.plus}
+                    <span>직접 추가</span>
+                  </button>
+                ` : ''}
+              </div>
+
+              ${state.showOutfitInput ? `
+                <div class="mt-2.5 flex items-center gap-2">
+                  <input id="outfit-custom-field" type="text" maxlength="14" placeholder="예: 레이어드룩, 아웃도어"
+                    onkeydown="if(event.key==='Enter') submitCustomOutfit()"
+                    class="flex-1 h-[42px] px-3 rounded-[11px] bg-appBg hairline-all text-[12.5px] focus:outline-none focus:bg-surface focus:border-ink" />
+                  <button type="button" onclick="submitCustomOutfit()" class="tap-node h-[42px] px-3.5 rounded-[11px] bg-ink text-white text-[12px] font-semibold shrink-0">
+                    추가
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------- STEP 3 ----------------
+      if (state.step === 3) {
+        const weekDays = ['월', '화', '수', '목', '금', '토', '일'];
+        const blitzOptions = ['당일 번개 OK', '2~3일 전 약속', '주말 미리 계획'];
+        const contactOptions = ['담백·용건 위주', '적당한 일상 공유', '수다·텐션 높음'];
+        const groupSplitOptions = ['1:1 편하게', '3~4인 소규모', '1/N 깔끔 정산', '1·2차 교대 정산'];
+
+        contentHtml = `
+          <div class="space-y-6">
+            <!-- 선호하는 요일 -->
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">선호하는 요일</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="setDayPreset('WEEKDAY')" class="px-2.5 py-1 rounded-[7px] bg-appBg hairline-all text-[11px] font-semibold text-inkSub hover:text-ink">평일만</button>
+                  <button type="button" onclick="setDayPreset('WEEKEND')" class="px-2.5 py-1 rounded-[7px] bg-appBg hairline-all text-[11px] font-semibold text-inkSub hover:text-ink">주말만</button>
+                  <button type="button" onclick="setDayPreset('ALL')" class="px-2.5 py-1 rounded-[7px] bg-appBg hairline-all text-[11px] font-semibold text-inkSub hover:text-ink">전체</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-between gap-1">
+                ${weekDays.map(d => {
+                  const active = state.days.includes(d);
+                  return `
+                    <button type="button" onclick="toggleList('days', '${d}')" class="tap-node w-[42px] h-[42px] rounded-full text-[13px] font-bold tabular-nums transition flex items-center justify-center ${active ? 'bg-ink text-white' : 'bg-appBg hairline-all text-inkSub hover:border-ink/30'}">
+                      ${d}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 선호 시간대 (복수 선택) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">선호 시간대</span>
+                <span class="text-[11.5px] font-semibold text-brand tabular-nums">${state.timeSlots.length}개 선택</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${TIME_SLOTS.map(slot => {
+                  const active = state.timeSlots.includes(slot);
+                  return `
+                    <button type="button" onclick="toggleList('timeSlots', '${slot}')" class="tap-node min-h-[40px] px-3.5 py-2 rounded-[12px] text-[12.5px] font-semibold tabular-nums transition ${active ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${slot}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 약속 & 연락 텐션 (3 Segmented Control Groups) -->
+            <div class="space-y-4 pt-2 hairline-t">
+              <div>
+                <div class="text-[12.5px] font-bold text-ink mb-2">번개 스타일</div>
+                <div class="grid grid-cols-3 gap-1.5 bg-appBg p-1 rounded-[12px] hairline-all">
+                  ${blitzOptions.map(opt => {
+                    const active = state.blitzStyle === opt;
+                    return `
+                      <button type="button" onclick="setField('blitzStyle', '${opt}')" class="tap-node min-h-[40px] px-1.5 py-1.5 rounded-[9px] text-[11.5px] font-semibold transition text-center ${active ? 'bg-surface text-ink shadow-sm hairline-all' : 'text-inkSub hover:text-ink'}">
+                        ${opt}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="text-[12.5px] font-bold text-ink mb-2">연락 템포</div>
+                <div class="grid grid-cols-3 gap-1.5 bg-appBg p-1 rounded-[12px] hairline-all">
+                  ${contactOptions.map(opt => {
+                    const active = state.contactTempo === opt;
+                    return `
+                      <button type="button" onclick="setField('contactTempo', '${opt}')" class="tap-node min-h-[40px] px-1.5 py-1.5 rounded-[9px] text-[11.5px] font-semibold transition text-center ${active ? 'bg-surface text-ink shadow-sm hairline-all' : 'text-inkSub hover:text-ink'}">
+                        ${opt}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[12.5px] font-bold text-ink">인원 및 정산</span>
+                  <span class="text-[11px] text-inkMuted">최대 2개 선택</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  ${groupSplitOptions.map(opt => {
+                    const active = state.groupAndSplit.includes(opt);
+                    return `
+                      <button type="button" onclick="toggleGroupSplit('${opt}')" class="tap-node min-h-[42px] px-3 py-2 rounded-[12px] text-[12px] font-semibold transition flex items-center justify-center gap-1.5 ${active ? 'bg-ink text-white' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                        ${active ? ICON.check : ''}
+                        <span>${opt}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------- STEP 4 ----------------
+      if (state.step === 4) {
+        const curSpice = SPICE_STEPS[state.spiceLevel - 1];
+        const activeFactionObj = FOOD_FACTIONS.find(f => f.id === state.activeFaction) || FOOD_FACTIONS[0];
+        const curDishes = state.selectedDishes[activeFactionObj.id] || [];
+
+        contentHtml = `
+          <div class="space-y-6">
+            <!-- 주량 (소주 기준) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">주량 (소주 기준)</span>
+                <span class="text-[12px] font-bold text-brand tabular-nums">${state.alcoholCap}</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${ALCOHOL_CAPACITIES.map(cap => {
+                  const active = state.alcoholCap === cap;
+                  return `
+                    <button type="button" onclick="setField('alcoholCap', '${cap}')" class="tap-node min-h-[40px] px-3 py-2 rounded-[12px] text-[12px] font-semibold tabular-nums transition ${active ? 'bg-ink text-white' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${cap}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 선호 주종 (전체 12종, 복수 선택) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">선호 주종</span>
+                <span class="text-[11.5px] font-semibold text-brand tabular-nums">${state.alcoholTypes.length}종 선택</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${ALCOHOL_TYPES.map(drink => {
+                  const active = state.alcoholTypes.includes(drink);
+                  return `
+                    <button type="button" onclick="toggleList('alcoholTypes', '${drink}')" class="tap-node min-h-[40px] px-3 py-2 rounded-[12px] text-[12px] font-semibold transition flex items-center gap-1.5 ${active ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${active ? ICON.check : ''}
+                      <span>${drink}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 선호 술집 분위기 (전체 12종, 복수 선택) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">선호 술집 분위기</span>
+                <span class="text-[11.5px] font-semibold text-brand tabular-nums">${state.barAtmospheres.length}곳 선택</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${BAR_ATMOSPHERES.map(bar => {
+                  const active = state.barAtmospheres.includes(bar);
+                  return `
+                    <button type="button" onclick="toggleList('barAtmospheres', '${bar}')" class="tap-node min-h-[40px] px-3 py-2 rounded-[12px] text-[12px] font-semibold transition flex items-center gap-1.5 ${active ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${active ? ICON.check : ''}
+                      <span>${bar}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 매운맛 단계 (5-Step Interactive Gauge Bar) -->
+            <div class="rounded-[16px] bg-appBg hairline-all p-4">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-[13px] font-bold text-ink">매운맛 단계</span>
+                <span class="text-[12px] font-bold text-brand tabular-nums">${curSpice.title} (${curSpice.ref})</span>
+              </div>
+              <div class="grid grid-cols-5 gap-1.5">
+                ${SPICE_STEPS.map(s => {
+                  const filled = s.lv <= state.spiceLevel;
+                  return `
+                    <button type="button" onclick="setField('spiceLevel', ${s.lv})" class="tap-node min-h-[42px] rounded-[10px] text-[12px] font-bold tabular-nums transition flex items-center justify-center ${filled ? 'bg-brand text-white' : 'bg-surface hairline-all text-inkMuted hover:text-ink'}">
+                      Lv.${s.lv}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 음식 취향 파벌 + 파벌별 세부 대표 메뉴 -->
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">음식 취향 파벌 & 세부 메뉴</span>
+                <span class="text-[11.5px] font-semibold text-trust tabular-nums">
+                  총 ${Object.values(state.selectedDishes).flat().length}개 메뉴
+                </span>
+              </div>
+
+              <!-- 9 Faction Chips -->
+              <div class="flex flex-wrap gap-2 mb-3">
+                ${FOOD_FACTIONS.map(f => {
+                  const isFocus = state.activeFaction === f.id;
+                  const count = (state.selectedDishes[f.id] || []).length;
+                  return `
+                    <button type="button" onclick="setField('activeFaction', '${f.id}')" class="tap-node min-h-[40px] px-3 py-2 rounded-[12px] text-[12px] font-semibold transition flex items-center gap-1.5 ${isFocus ? 'bg-ink text-white' : (count > 0 ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub')}">
+                      <span>${f.label}</span>
+                      ${count > 0 ? `<span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold tabular-nums ${isFocus ? 'bg-white text-ink' : 'bg-brand text-white'}">${count}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Tinted Sub-card with Specific Dishes -->
+              <div class="rounded-[16px] bg-appWarm hairline-all p-3.5">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-[12px] font-bold text-ink">${activeFactionObj.label} 세부 대표 메뉴</span>
+                  <span class="text-[11px] font-medium text-inkSub tabular-nums">${curDishes.length}개 선택됨</span>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${activeFactionObj.dishes.map(dish => {
+                    const active = curDishes.includes(dish);
+                    return `
+                      <button type="button" onclick="toggleFactionDish('${activeFactionObj.id}', '${dish}')" class="tap-node min-h-[40px] px-3 py-1.5 rounded-[10px] text-[12px] font-semibold transition flex items-center gap-1 ${active ? 'bg-brand text-white' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                        ${active ? ICON.check : ''}
+                        <span>${dish}</span>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // ---------------- STEP 5 ----------------
+      if (state.step === 5) {
+        const curWorkout = WORKOUT_TABS.find(t => t.id === state.activeWorkoutTab) || WORKOUT_TABS[0];
+        const curPillar = LEISURE_PILLARS.find(p => p.id === state.activeLeisureTab) || LEISURE_PILLARS[0];
+        const combinedItems = [...curPillar.items, ...(state.customLeisures[curPillar.id] || [])];
+        const query = state.leisureQuery.trim().toLowerCase();
+        const visibleItems = query
+          ? combinedItems.filter(it => it.toLowerCase().includes(query))
+          : combinedItems;
+
+        // 전체 4대 기둥에서 선택된 모든 태그 평탄화
+        const allChosenTags = LEISURE_PILLARS.flatMap(p => {
+          const picked = [
+            ...(state.selectedLeisures[p.id] || []),
+            ...(state.customLeisures[p.id] || [])
+          ];
+          return picked.map(tag => ({ pillarId: p.id, pillarLabel: p.label, tag }));
+        });
+
+        contentHtml = `
+          <div class="space-y-6">
+            <!-- 1. 운동 · 활동 공간 -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">운동 · 활동 공간</span>
+                <span class="text-[11.5px] font-semibold text-trust tabular-nums">${state.selectedWorkouts.length}개 선택</span>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 mb-2.5">
+                ${WORKOUT_TABS.map(tab => {
+                  const active = state.activeWorkoutTab === tab.id;
+                  const cnt = tab.venues.filter(v => state.selectedWorkouts.includes(v)).length;
+                  return `
+                    <button type="button" onclick="setField('activeWorkoutTab', '${tab.id}')" class="tap-node min-h-[40px] px-3 py-1.5 rounded-[11px] text-[12px] font-semibold transition flex items-center gap-1.5 ${active ? 'bg-ink text-white' : 'bg-appBg hairline-all text-inkSub'}">
+                      <span>${tab.label}</span>
+                      ${cnt > 0 ? `<span class="text-[10.5px] font-bold tabular-nums ${active ? 'text-white/80' : 'text-trust'}">${cnt}</span>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="rounded-[16px] bg-appBg hairline-all p-3.5 flex flex-wrap gap-2">
+                ${curWorkout.venues.map(v => {
+                  const active = state.selectedWorkouts.includes(v);
+                  return `
+                    <button type="button" onclick="toggleList('selectedWorkouts', '${v}')" class="tap-node min-h-[40px] px-3.5 py-1.5 rounded-[11px] text-[12px] font-semibold transition flex items-center gap-1.5 ${active ? 'bg-trust text-white' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${active ? ICON.check : ''}
+                      <span>${v}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <!-- 2. 함께 즐길 4대 놀거리 일상 추천 (80종) + 추천 등록 -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">함께 즐길 4대 놀거리 일상 추천</span>
+                <span class="text-[11.5px] font-semibold text-brand tabular-nums">총 ${allChosenTags.length}개 선택</span>
+              </div>
+
+              <!-- 4 Segmented Pillar Tabs -->
+              <div class="grid grid-cols-4 gap-1 bg-appBg p-1 rounded-[12px] hairline-all mb-2.5">
+                ${LEISURE_PILLARS.map(p => {
+                  const active = state.activeLeisureTab === p.id;
+                  const count = (state.selectedLeisures[p.id] || []).length + (state.customLeisures[p.id] || []).length;
+                  return `
+                    <button type="button" onclick="switchLeisureTab('${p.id}')" class="tap-node min-h-[40px] px-1 py-1.5 rounded-[9px] text-[11.5px] font-bold tabular-nums transition flex items-center justify-center gap-1 ${active ? 'bg-surface text-ink shadow-sm hairline-all' : 'text-inkSub hover:text-ink'}">
+                      <span>${p.label}</span>
+                      <span class="text-[10.5px] ${active ? 'text-brand' : 'text-inkMuted'}">${count > 0 ? count : '20'}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+
+              <!-- Compact Search + Crowdsourced Tag Input -->
+              <div class="flex items-center gap-1.5 mb-2.5">
+                <div class="relative flex-1">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-inkMuted">${ICON.search}</span>
+                  <input id="leisure-search-box" type="text" value="${state.leisureQuery}" oninput="updateLeisureQuery(this.value)"
+                    placeholder="키워드 검색 또는 새 태그 추천..."
+                    class="w-full h-[40px] pl-8 pr-2.5 rounded-[11px] bg-appBg hairline-all text-[12px] focus:outline-none focus:bg-surface focus:border-ink" />
+                </div>
+                <button type="button" onclick="addCustomLeisureTag()" class="tap-node h-[40px] px-3 rounded-[11px] bg-ink text-white text-[11.5px] font-semibold shrink-0 flex items-center gap-1">
+                  ${ICON.plus}
+                  <span>추천 태그 추가</span>
+                </button>
+              </div>
+
+              <!-- 20 Curated Everyday Recommendations for Active Pillar -->
+              <div class="max-h-[196px] overflow-y-auto no-scrollbar rounded-[16px] bg-appBg hairline-all p-3 flex flex-wrap gap-1.5">
+                ${visibleItems.map(item => {
+                  const isPicked = (state.selectedLeisures[curPillar.id] || []).includes(item) || (state.customLeisures[curPillar.id] || []).includes(item);
+                  return `
+                    <button type="button" onclick="toggleLeisureChoice('${curPillar.id}', '${item}')" class="tap-node min-h-[40px] px-3 py-1.5 rounded-[11px] text-[12px] font-semibold transition flex items-center gap-1 ${isPicked ? 'bg-brandSoft border border-brand text-brand' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${isPicked ? ICON.check : ''}
+                      <span>${item}</span>
+                    </button>
+                  `;
+                }).join('')}
+                ${visibleItems.length === 0 ? `
+                  <div class="w-full py-4 text-center text-[12px] text-inkMuted">
+                    일치하는 추천이 없습니다. 상단 [추천 태그 추가] 버튼으로 직접 등록해보세요.
+                  </div>
+                ` : ''}
+              </div>
+
+              <!-- Selected Tags Summary Strip across all 4 Pillars -->
+              ${allChosenTags.length > 0 ? `
+                <div class="mt-2.5 pt-2.5 hairline-t">
+                  <div class="text-[11px] font-semibold text-inkMuted mb-1.5">선택된 놀거리 요약 (터치 시 해제)</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${allChosenTags.map(obj => `
+                      <button type="button" onclick="removeChosenLeisure('${obj.pillarId}', '${obj.tag}')" class="px-2.5 py-1 rounded-full bg-surface hairline-all text-[11px] font-semibold text-ink hover:border-brand hover:text-brand transition flex items-center gap-1">
+                        <span class="text-inkMuted">${obj.pillarLabel}</span>
+                        <span>${obj.tag}</span>
+                        <span class="text-inkMuted ml-0.5">×</span>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- 3. 동네친구 이상형 스타일 (복수 선택) -->
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-[13.5px] font-bold text-ink tracking-[-0.015em]">동네친구 이상형 스타일</span>
+                <span class="text-[11.5px] font-semibold text-brand tabular-nums">${state.friendPrefs.length}개 선택</span>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${FRIEND_PREFERENCES.map(pref => {
+                  const active = state.friendPrefs.includes(pref);
+                  return `
+                    <button type="button" onclick="toggleList('friendPrefs', '${pref}')" class="tap-node min-h-[40px] px-3 py-2 rounded-[12px] text-[12px] font-semibold transition flex items-center gap-1.5 ${active ? 'bg-ink text-white' : 'bg-surface hairline-all text-inkSub hover:border-ink/30'}">
+                      ${active ? ICON.check : ''}
+                      <span>${pref}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const progressWidth = (state.step / 5) * 100;
+
+      mount.innerHTML = `
+        <!-- Top App Bar -->
+        <div class="px-5 pt-1.5 pb-3 shrink-0 bg-surface">
+          <div class="h-10 flex items-center justify-between">
+            <button type="button" onclick="prevStep()" class="tap-node w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-ink hover:bg-appBg transition ${state.step === 1 ? 'opacity-25 pointer-events-none' : ''}">
+              ${ICON.back}
+            </button>
+            <span class="text-[12.5px] font-bold text-inkSub tabular-nums">${state.step} / 5</span>
+            <button type="button" onclick="${state.step < 5 ? 'nextStep()' : 'resetAll()'}" class="tap-node h-10 px-2 -mr-2 text-[12.5px] font-semibold text-inkMuted hover:text-ink transition">
+              ${state.step < 5 ? '건너뛰기' : '초기화'}
+            </button>
+          </div>
+
+          <!-- 3px Progress Bar -->
+          <div class="h-[3px] w-full bg-line rounded-full overflow-hidden">
+            <div class="h-full bg-brand rounded-full transition-all duration-300" style="width: ${progressWidth}%"></div>
+          </div>
+
+          <!-- Headline & Subcopy -->
+          <div class="mt-4">
+            <h1 class="text-[20px] leading-[28px] font-bold tracking-[-0.025em] text-ink">${meta.h}</h1>
+            <p class="text-[13px] leading-[20px] text-inkSub mt-1.5 tracking-[-0.015em]">${meta.sub}</p>
+          </div>
+        </div>
+
+        <!-- Scrollable Form Body (20px screen padding, 108px bottom safe padding) -->
+        <div class="relative flex-1 overflow-y-auto no-scrollbar px-[20px] pt-2 pb-[108px]">
+          <div class="grid-guide absolute inset-y-0 left-0 w-[20px] bg-rose-500/10 border-r border-dashed border-rose-500/60 items-start justify-center pt-6">
+            <span class="guide-tag bg-rose-500 text-white -rotate-90">20px</span>
+          </div>
+          <div class="grid-guide absolute inset-y-0 right-0 w-[20px] bg-rose-500/10 border-l border-dashed border-rose-500/60 items-start justify-center pt-6">
+            <span class="guide-tag bg-rose-500 text-white -rotate-90">20px</span>
+          </div>
+          ${contentHtml}
+        </div>
+
+        <!-- Sticky Bottom Thumb-Zone Bar (84px) -->
+        <div class="absolute bottom-0 inset-x-0 h-[84px] bg-surface hairline-t px-[20px] pt-2.5 pb-6 z-30 flex items-start">
+          ${state.step < 5
+            ? `<button type="button" onclick="nextStep()" class="tap-node w-full h-[50px] rounded-[14px] bg-ink hover:bg-black text-white text-[14.5px] font-semibold tracking-[-0.015em] active:scale-[0.985] transition">
+                ${meta.cta}
+               </button>`
+            : `<button type="button" onclick="openCompleteSheet()" class="tap-node w-full h-[50px] rounded-[14px] bg-brand hover:bg-[#c6502d] text-white text-[14.5px] font-semibold tracking-[-0.015em] active:scale-[0.985] transition">
+                ${meta.cta}
+               </button>`
+          }
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       5. RIGHT DEVICE: Real-Time Variant A (Warm Editorial) Profile Renderer
+       ========================================================================== */
+    function renderVariantAProfile() {
+      const mount = document.getElementById('profile-screen');
+      const isFallback = state.dataSource === 'FALLBACK';
+
+      const snap = isFallback
+        ? {
+            name: state.name,
+            age: state.age,
+            location: state.location,
+            photoIdx: 0,
+            bio: '아직 취향 태그를 고르는 중이에요. 근처에서 편하게 인사 나눌 동네친구 찾아요.',
+            temp: '43.0',
+            trust: { gps: true, phone: true, noshow: false, finance: false, manner: false },
+            days: [],
+            timeSlots: [],
+            blitzStyle: '일정 조율 가능',
+            contactTempo: '편안한 연락 템포',
+            groupAndSplit: ['인원·정산 조율 가능'],
+            alcoholCap: '',
+            alcoholTypes: [],
+            barAtmospheres: [],
+            spiceLevel: 0,
+            selectedDishes: {},
+            selectedWorkouts: [],
+            groupedLeisures: [],
+            outfits: [],
+            friendPrefs: [],
+          }
+        : {
+            name: state.name,
+            age: state.age,
+            location: state.location,
+            photoIdx: state.photoIdx,
+            bio: state.bio,
+            temp: calcTemperature(state.trust),
+            trust: state.trust,
+            days: state.days,
+            timeSlots: state.timeSlots,
+            blitzStyle: state.blitzStyle,
+            contactTempo: state.contactTempo,
+            groupAndSplit: state.groupAndSplit,
+            alcoholCap: state.alcoholCap,
+            alcoholTypes: state.alcoholTypes,
+            barAtmospheres: state.barAtmospheres,
+            spiceLevel: state.spiceLevel,
+            selectedDishes: state.selectedDishes,
+            selectedWorkouts: state.selectedWorkouts,
+            groupedLeisures: LEISURE_PILLARS.map(p => ({
+              label: p.label,
+              tags: [...(state.selectedLeisures[p.id] || []), ...(state.customLeisures[p.id] || [])]
+            })).filter(g => g.tags.length > 0),
+            outfits: state.outfits,
+            friendPrefs: state.friendPrefs,
+          };
+
+      const photo = PORTRAIT_SAMPLES[snap.photoIdx];
+      const tempNum = parseFloat(snap.temp);
+      const is50 = snap.temp === '50.0';
+      const tempPct = Math.round(((tempNum - 36.5) / 13.5) * 100);
+      const weekDays = ['월', '화', '수', '목', '금', '토', '일'];
+
+      const trustBadges = [
+        { label: '동네 GPS 인증', on: snap.trust.gps },
+        { label: '본인 인증', on: snap.trust.phone },
+        { label: '노쇼 ZERO', on: snap.trust.noshow },
+        { label: '금액 투명', on: snap.trust.finance },
+        { label: '클린 매너', on: snap.trust.manner },
+      ];
+
+      // 선택된 음식 파벌 + 세부 메뉴 리스트
+      const activeFactionEntries = FOOD_FACTIONS.map(f => ({
+        label: f.label,
+        dishes: snap.selectedDishes[f.id] || []
+      })).filter(entry => entry.dishes.length > 0);
+
+      const spiceInfo = snap.spiceLevel > 0 ? SPICE_STEPS[snap.spiceLevel - 1] : null;
+
+      mount.innerHTML = `
+        <div class="w-full h-full bg-surface text-ink relative flex flex-col">
+          <!-- Floating Top Controls -->
+          <div class="absolute top-0 inset-x-0 h-[92px] pt-[46px] px-5 z-30 flex items-center justify-between text-white pointer-events-none">
+            <span class="px-2.5 py-1 rounded-full bg-ink/55 backdrop-blur-md border border-white/15 text-[11px] font-semibold tabular-nums">
+              ${isFallback ? 'Fallback State' : 'Variant A · Warm Editorial'}
+            </span>
+            <span class="w-8 h-8 rounded-full bg-ink/35 backdrop-blur-md flex items-center justify-center">
+              ${ICON.more}
+            </span>
+          </div>
+
+          <!-- Scrollable Editorial Profile Body -->
+          <div class="flex-1 overflow-y-auto no-scrollbar">
+            
+            <!-- Full-bleed Top Editorial Portrait (360px) -->
+            <div class="relative w-full h-[360px] overflow-hidden" style="background: ${photo.fallback};">
+              <img src="${photo.url}" alt="프로필 대표 사진" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+              <!-- Multi-stop Scrim -->
+              <div class="absolute inset-x-0 bottom-0 h-[160px] pointer-events-none"
+                   style="background: linear-gradient(180deg, rgba(20,21,23,0) 0%, rgba(20,21,23,0.16) 40%, rgba(20,21,23,0.52) 75%, rgba(20,21,23,0.78) 100%);"></div>
+
+              <!-- Distance & Active Status Badges -->
+              <div class="absolute bottom-[36px] left-[24px] right-[24px] flex items-center justify-between gap-2 text-white">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ink/50 backdrop-blur-md border border-white/15 text-[11px] font-semibold tabular-nums">
+                  ${ICON.pin}
+                  <span>${snap.location} · 1.2km</span>
+                </span>
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-trust/90 backdrop-blur-md text-[11px] font-semibold">
+                  <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+                  <span>오늘 저녁 번개 가능</span>
+                </span>
+              </div>
+            </div>
+
+            <!-- Overlapping -24px Warm White Sheet (border-radius: 26px 26px 0 0, px-24px) -->
+            <div class="relative -mt-[24px] z-20 bg-surface rounded-t-[26px] pt-[24px] px-[24px] pb-[108px]">
+              
+              <!-- Spacing Guide Overlay -->
+              <div class="grid-guide absolute top-0 inset-x-0 h-[24px] bg-rose-500/12 border-b border-dashed border-rose-500/70 items-center justify-center rounded-t-[26px]">
+                <span class="guide-tag bg-rose-500 text-white">-24px Overlap · R26 · px-24px</span>
+              </div>
+
+              <!-- Profile Header: Name & Bio -->
+              <div>
+                <div class="flex items-baseline gap-2">
+                  <h2 class="text-[23px] leading-[30px] font-bold tracking-[-0.025em] text-ink">${snap.name}</h2>
+                  <span class="text-[18px] text-inkSub tabular-nums">${snap.age}</span>
+                </div>
+                <p class="mt-2 text-[14px] leading-[22px] text-ink/90 tracking-[-0.015em]">
+                  ${snap.bio}
+                </p>
+              </div>
+
+              <!-- Umu Warmth Card (우무 온기 50.0°C) -->
+              <div class="mt-5 rounded-[18px] bg-appBg hairline-all p-4">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-1.5">
+                    <span class="${is50 ? 'text-trust' : 'text-brand'}">${ICON.thermometer}</span>
+                    <span class="text-[12.5px] font-bold text-ink">우무 온기</span>
+                    <span class="text-[16px] font-bold tabular-nums ${is50 ? 'text-trust' : 'text-brand'}">${snap.temp}°C</span>
+                  </div>
+                  <span class="px-2 py-0.5 rounded-[6px] text-[11px] font-bold ${is50 ? 'bg-trustSoft text-trust' : 'bg-brandSoft text-brand'}">
+                    ${is50 ? '안심 기본온기 달성' : '일부 서약 미연결'}
+                  </span>
+                </div>
+
+                <div class="mt-2 h-[5px] bg-line rounded-full overflow-hidden">
+                  <div class="h-full rounded-full transition-all duration-300 ${is50 ? 'bg-trust' : 'bg-brand'}" style="width: ${tempPct}%"></div>
+                </div>
+
+                <div class="mt-3 pt-3 hairline-t flex flex-wrap gap-1.5">
+                  ${trustBadges.map(b => `
+                    <button type="button" onclick="openTrustSheet()" class="tap-node px-2 py-1 rounded-[7px] text-[11px] font-semibold flex items-center gap-1 transition ${b.on ? 'bg-surface hairline-all text-ink' : 'bg-appWarm text-inkMuted opacity-60'}">
+                      <span class="${b.on ? 'text-trust' : 'text-inkMuted'}">${ICON.shield}</span>
+                      <span>${b.label}</span>
+                    </button>
+                  `).join('')}
+                </div>
+
+                <button type="button" onclick="openTrustSheet()" class="mt-2.5 w-full flex items-center justify-between text-[11.5px] font-semibold text-inkSub hover:text-ink transition">
+                  <span>안심 서약 및 검증 내역 보기</span>
+                  ${ICON.chevronRight}
+                </button>
+              </div>
+
+              <!-- 28px Section Rhythm + 1px Hairline -->
+              <div class="relative my-[28px] border-t border-line">
+                <div class="grid-guide absolute -top-[14px] inset-x-0 h-[28px] bg-cyan-500/10 border-y border-dashed border-cyan-500/70 items-center justify-center">
+                  <span class="guide-tag bg-cyan-600 text-white">28px Section Rhythm · 1px Hairline</span>
+                </div>
+              </div>
+
+              <!-- Section 1: 만남 리듬 & 약속 텐션 -->
+              <section class="space-y-3">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink">만남 리듬 & 약속 텐션</h3>
+                  <div class="flex items-center gap-1">
+                    ${weekDays.map(d => {
+                      const on = snap.days.includes(d);
+                      return `<span class="w-5 h-5 rounded-full text-[10.5px] font-bold tabular-nums flex items-center justify-center ${on ? 'bg-ink text-white' : 'bg-appBg text-inkMuted'}">${d}</span>`;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 text-[12.5px] font-medium text-inkSub tabular-nums">
+                  ${ICON.clock}
+                  <span>${snap.timeSlots.length > 0 ? snap.timeSlots.join(' · ') : '요일 및 시간대 조율 가능'}</span>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5">
+                  <span class="px-2.5 py-1 rounded-[8px] bg-appBg hairline-all text-[12px] font-semibold text-ink">${snap.blitzStyle}</span>
+                  <span class="px-2.5 py-1 rounded-[8px] bg-appBg hairline-all text-[12px] font-semibold text-ink">${snap.contactTempo}</span>
+                  ${snap.groupAndSplit.map(gs => `
+                    <span class="px-2.5 py-1 rounded-[8px] bg-appBg hairline-all text-[12px] font-semibold text-ink">${gs}</span>
+                  `).join('')}
+                </div>
+              </section>
+
+              <div class="my-[28px] border-t border-line"></div>
+
+              <!-- Section 2: 술취향 & 술집 분위기 -->
+              <section class="space-y-3.5">
+                <div class="flex items-center justify-between">
+                  <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink">술취향 & 술집 분위기</h3>
+                  ${snap.alcoholCap ? `<span class="px-2.5 py-0.5 rounded-[7px] bg-ink text-white text-[11.5px] font-semibold tabular-nums">${snap.alcoholCap}</span>` : ''}
+                </div>
+
+                <div>
+                  <div class="text-[11.5px] font-semibold text-inkMuted mb-1.5">선호 주종</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${snap.alcoholTypes.length > 0
+                      ? snap.alcoholTypes.map(d => `<span class="px-2.5 py-1 rounded-[8px] bg-brandSoft text-brand text-[12px] font-semibold">${d}</span>`).join('')
+                      : `<span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">가볍게 한잔 분위기 조율</span>`
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-[11.5px] font-semibold text-inkMuted mb-1.5">선호 술집 분위기</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${snap.barAtmospheres.length > 0
+                      ? snap.barAtmospheres.map(b => `<span class="px-2.5 py-1 rounded-[8px] bg-appBg hairline-all text-[12px] font-medium text-ink">${b}</span>`).join('')
+                      : `<span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">대화하기 좋은 동네 공간</span>`
+                    }
+                  </div>
+                </div>
+              </section>
+
+              <div class="my-[28px] border-t border-line"></div>
+
+              <!-- Section 3: 식성 & 맵기 스타일 -->
+              <section class="space-y-4">
+                <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink">식성 & 맵기 스타일</h3>
+
+                ${spiceInfo ? `
+                  <div class="rounded-[14px] bg-appBg hairline-all p-3.5">
+                    <div class="flex items-center justify-between text-[12px] mb-2">
+                      <span class="font-semibold text-inkSub flex items-center gap-1">${ICON.flame} 매운맛 단계</span>
+                      <span class="font-bold text-brand tabular-nums">${spiceInfo.title} · ${spiceInfo.ref}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      ${[1, 2, 3, 4, 5].map(n => `
+                        <span class="h-[5px] flex-1 rounded-full ${n <= snap.spiceLevel ? 'bg-brand' : 'bg-line'}"></span>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : `
+                  <div class="rounded-[14px] bg-appBg hairline-all p-3 text-[12px] text-inkSub">
+                    맵기 단계 미설정 · 메뉴 맞춰서 편하게 식사 가능
+                  </div>
+                `}
+
+                <div>
+                  <div class="text-[11.5px] font-semibold text-inkMuted mb-2">음식 취향 파벌 & 세부 메뉴</div>
+                  ${activeFactionEntries.length > 0 ? `
+                    <div class="space-y-2">
+                      ${activeFactionEntries.map(entry => `
+                        <div class="flex items-start gap-2 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-[6px] bg-ink text-white text-[11px] font-bold shrink-0 mt-0.5">${entry.label}</span>
+                          <div class="flex flex-wrap gap-1.5 flex-1">
+                            ${entry.dishes.map(d => `<span class="px-2.5 py-0.5 rounded-[7px] bg-appBg hairline-all text-[12px] font-medium text-ink">${d}</span>`).join('')}
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">메뉴 가리지 않고 골고루 잘 먹어요</span>
+                  `}
+                </div>
+              </section>
+
+              <div class="my-[28px] border-t border-line"></div>
+
+              <!-- Section 4: 운동 공간 & 4대 놀거리 -->
+              <section class="space-y-4">
+                <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink">운동 공간 & 4대 놀거리</h3>
+
+                <div>
+                  <div class="text-[11.5px] font-semibold text-inkMuted mb-1.5 flex items-center gap-1">${ICON.activity} 운동 · 활동 공간</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${snap.selectedWorkouts.length > 0
+                      ? snap.selectedWorkouts.map(w => `<span class="px-2.5 py-1 rounded-[8px] bg-trustSoft text-trust text-[12px] font-semibold">${w}</span>`).join('')
+                      : `<span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">가벼운 동네 공원 산책</span>`
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <div class="text-[11.5px] font-semibold text-inkMuted mb-2">함께 즐길 일상 놀거리</div>
+                  ${snap.groupedLeisures.length > 0 ? `
+                    <div class="space-y-2">
+                      ${snap.groupedLeisures.map(g => `
+                        <div class="flex items-start gap-2 flex-wrap">
+                          <span class="px-2 py-0.5 rounded-[6px] bg-appWarm hairline-all text-inkSub text-[11px] font-bold shrink-0 mt-0.5">${g.label}</span>
+                          <div class="flex flex-wrap gap-1.5 flex-1">
+                            ${g.tags.map(t => `<span class="px-2.5 py-0.5 rounded-[7px] bg-brandSoft text-brand text-[12px] font-semibold">${t}</span>`).join('')}
+                          </div>
+                        </div>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">영화 관람 · 동네 맛집 탐방</span>
+                  `}
+                </div>
+              </section>
+
+              <div class="my-[28px] border-t border-line"></div>
+
+              <!-- Section 5: 평소 옷스타일 & 바라는 친구 스타일 -->
+              <section class="space-y-4">
+                <div>
+                  <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink mb-2">평소 옷스타일</h3>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${snap.outfits.length > 0
+                      ? snap.outfits.map(o => `<span class="px-2.5 py-1 rounded-[8px] bg-appBg hairline-all text-[12px] font-semibold text-ink">${o}</span>`).join('')
+                      : `<span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">편안한 데일리 캐주얼</span>`
+                    }
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-[15px] font-bold tracking-[-0.02em] text-ink mb-2">바라는 친구 스타일</h3>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${snap.friendPrefs.length > 0
+                      ? snap.friendPrefs.map(fp => `<span class="px-2.5 py-1 rounded-[8px] bg-appWarm hairline-all text-[12px] font-medium text-ink">${fp}</span>`).join('')
+                      : `<span class="px-2.5 py-1 rounded-[8px] bg-appBg text-inkSub text-[12px]">대화 코드가 잘 맞는 편한 동네친구</span>`
+                    }
+                  </div>
+                </div>
+              </section>
+
+            </div>
+          </div>
+
+          <!-- Sticky Bottom Action Bar (84px) -->
+          <div class="absolute bottom-0 inset-x-0 h-[84px] bg-surface/95 backdrop-blur-md hairline-t px-[24px] pt-2.5 pb-6 z-30 flex items-start gap-2.5">
+            <button type="button" onclick="toggleBookmark()" class="tap-node w-[50px] h-[50px] rounded-[14px] bg-appBg hairline-all text-ink flex items-center justify-center active:scale-95 transition shrink-0">
+              ${state.bookmarked ? ICON.bookmarkFill : ICON.bookmark}
+            </button>
+            <button type="button" onclick="showToast('${snap.name}님께 가볍게 한잔 제안 메시지를 보냈어요')" class="tap-node flex-1 h-[50px] rounded-[14px] bg-ink hover:bg-black text-white text-[14.5px] font-semibold tracking-[-0.015em] active:scale-[0.985] transition">
+              가볍게 한잔 제안하기
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       6. Interactive Event Handlers & Sheets
+       ========================================================================== */
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.querySelectorAll('.vmode-btn').forEach(btn => {
+        const active = btn.dataset.vmode === mode;
+        btn.className = `vmode-btn px-2.5 py-1 rounded-[7px] text-[12px] font-semibold transition whitespace-nowrap ${
+          active ? 'bg-surface text-ink shadow-sm' : 'text-inkSub hover:text-ink'
+        }`;
+      });
+
+      const leftWrap = document.getElementById('left-device-wrap');
+      const rightWrap = document.getElementById('right-device-wrap');
+      if (mode === 'DUAL') {
+        leftWrap.classList.remove('hidden');
+        rightWrap.classList.remove('hidden');
+      } else if (mode === 'ONBOARDING') {
+        leftWrap.classList.remove('hidden');
+        rightWrap.classList.add('hidden');
+      } else if (mode === 'PROFILE') {
+        leftWrap.classList.add('hidden');
+        rightWrap.classList.remove('hidden');
+      }
+    }
+
+    function setDataSource(src) {
+      state.dataSource = src;
+      document.querySelectorAll('.dsrc-btn').forEach(btn => {
+        const active = btn.dataset.dsrc === src;
+        btn.className = `dsrc-btn px-2.5 py-1 rounded-[7px] text-[11.5px] font-semibold transition whitespace-nowrap ${
+          active ? 'bg-ink text-white' : 'text-inkSub hover:text-ink'
+        }`;
+      });
+      renderVariantAProfile();
+    }
+
+    function updateStepJumperUI() {
+      document.querySelectorAll('.sjump-btn').forEach(btn => {
+        const s = parseInt(btn.dataset.sjump, 10);
+        const active = s === state.step;
+        btn.className = `sjump-btn px-2 py-1 rounded-[6px] text-[11px] font-semibold tabular-nums transition ${
+          active ? 'bg-ink text-white' : 'text-inkSub hover:text-ink'
+        }`;
+      });
+    }
+
+    function jumpStep(s) {
+      state.step = s;
+      if (state.viewMode === 'PROFILE') setViewMode('DUAL');
+      updateStepJumperUI();
+      renderOnboardingScreen();
+    }
+
+    function nextStep() {
+      if (state.step < 5) {
+        state.step++;
+        updateStepJumperUI();
+        renderOnboardingScreen();
+      }
+    }
+
+    function prevStep() {
+      if (state.step > 1) {
+        state.step--;
+        updateStepJumperUI();
+        renderOnboardingScreen();
+      }
+    }
+
+    function toggleSpacingGuide() {
+      state.spacingGuide = document.getElementById('guide-switch').checked;
+      document.getElementById('stage-root').classList.toggle('spacing-guide-on', state.spacingGuide);
+    }
+
+    // Step 1 Actions
+    function toggleTrust(key) {
+      state.trust[key] = !state.trust[key];
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function toggleCityLocation() {
+      state.location = state.location === '여수시 여천동' ? '서울 성수동' : '여수시 여천동';
+      state.dataSource = 'LIVE';
+      syncAll();
+      showToast(`활동 동네가 ${state.location}으로 변경되었습니다`);
+    }
+
+    // Step 2 Actions
+    function togglePhotoSample() {
+      state.photoIdx = state.photoIdx === 0 ? 1 : 0;
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function cycleBioPreset() {
+      state.bioIdx = (state.bioIdx + 1) % BIO_PRESETS.length;
+      state.bio = BIO_PRESETS[state.bioIdx];
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function updateBioText(val) {
+      state.bio = val;
+      state.dataSource = 'LIVE';
+      renderVariantAProfile();
+    }
+
+    function toggleOutfit(item) {
+      const idx = state.outfits.indexOf(item);
+      if (idx > -1) {
+        state.outfits.splice(idx, 1);
+      } else {
+        if (state.outfits.length >= 4) {
+          showToast('평소 옷스타일은 최대 4개까지 선택할 수 있어요');
+          return;
+        }
+        state.outfits.push(item);
+      }
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function openOutfitInput() {
+      state.showOutfitInput = true;
+      renderOnboardingScreen();
+      const inp = document.getElementById('outfit-custom-field');
+      if (inp) inp.focus();
+    }
+
+    function submitCustomOutfit() {
+      const inp = document.getElementById('outfit-custom-field');
+      if (!inp) return;
+      const val = inp.value.trim();
+      if (!val) {
+        state.showOutfitInput = false;
+        renderOnboardingScreen();
+        return;
+      }
+      if (!OUTFIT_STYLES.includes(val) && !state.customOutfits.includes(val)) {
+        state.customOutfits.push(val);
+      }
+      if (!state.outfits.includes(val) && state.outfits.length < 4) {
+        state.outfits.push(val);
+      }
+      state.showOutfitInput = false;
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    // Step 3 Actions
+    function setDayPreset(mode) {
+      if (mode === 'WEEKDAY') state.days = ['월', '화', '수', '목', '금'];
+      else if (mode === 'WEEKEND') state.days = ['토', '일'];
+      else state.days = ['월', '화', '수', '목', '금', '토', '일'];
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function toggleGroupSplit(opt) {
+      const idx = state.groupAndSplit.indexOf(opt);
+      if (idx > -1) {
+        state.groupAndSplit.splice(idx, 1);
+      } else {
+        if (state.groupAndSplit.length >= 2) {
+          state.groupAndSplit.shift();
+        }
+        state.groupAndSplit.push(opt);
+      }
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    // Step 4 Actions
+    function toggleFactionDish(factionId, dish) {
+      const arr = state.selectedDishes[factionId] || [];
+      const idx = arr.indexOf(dish);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(dish);
+      state.selectedDishes[factionId] = arr;
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    // Step 5 Actions
+    function switchLeisureTab(pillarId) {
+      state.activeLeisureTab = pillarId;
+      state.leisureQuery = '';
+      renderOnboardingScreen();
+    }
+
+    function updateLeisureQuery(q) {
+      state.leisureQuery = q;
+      renderOnboardingScreen();
+      const box = document.getElementById('leisure-search-box');
+      if (box) {
+        box.focus();
+        box.setSelectionRange(q.length, q.length);
+      }
+    }
+
+    function toggleLeisureChoice(pillarId, item) {
+      const isCustom = (state.customLeisures[pillarId] || []).includes(item);
+      if (isCustom) {
+        state.customLeisures[pillarId] = state.customLeisures[pillarId].filter(t => t !== item);
+      } else {
+        const arr = state.selectedLeisures[pillarId] || [];
+        const idx = arr.indexOf(item);
+        if (idx > -1) arr.splice(idx, 1);
+        else arr.push(item);
+        state.selectedLeisures[pillarId] = arr;
+      }
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function addCustomLeisureTag() {
+      const box = document.getElementById('leisure-search-box');
+      if (!box) return;
+      const val = box.value.trim();
+      if (!val) {
+        showToast('검색창에 추가할 일상 놀거리 키워드를 입력해주세요');
+        box.focus();
+        return;
+      }
+      const pid = state.activeLeisureTab;
+      const pillar = LEISURE_PILLARS.find(p => p.id === pid);
+      if (pillar && pillar.items.includes(val)) {
+        if (!state.selectedLeisures[pid].includes(val)) state.selectedLeisures[pid].push(val);
+      } else {
+        if (!state.customLeisures[pid].includes(val)) state.customLeisures[pid].push(val);
+      }
+      state.leisureQuery = '';
+      state.dataSource = 'LIVE';
+      syncAll();
+      showToast(`[${pillar.label}] 카테고리에 '${val}' 태그가 등록되었습니다`);
+    }
+
+    function removeChosenLeisure(pillarId, tag) {
+      state.selectedLeisures[pillarId] = (state.selectedLeisures[pillarId] || []).filter(t => t !== tag);
+      state.customLeisures[pillarId] = (state.customLeisures[pillarId] || []).filter(t => t !== tag);
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    // Generic Helpers
+    function setField(key, val) {
+      state[key] = val;
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function toggleList(key, val) {
+      const arr = state[key];
+      const idx = arr.indexOf(val);
+      if (idx > -1) arr.splice(idx, 1);
+      else arr.push(val);
+      state.dataSource = 'LIVE';
+      syncAll();
+    }
+
+    function toggleBookmark() {
+      state.bookmarked = !state.bookmarked;
+      renderVariantAProfile();
+      showToast(state.bookmarked ? '관심 동네친구 목록에 저장했어요' : '저장을 해제했어요');
+    }
+
+    function resetAll() {
+      state.step = 1;
+      state.location = '여수시 여천동';
+      state.trust = { gps: true, phone: true, noshow: true, finance: true, manner: true };
+      state.photoIdx = 0;
+      state.bioIdx = 0;
+      state.bio = BIO_PRESETS[0];
+      state.outfits = ['꾸안꾸 캐주얼', '미니멀·모던', '스포티·애슬레저'];
+      state.days = ['화', '목', '토'];
+      state.timeSlots = ['평일 퇴근 후 (19시~)', '주말 저녁 한잔'];
+      state.blitzStyle = '당일 번개 OK';
+      state.contactTempo = '적당한 일상 공유';
+      state.groupAndSplit = ['1:1 편하게', '1/N 깔끔 정산'];
+      state.alcoholCap = '1병 반~2병';
+      state.alcoholTypes = ['생맥주·수제맥주', '소주', '하이볼'];
+      state.barAtmospheres = ['조용한 이자카야', '레트로 노포·포차', '루프탑·야장'];
+      state.spiceLevel = 3;
+      state.activeFaction = 'korean';
+      state.selectedDishes = {
+        korean: ['김치찌개', '된장찌개', '삼겹살·목살'],
+        japanese: ['초밥·오마카세', '야키토리'],
+        chinese: ['마라탕·샹궈'],
+        western: [], asian: [], snack: [], meat: [], seafood: [], dessert: []
+      };
+      state.selectedWorkouts = ['동네 헬스장', '수변공원 러닝', '저녁 밤산책'];
+      state.selectedLeisures = {
+        movie: ['퇴근 후 심야영화', '스릴러·추리물'],
+        food: ['동네 숨은 노포탐방', '신상 카페 도장깨기'],
+        travel: ['주말 근교 드라이브', '바다 보며 멍때리기'],
+        game: ['보드게임 카페', '코인노래방']
+      };
+      state.customLeisures = { movie: [], food: [], travel: [], game: [] };
+      state.friendPrefs = ['약속 시간 칼같이 지키는', '대화 코드·개그결 맞는', '정산 깔끔하고 배려 깊은'];
+      state.dataSource = 'LIVE';
+      syncAll();
+      showToast('초기 기본값으로 복원되었습니다');
+    }
+
+    // Bottom Sheets
+    function openCompleteSheet() {
+      const temp = calcTemperature();
+      const comp = calcCompleteness();
+      document.getElementById('complete-sheet-content').innerHTML = `
+        <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-[6px] bg-trustSoft text-trust text-[11.5px] font-bold mb-2">
+          ${ICON.check}
+          <span>프로필 설정 완료</span>
+        </div>
+        <h3 class="text-[20px] leading-[28px] font-bold tracking-[-0.025em] text-ink">
+          우무 온기 ${temp}°C 프로필이 준비됐어요
+        </h3>
+        <p class="text-[13px] leading-[20px] text-inkSub mt-1">
+          ${state.location} 반경 1.2km 내 취향이 맞는 동네친구에게 우선 소개됩니다.
+        </p>
+
+        <div class="mt-4 rounded-[16px] bg-appBg hairline-all p-4 grid grid-cols-2 gap-3 text-center">
+          <div>
+            <div class="text-[11.5px] font-semibold text-inkMuted">우무 안심 온기</div>
+            <div class="text-[20px] font-bold text-trust tabular-nums mt-0.5">${temp}°C</div>
+          </div>
+          <div class="border-l border-line">
+            <div class="text-[11.5px] font-semibold text-inkMuted">프로필 완성도</div>
+            <div class="text-[20px] font-bold text-ink tabular-nums mt-0.5">${comp}%</div>
+          </div>
+        </div>
+
+        <button type="button" onclick="inspectCompletedProfile()" class="tap-node mt-5 w-full h-[50px] rounded-[14px] bg-ink text-white text-[14.5px] font-semibold">
+          완성된 시안A 프로필 확인하기
+        </button>
+      `;
+      document.getElementById('complete-sheet-mask').classList.add('active');
+    }
+
+    function closeCompleteSheet() {
+      document.getElementById('complete-sheet-mask').classList.remove('active');
+    }
+
+    function inspectCompletedProfile() {
+      closeCompleteSheet();
+      setDataSource('LIVE');
+      setViewMode('PROFILE');
+      showToast('완성된 시안A 상세 프로필 화면입니다');
+    }
+
+    function openTrustSheet() {
+      const temp = calcTemperature();
+      const rows = [
+        { title: '동네 GPS 인증', on: state.trust.gps, desc: `${state.location} 반경 1.2km 실생활권 검증 (+3.5°C)` },
+        { title: '휴대폰 본인 인증', on: state.trust.phone, desc: 'PASS 간편 본인확인 완료 (+3.0°C)' },
+        { title: '노쇼 ZERO 약속 서약', on: state.trust.noshow, desc: '당일 3시간 전 무단 취소 방지 원칙 동의 (+2.5°C)' },
+        { title: '금액·정산 투명 서약', on: state.trust.finance, desc: '1/N 정산 및 사전 비용 안내 원칙 동의 (+2.5°C)' },
+        { title: '클린 매너 가이드 동의', on: state.trust.manner, desc: '불쾌한 언행·영업 행위 제로 서약 (+2.0°C)' },
+      ];
+      document.getElementById('trust-sheet-content').innerHTML = `
+        <div class="flex items-center justify-between mb-1">
+          <span class="text-[11px] font-bold text-trust uppercase tracking-[0.04em]">OOMU Safety Verification</span>
+          <button type="button" onclick="closeTrustSheet()" class="text-[12.5px] font-semibold text-inkSub hover:text-ink">닫기</button>
+        </div>
+        <h3 class="text-[18px] font-bold tracking-[-0.025em] text-ink">${state.name}님의 우무 안심 온기 ${temp}°C</h3>
+        <p class="text-[12.5px] text-inkSub mt-0.5 mb-3.5">직장·학교 인증 없이 실생활권과 행동 약속으로 검증된 신뢰 지표입니다.</p>
+        <div class="space-y-2 max-h-[320px] overflow-y-auto no-scrollbar">
+          ${rows.map(r => `
+            <div class="p-3 rounded-[13px] bg-appBg hairline-all">
+              <div class="flex items-center justify-between text-[12.5px] font-bold text-ink">
+                <span>${r.title}</span>
+                <span class="${r.on ? 'text-trust' : 'text-inkMuted'}">${r.on ? '인증 완료' : '미연결'}</span>
+              </div>
+              <p class="text-[11.5px] text-inkSub mt-0.5">${r.desc}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      document.getElementById('trust-sheet-mask').classList.add('active');
+    }
+
+    function closeTrustSheet() {
+      document.getElementById('trust-sheet-mask').classList.remove('active');
+    }
+
+    function showToast(msg) {
+      const bar = document.getElementById('toast-bar');
+      const el = document.createElement('div');
+      el.className = 'bg-ink/94 text-white text-[12px] font-semibold px-4 py-2.5 rounded-full shadow-lg backdrop-blur-md transition-all duration-300 translate-y-2 opacity-0';
+      el.textContent = msg;
+      bar.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 280);
+      }, 2200);
+    }
+
+    function syncAll() {
+      updateStepJumperUI();
+      renderOnboardingScreen();
+      setDataSource(state.dataSource);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setViewMode('DUAL');
+      syncAll();
+    });
+  </script>
+</body>
+</html>

@@ -27,7 +27,9 @@ class OomuSectionHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Flexible(
+          // 제목이 먼저 자리를 갖는다. 예전에는 제목과 action 이 폭을 반씩 나눠
+          // 짧은 제목도 두 줄로 꺾였다('모임 장소 & / 지도', 지적 10번).
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
@@ -61,7 +63,9 @@ class OomuSectionHeader extends StatelessWidget {
           ),
           if (action != null) ...[
             const SizedBox(width: OomuTokens.s8),
-            Flexible(
+            // action 은 내용 폭만 쓰되 200 을 넘지 않는다. 넘치면 action 쪽에서 줄인다.
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 200),
               child: action!,
             ),
           ],

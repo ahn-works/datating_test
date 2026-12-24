@@ -1,14 +1,32 @@
 name: Flutter Android Build
 
+# 서명키(Secret)가 있으면  -> 스토어 제출용 서명된 AAB (release)
+# 서명키(Secret)가 없으면  -> debug APK 만 빌드 (코드가 Android 로 빌드되는지만 확인. 스토어용 아님)
+#
+# 필요한 GitHub Secret (모두 base64 한 줄. 값은 레포·문서·이슈에 절대 쓰지 않는다):
+#   ANDROID_KEYSTORE_B64        업로드 키스토어(.jks) 파일
+#   ANDROID_KEY_PROPERTIES_B64  key.properties 파일 (storeFile=upload-keystore.jks 로 적는다)
+#   GOOGLE_SERVICES_JSON_B64    android/app/google-services.json 파일
+# 세 개가 모두 있어야 release 로 간다. 하나라도 없으면 debug 로 빠진다.
+
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'data/**'
+      - 'docs/**'
+      - 'backup/**'
+      - '**.md'
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEY_PROPERTIES_B64: ${{ secrets.ANDROID_KEY_PROPERTIES_B64 }}
+      GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
 
     steps:
       - name: Checkout repository
@@ -24,16 +42,55 @@ jobs:
         uses: subosito/flutter-action@v2
         with:
           channel: 'stable'
-          
+
       - name: Install dependencies
         run: flutter pub get
 
-      - name: Build APK
-        run: flutter build apk --release --android-skip-build-dependency-validation
+      - name: Decide build mode (release needs all 3 secrets)
+        id: mode
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEY_PROPERTIES_B64" ] && [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: Upload APK Artifact
+      - name: Restore signing files from Secrets
+        if: steps.mode.outputs.release == 'true'
+        run: |
+          echo "$ANDROID_KEYSTORE_B64" | base64 -d > android/upload-keystore.jks
+          echo "$ANDROID_KEY_PROPERTIES_B64" | base64 -d > android/key.properties
+          echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json
+
+      - name: Build signed release AAB (store upload)
+        if: steps.mode.outputs.release == 'true'
+        run: flutter build appbundle --release --android-skip-build-dependency-validation
+
+      - name: Build debug APK (no signing key yet - NOT for the store)
+        if: steps.mode.outputs.release != 'true'
+        run: flutter build apk --debug --android-skip-build-dependency-validation
+
+      - name: Summary
+        run: |
+          if [ "${{ steps.mode.outputs.release }}" = "true" ]; then
+            echo "### 스토어용 서명 AAB 빌드 완료" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### debug APK 만 빌드함 (서명키 Secret 없음)" >> "$GITHUB_STEP_SUMMARY"
+            echo "초록색이어도 **스토어에 올릴 수 있다는 뜻이 아니다.** 서명키 3개 Secret 을 등록하면 AAB 로 바뀐다." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload AAB
+        if: steps.mode.outputs.release == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: app-release
-          path: build/app/outputs/flutter-apk/app-release.apk
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 7
+
+      - name: Upload debug APK
+        if: steps.mode.outputs.release != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 7

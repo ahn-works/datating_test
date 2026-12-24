@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart'
     show kIsWeb, defaultTargetPlatform, TargetPlatform;
 import 'dart:async';
+// ignore: unnecessary_import
 import 'dart:ui';
 import 'screens/profile_setup_screen.dart';
 import 'screens/user_profile_screen.dart';
@@ -18,7 +19,9 @@ import 'utils/global_data.dart';
 import 'ui/oomu_tokens.dart';
 import 'ui/oomu_component_gallery.dart';
 import 'utils/oomu_ui_helpers.dart';
-import 'services/kakao_map_service.dart';
+import 'services/naver_map_service.dart';
+import 'utils/app_locale.dart';
+import 'utils/oomu_scroll_behavior.dart';
 
 /// 테스트용 URI 주입 훅
 Uri Function()? resolveAppUri;
@@ -201,7 +204,7 @@ void main() async {
     r2Storage
         .initFromFirestore()
         .timeout(const Duration(seconds: 3), onTimeout: () {}),
-    KakaoMapService.ensureKeysLoaded()
+    NaverMapService.ensureKeysLoaded()
         .timeout(const Duration(seconds: 3), onTimeout: () {}),
   ]).catchError((e) {
     debugPrint("Background services init error: $e");
@@ -219,14 +222,10 @@ class OomuApp extends StatelessWidget {
     return MaterialApp(
       title: 'OOMU',
       debugShowCheckedModeBanner: false,
-      scrollBehavior: const MaterialScrollBehavior().copyWith(
-        dragDevices: {
-          PointerDeviceKind.touch,
-          PointerDeviceKind.mouse,
-          PointerDeviceKind.trackpad,
-          PointerDeviceKind.stylus,
-        },
-      ),
+      locale: kOomuLocale,
+      supportedLocales: kOomuSupportedLocales,
+      localizationsDelegates: kOomuLocalizationsDelegates,
+      scrollBehavior: oomuScrollBehavior(),
       theme: OomuUiHelpers.buildTheme(),
       builder: (context, child) => Container(
         color: OomuTokens.surfaceMuted,

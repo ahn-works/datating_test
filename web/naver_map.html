@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>OOMU 네이버 지도</title>
+  <script type="text/javascript">
+    window.__naverAuthFailed = false;
+    window.navermap_authFailure = function () {
+      // 네이버 인증 서버가 가끔 일시 오류(500, "잠시 후에 다시 요청")를 돌려준다.
+      // 한 번 실패로 바로 안내 화면에 고정하지 않고, 잠시 뒤 지도 창을 한 번 다시 연다.
+      var q = new URLSearchParams(window.location.search);
+      var n = parseInt(q.get('authRetry') || '0', 10);
+      if (n < 3) {
+        // 간격을 두고 최대 3번까지만 다시 연다(무한 반복 방지). 중간에는 '불러오는 중'이 그대로 보인다.
+        setTimeout(function () {
+          q.set('authRetry', String(n + 1));
+          window.location.replace(window.location.pathname + '?' + q.toString());
+        }, 2000 * (n + 1));
+        return;
+      }
+      window.__naverAuthFailed = true;
+      if (typeof window.__showNaverUnavailable === 'function') {
+        window.__showNaverUnavailable();
+      }
+    };
+
+    window.__naverReady = (function () {
+      var p = new URLSearchParams(window.location.search);
+      var id = p.get('naverClientId') || p.get('ncpClientId') || 'p91m5d3qax';
+      if (!id) return Promise.resolve(false);
+      return new Promise(function (resolve) {
+        var settled = false;
+        function finish(ok) {
+          if (settled) return;
+          settled = true;
+          resolve(ok && !window.__naverAuthFailed);
+        }
+        window.__onNaverMapsLoaded = function () {
+          var loaded = typeof naver !== 'undefined' && !!naver.maps;
+          // 4.5초 대기가 끝나 대체 지도를 이미 보여 준 뒤 늦게 도착한 경우 네이버 지도로 다시 그린다.
+          if (settled && loaded && typeof window.__onNaverLateReady === 'function') {
+            window.__onNaverLateReady();
+          }
+          finish(loaded);
+        };
+        var s = document.createElement('script');
+        s.src = 'https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=' + encodeURIComponent(id) + '&submodules=geocoder&callback=__onNaverMapsLoaded';
+        s.onload = function () {
+          setTimeout(function () {
+            if (!settled && typeof naver !== 'undefined' && !!naver.maps) {
+              finish(true);
+            }
+            if (settled && typeof naver !== 'undefined' && !!naver.maps &&
+                typeof window.__onNaverLateReady === 'function') {
+              window.__onNaverLateReady();
+            }
+          }, 350);
+        };
+        s.onerror = function () { window.__naverScriptFailed = true; finish(false); };
+        document.head.appendChild(s);
+        setTimeout(function () {
+          finish(typeof naver !== 'undefined' && !!naver.maps);
+        }, 4500);
+      });
+    })();
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", Pretendard, Roboto, sans-serif;
+    }
+
+    #map:empty::after {
+      content: '네이버 지도를 불러오는 중입니다';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #8E8E93;
+      font-size: 13px;
+      background: #F8F9FA;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    /* Location Focusing Pin Icon (위치 포커싱 아이콘 - 주소 텍스트로 지도 가림 원천 차단) */
+    @keyframes pulse-ring {
+      0% {
+        transform: translate(-50%, -50%) scale(0.75);
+        opacity: 0.85;
+      }
+
+      70% {
+        transform: translate(-50%, -50%) scale(1.65);
+        opacity: 0;
+      }
+
+      100% {
+        transform: translate(-50%, -50%) scale(1.65);
+        opacity: 0;
+      }
+    }
+
+    .focus-pin-wrap {
+      position: relative;
+      width: 22px;
+      height: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .focus-pin-label {
+      position: absolute;
+      bottom: 27px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 255, 255, 0.97);
+      color: #191F28;
+      border: 1px solid #FF5A5F;
+      border-radius: 12px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 0 2px 6px rgba(255, 90, 95, 0.22);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .focus-pin-label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #FF5A5F;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .focus-pin-pulse {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(255, 90, 95, 0.28);
+      border: 1px solid rgba(255, 90, 95, 0.55);
+      animation: pulse-ring 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+      pointer-events: none;
+    }
+
+    .focus-pin-core {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FF5A5F;
+      border: 2px solid #FFFFFF;
+      box-shadow: 0 2px 6px rgba(255, 90, 95, 0.45), 0 1px 2px rgba(0, 0, 0, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+      transition: transform 0.2s ease;
+    }
+
+    .focus-pin-wrap:hover .focus-pin-core {
+      transform: scale(1.08);
+    }
+
+    .focus-pin-core::after {
+      content: '';
+      position: absolute;
+      bottom: -5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 4px solid transparent;
+      border-right: 4px solid transparent;
+      border-top: 5px solid #FF5A5F;
+    }
+
+    /* Multi-marker pill for explore view */
+    .custom-marker {
+      position: relative;
+      background: #FFFFFF;
+      color: #111111;
+      padding: 3px 7px;
+      border-radius: 12px;
+      font-size: 10px;
+      font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      border: 1px solid #FF5A5F;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      transform: translate(-50%, -100%);
+      user-select: none;
+      z-index: 10;
+    }
+
+    /* 검색 결과 지도: 핀끼리 겹치는 곳만 작은 점으로 줄인다 */
+    .mk-dot-wrap {
+      width: 28px;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* 종류 아이콘 핀 (네이버 방식): 코랄 원 + 흰 아이콘. 선택하면 커지고 이름이 붙는다 */
+    .mk-pin-wrap { position: relative; width: 36px; height: 36px; cursor: pointer; }
+    .mk-pin {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      width: 26px; height: 26px; border-radius: 50%;
+      background: #FF5A5F; border: 2px solid #FFFFFF; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+      display: grid; place-items: center;
+    }
+    .mk-pin svg { width: 14px; height: 14px; fill: #FFFFFF; }
+    .mk-pin-wrap.on .mk-pin { width: 34px; height: 34px; }
+    .mk-pin-wrap.on .mk-pin svg { width: 16px; height: 16px; }
+    .mk-name-on {
+      position: absolute; left: 50%; top: 40px; transform: translate(-50%, 0);
+      background: #FF5A5F; color: #FFFFFF; font: 700 11px/1.2 -apple-system, sans-serif;
+      padding: 3px 7px; border-radius: 8px; white-space: nowrap; box-shadow: 0 1px 3px rgba(0,0,0,.2);
+    }
+    .mk-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #FF5A5F;
+      border: 1.5px solid #FFFFFF;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+    }
+
+    .map-notice {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 20px;
+      text-align: center;
+      background: #F2F4F6;
+      color: #6B7684;
+      font-size: 14px;
+      word-break: keep-all;
+    }
+
+    .map-notice button {
+      min-height: 44px;
+      padding: 0 20px;
+      border: 0;
+      border-radius: 12px;
+      background: #FF5A5F;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .custom-marker.is-selected {
+      background: #FF5A5F;
+      color: #FFFFFF;
+      border-color: #FFFFFF;
+      z-index: 30;
+    }
+
+    .naver-badge {
+      position: absolute;
+      bottom: 10px;
+      left: 12px;
+      z-index: 35;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 6px;
+      padding: 2px 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      pointer-events: none;
+    }
+
+    .naver-badge-n {
+      background: #03C75A;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 9px;
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .naver-badge-text {
+      color: #18181B;
+      font-weight: 700;
+      font-size: 10px;
+      letter-spacing: -0.2px;
+    }
+
+    .overlay-box {
+      position: absolute;
+      bottom: 14px;
+      right: 14px;
+      display: none;
+      gap: 8px;
+      z-index: 40;
+    }
+
+    .btn-naver-action {
+      height: 36px;
+      padding: 0 13px;
+      border-radius: 18px;
+      font-size: 12.5px;
+      font-weight: 700;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+      background: #03C75A;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(3, 199, 90, 0.25);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      text-decoration: none;
+      user-select: none;
+    }
+
+    .btn-navi {
+      background: #191F28;
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+    }
+
+    .map-zoom-box {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 40;
+      background: #FFFFFF;
+      border-radius: 8px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-zoom {
+      width: 30px;
+      height: 30px;
+      border: none;
+      background: #FFFFFF;
+      color: #333333;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="map"></div>
+
+  <div class="naver-badge" id="naverBrandBadge">
+    <span class="naver-badge-n">N</span>
+    <span class="naver-badge-text">네이버 지도</span>
+  </div>
+
+  <div class="map-zoom-box">
+    <button class="btn-zoom" id="btnZoomIn" type="button" title="확대">+</button>
+    <button class="btn-zoom" id="btnZoomOut" type="button" title="축소">−</button>
+  </div>
+
+  <div class="overlay-box">
+    <button class="btn-naver-action" id="btnMap" type="button">
+      <span>네이버 지도</span>
+    </button>
+    <button class="btn-naver-action btn-navi" id="btnNavi" type="button">
+      <span>네이버 길찾기</span>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      window.addEventListener('wheel', function (e) {
+        if (e.ctrlKey) {
+          e.preventDefault();
+        }
+      }, { passive: false });
+
+      const params = new URLSearchParams(window.location.search);
+      const lat = parseFloat(params.get('lat'));
+      const lng = parseFloat(params.get('lng'));
+      const levelParam = parseInt(params.get('level') || '3', 10);
+      const name = params.get('name') || '모임 장소';
+      let selectedId = params.get('selectedId') || '';
+      const hideActions = params.get('hideActions') === 'true' || params.get('preview') === 'true';
+
+      if (!hideActions) {
+        const overlayBox = document.querySelector('.overlay-box');
+        if (overlayBox) overlayBox.style.display = 'flex';
+        const zoomBox = document.querySelector('.map-zoom-box');
+        if (zoomBox) zoomBox.style.display = 'flex';
+      }
+
+      const container = document.getElementById('map');
+
+      // 위치 포커싱 아이콘 HTML (우무 포인트 컬러 #FF5A5F 50% 슬림 사이즈 + 장소명 라벨 칩)
+      function getFocusPinHtml() {
+        var safeLabel = String(name || '모임 장소').replace(/[<>&"]/g, '').trim();
+        // 이름표에는 장소 이름만(괄호 속 주소는 지도 아래 줄에 따로 표시)
+        var shortLabel = safeLabel.replace(/\s*\([^)]*\)\s*$/, '').trim();
+        if (shortLabel) safeLabel = shortLabel;
+        if (safeLabel.length > 18) safeLabel = safeLabel.substring(0, 17) + '…';
+        var labelHtml = safeLabel
+          ? '<div class="focus-pin-label"><span class="focus-pin-label-dot"></span><span>' + safeLabel + '</span></div>'
+          : '';
+        return '<div class="focus-pin-wrap" title="' + safeLabel + '">' +
+          labelHtml +
+          '<div class="focus-pin-pulse"></div>' +
+          '<div class="focus-pin-core">' +
+          '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">' +
+          '<path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z" fill="#FFFFFF"/>' +
+          '</svg>' +
+          '</div>' +
+          '</div>';
+      }
+
+      function bindNaverButtons() {
+        var btnMap = document.getElementById('btnMap');
+        var btnNavi = document.getElementById('btnNavi');
+        if (btnMap) {
+          btnMap.onclick = function () {
+            window.open('https://map.naver.com/p/search/' + encodeURIComponent(name), '_blank');
+          };
+        }
+        if (btnNavi) {
+          btnNavi.onclick = function () {
+            window.open('https://map.naver.com/p/directions/-/' + lng + ',' + lat + ',' + encodeURIComponent(name) + '/-/transit?c=15.00,0,0,0,dh', '_blank');
+          };
+        }
+      }
+
+      function runNaver() {
+        if (window.__naverAuthFailed || typeof naver === 'undefined' || !naver.maps ||
+            !(lat > 30 && lat < 45 && lng > 120 && lng < 135)) {
+          return showNaverUnavailable();
+        }
+        try {
+          window.__showNaverUnavailable = function () {
+            container.innerHTML = '';
+            showNaverUnavailable();
+          };
+
+          var zoom = isNaN(levelParam) ? 16 : Math.max(11, 19 - levelParam);
+          var centerPos = new naver.maps.LatLng(lat, lng);
+          var naverMap = new naver.maps.Map('map', {
+            center: centerPos,
+            zoom: zoom,
+            zoomControl: false,
+            scaleControl: false,
+            logoControl: true,
+            mapDataControl: false
+          });
+
+          // 지도 스타일 파일이 가끔 막히면 마커만 있고 바탕이 하얗게 비는 경우가 있다.
+          // 7초 안에 바탕 그림(타일)이 하나도 안 그려지면 이 지도 창만 다시 연다(최대 2회).
+          var tilesOk = false;
+          naver.maps.Event.once(naverMap, 'tilesloaded', function () { tilesOk = true; });
+          setTimeout(function () {
+            if (tilesOk || document.querySelectorAll('#map img').length > 0) return;
+            var retry = parseInt(params.get('mapRetry') || '0', 10);
+            if (retry >= 2) return;
+            params.set('mapRetry', String(retry + 1));
+            window.location.replace(window.location.pathname + '?' + params.toString());
+          }, 7000);
+
+          document.getElementById('btnZoomIn').onclick = function (e) {
+            e.stopPropagation();
+            naverMap.setZoom(naverMap.getZoom() + 1);
+          };
+          document.getElementById('btnZoomOut').onclick = function (e) {
+            e.stopPropagation();
+            naverMap.setZoom(naverMap.getZoom() - 1);
+          };
+
+          var lm = [];
+          try {
+            var rm = params.get('markers');
+            if (rm) { var pl = JSON.parse(decodeURIComponent(rm)); if (Array.isArray(pl)) lm = pl; }
+          } catch (e) { }
+
+          if (lm.length === 0 && params.get('compact') !== 'true') {
+            var centerMarker = new naver.maps.Marker({
+              position: centerPos,
+              map: naverMap,
+              title: name,
+              icon: {
+                content: getFocusPinHtml(),
+                size: new naver.maps.Size(22, 22),
+                anchor: new naver.maps.Point(11, 11)
+              }
+            });
+            if (params.get('geocode') === 'true' && naver.maps.Service && naver.maps.Service.geocode && name) {
+              naver.maps.Service.geocode({ query: name }, function (status, response) {
+                if (status === naver.maps.Service.Status.OK && response && response.v2 && response.v2.addresses && response.v2.addresses.length > 0) {
+                  var a0 = response.v2.addresses[0];
+                  var gx = parseFloat(a0.x), gy = parseFloat(a0.y);
+                  if (!isNaN(gx) && !isNaN(gy)) {
+                    var gPos = new naver.maps.LatLng(gy, gx);
+                    naverMap.setCenter(gPos);
+                    centerMarker.setPosition(gPos);
+                  }
+                }
+              });
+            }
+          } else if (params.get('compact') === 'true') {
+            // 검색 결과 지도: 점으로 찍고, 고른 곳만 이름표를 단다. 지도 창을 다시 열지 않고 안에서 갱신한다.
+            var cMarkers = [];
+            var cSelected = selectedId;
+            var lastZoom = zoom;
+            // 종류 아이콘(카페·음식점·기타). 글자 종류는 장소 분류 문자열에서 고른다.
+            var ICON_CUP = '<svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zm13 1h2a2 2 0 0 1 0 4h-2z"/></svg>';
+            var ICON_FORK = '<svg viewBox="0 0 24 24"><path d="M6 3h2v6a1 1 0 0 0 2 0V3h2v6a3 3 0 0 1-2 2.8V21H8v-9.2A3 3 0 0 1 6 9zm11 0c1.7 0 3 1.6 3 4.5 0 1.9-.8 3.1-2 3.5V21h-2V3z"/></svg>';
+            var ICON_PIN = '<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>';
+            var iconFor = function (cat) {
+              var c = String(cat || '');
+              if (/카페|커피/.test(c)) return ICON_CUP;
+              if (/음식|맛집|식당|피자|국밥|고기|분식|치킨|디저트|베이커리/.test(c)) return ICON_FORK;
+              return ICON_PIN;
+            };
+            var cIcon = function (m, isSel, asDot) {
+              var t = String(m.title || m.name || '').replace(/[<>&"]/g, '');
+              if (t.length > 12) t = t.substring(0, 11) + '..';
+              var glyph = iconFor(m.category);
+              if (isSel) {
+                // 고른 곳: 핀이 커지고 이름이 붙는다. 겹쳐서 점이 된 곳이어도 고른 곳은 항상 핀으로 보인다.
+                return { content: '<div class="mk-pin-wrap on"><div class="mk-pin">' + glyph + '</div><div class="mk-name-on">' + t + '</div></div>', anchor: new naver.maps.Point(18, 18) };
+              }
+              if (asDot) {
+                // 핀끼리 겹치는 곳은 작은 점으로 줄인다
+                return { content: '<div class="mk-dot-wrap"><div class="mk-dot"></div></div>', anchor: new naver.maps.Point(14, 14) };
+              }
+              // 평소에는 종류 아이콘 핀
+              return { content: '<div class="mk-pin-wrap"><div class="mk-pin">' + glyph + '</div></div>', anchor: new naver.maps.Point(18, 18) };
+            };
+            // 화면 위치(px). 지도가 아직 그려지기 전이면 null.
+            var cOffset = function (pos) {
+              try {
+                var pt = naverMap.getProjection().fromCoordToOffset(pos);
+                if (pt && isFinite(pt.x) && isFinite(pt.y)) return { x: pt.x, y: pt.y };
+              } catch (e) { }
+              return null;
+            };
+            // 고른 곳 → 목록 앞쪽 순서로 자리를 잡고, 이미 자리 잡은 핀과 겹치는 곳(32px 안)은 점으로 줄인다.
+            var PIN_GAP = 32;
+            var cLayout = function () {
+              var order = cMarkers.slice().sort(function (a, b) {
+                var as = a.id !== '' && a.id === cSelected ? 0 : 1;
+                var bs = b.id !== '' && b.id === cSelected ? 0 : 1;
+                return as - bs || a.idx - b.idx;
+              });
+              var placed = [];
+              order.forEach(function (o) {
+                var sel = o.id !== '' && o.id === cSelected;
+                var p = cOffset(o.mk.getPosition());
+                var crowded = false;
+                if (p) {
+                  for (var i = 0; i < placed.length; i++) {
+                    if (Math.abs(p.x - placed[i].x) < PIN_GAP && Math.abs(p.y - placed[i].y) < PIN_GAP) { crowded = true; break; }
+                  }
+                } else {
+                  // 위치를 못 구하면 예전 기준(멀리서 보면 점)으로 대신한다.
+                  crowded = naverMap.getZoom() < 13;
+                }
+                if (p && !crowded) placed.push(p);
+                var asDot = crowded && !sel;
+                if (o.dot !== asDot || o.sel !== sel) {
+                  o.dot = asDot; o.sel = sel;
+                  o.mk.setIcon(cIcon(o.m, sel, asDot));
+                  o.mk.setZIndex(sel ? 100 : 10);
+                }
+              });
+            };
+            var cRender = function (list, selId) {
+              cMarkers.forEach(function (o) { o.mk.setMap(null); });
+              cMarkers = [];
+              cSelected = selId || '';
+              list.forEach(function (m, idx) {
+                var a = parseFloat(m.lat), b = parseFloat(m.lng);
+                if (isNaN(a) || isNaN(b)) return;
+                var id = String(m.id || '');
+                var sel = id !== '' && id === cSelected;
+                var mk = new naver.maps.Marker({
+                  position: new naver.maps.LatLng(a, b),
+                  map: naverMap,
+                  title: m.title || m.name || '',
+                  icon: cIcon(m, sel, false),
+                  zIndex: sel ? 100 : 10
+                });
+                naver.maps.Event.addListener(mk, 'click', function () {
+                  try {
+                    window.parent.postMessage(JSON.stringify({
+                      type: 'oomu_marker_click',
+                      id: id,
+                      title: m.title || '',
+                      lat: a,
+                      lng: b,
+                      action: 'select'
+                    }), '*');
+                  } catch (e) { }
+                });
+                cMarkers.push({ id: id, m: m, mk: mk, idx: idx, dot: false, sel: sel });
+              });
+              cLayout();
+            };
+            // 확대·축소하면 겹침이 달라지므로 다시 정한다.
+            naver.maps.Event.addListener(naverMap, 'zoom_changed', cLayout);
+            naver.maps.Event.addListener(naverMap, 'idle', cLayout);
+            window.__oomuApplyUpdate = function (d) {
+              cRender(Array.isArray(d.markers) ? d.markers : [], String(d.selectedId || ''));
+              var la = parseFloat(d.lat), ln = parseFloat(d.lng), lv = parseInt(d.level, 10);
+              var zoomChanged = false;
+              if (!isNaN(lv)) {
+                var z = Math.max(11, 19 - lv);
+                if (z !== lastZoom) { lastZoom = z; zoomChanged = true; naverMap.setZoom(z); }
+              }
+              if (!isNaN(la) && !isNaN(ln)) {
+                var pos2 = new naver.maps.LatLng(la, ln);
+                if (zoomChanged) naverMap.setCenter(pos2); else naverMap.panTo(pos2);
+              }
+            };
+            cRender(lm, selectedId);
+            // 마커는 앱이 메시지로 보낸다(oomu_map_ready 뒤). 먼저 도착한 것이 있으면 바로 적용한다.
+            if (window.__oomuPending) { window.__oomuApplyUpdate(window.__oomuPending); window.__oomuPending = null; }
+          } else {
+            lm.forEach(function (m) {
+              var a = parseFloat(m.lat), b = parseFloat(m.lng);
+              if (isNaN(a) || isNaN(b)) return;
+              var pos = new naver.maps.LatLng(a, b);
+              var t = String(m.title || m.name || '모임').replace(/[<>&]/g, '');
+              if (t.length > 10) t = t.substring(0, 9) + '..';
+              var mk = new naver.maps.Marker({
+                position: pos,
+                map: naverMap,
+                title: m.title || m.name || '',
+                icon: {
+                  content: '<div class="custom-marker is-selected"><span>' + t + '</span></div>',
+                  anchor: new naver.maps.Point(32, 14)
+                }
+              });
+              naver.maps.Event.addListener(mk, 'click', function () {
+                try {
+                  window.parent.postMessage(JSON.stringify({
+                    type: 'oomu_marker_click',
+                    id: String(m.id || ''),
+                    title: m.title || '',
+                    lat: a,
+                    lng: b,
+                    action: 'select'
+                  }), '*');
+                } catch (e) { }
+              });
+            });
+          }
+
+          var radiusParam = parseFloat(params.get('radius') || '0');
+          if (!isNaN(radiusParam) && radiusParam > 0) {
+            new naver.maps.Circle({
+              map: naverMap,
+              center: centerPos,
+              radius: radiusParam,
+              fillColor: '#FF5A5F',
+              fillOpacity: 0.10,
+              strokeColor: '#FF5A5F',
+              strokeOpacity: 0.65,
+              strokeWeight: 1.5
+            });
+          }
+
+          var polyRaw = params.get('polyline');
+          if (polyRaw) {
+            try {
+              var pts = JSON.parse(decodeURIComponent(polyRaw));
+              if (Array.isArray(pts) && pts.length >= 2) {
+                var pathCoords = pts.map(function (pt) {
+                  return new naver.maps.LatLng(parseFloat(pt.lat), parseFloat(pt.lng));
+                });
+                new naver.maps.Polyline({
+                  map: naverMap,
+                  path: pathCoords,
+                  strokeColor: '#FF5A5F',
+                  strokeOpacity: 0.90,
+                  strokeWeight: 3.5,
+                  strokeLineCap: 'round',
+                  strokeLineJoin: 'round'
+                });
+              }
+            } catch (e) { }
+          }
+
+          bindNaverButtons();
+          try { window.parent.postMessage(JSON.stringify({ type: 'oomu_map_ready', fid: params.get('fid') || '' }), '*'); } catch (e) { }
+        } catch (err) {
+          console.warn('Naver map initialization error:', err);
+          showNaverUnavailable();
+        }
+      }
+
+      // 네이버 지도를 못 불러왔을 때: 다른 지도(무료 지도)로 바꿔 보여주지 않고, 안내와 다시 불러오기만 둔다.
+      function renderMapNotice(spotTitle) {
+        var wrap = document.createElement('div');
+        wrap.className = 'map-notice';
+        var msg = document.createElement('div');
+        msg.textContent = '지도를 불러오지 못했어요' + (spotTitle ? ' · ' + spotTitle : '');
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '다시 불러오기';
+        btn.onclick = function () { window.location.reload(); };
+        wrap.appendChild(msg);
+        wrap.appendChild(btn);
+        container.appendChild(wrap);
+      }
+
+      function showNaverUnavailable() {
+        if (!container) return;
+        container.innerHTML = '';
+        renderMapNotice(name === '모임 장소' ? '' : name);
+        bindNaverButtons();
+      }
+      window.__showNaverUnavailable = function () { showNaverUnavailable(); };
+
+      // 앱이 보내는 마커·선택·중심 갱신(검색 결과 지도). 지도가 아직 안 그려졌으면 보관했다가 그릴 때 적용한다.
+      window.addEventListener('message', function (e) {
+        var d = e.data;
+        if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { return; } }
+        if (!d || d.type !== 'oomu_update') return;
+        if (typeof window.__oomuApplyUpdate === 'function') window.__oomuApplyUpdate(d);
+        else window.__oomuPending = d;
+      });
+      // 네이버 지도 단일 렌더링 (인증 대기 시 클린 타일 뷰 즉시 폴백)
+      Promise.resolve(window.__naverReady)
+        .then(function (naverOk) {
+          if (naverOk && !window.__naverAuthFailed) return runNaver();
+          // 스크립트가 늦어 대체 지도를 먼저 보여 주되, 늦게라도 도착하면 한 번만 네이버 지도로 바꾼다.
+          window.__onNaverLateReady = function () {
+            if (window.__naverLateDone || window.__naverAuthFailed ||
+                typeof naver === 'undefined' || !naver.maps) return;
+            window.__naverLateDone = true;
+            container.innerHTML = '';
+            runNaver();
+          };
+          if (window.__naverAuthFailed || window.__naverScriptFailed) { showNaverUnavailable(); return; }
+          // 늦게 오는 중이면 '불러오는 중' 바탕을 그대로 두고, 8초가 더 지나도 안 오면 그때 안내한다.
+          setTimeout(function () {
+            if (!window.__naverLateDone) showNaverUnavailable();
+          }, 8000);
+          if (typeof naver !== 'undefined' && !!naver.maps) window.__onNaverLateReady();
+          return;
+        }, function () {
+          return showNaverUnavailable();
+        });
+    })();
+  </script>
+</body>
+
+</html>

@@ -2,8 +2,8 @@ name: OOMU Weekly Naver Regional Places & 2040 Search Trend Crawler
 
 on:
   schedule:
-    # 매주 월요일 03:00 KST. 가입된 동네의 검증된 장소와 선정 키워드 관심도 갱신
-    - cron: '0 18 * * 0'
+    # 매일 03:00 KST. 가입된 동네의 실제 맛집·카페 등 검증된 장소와 선정 키워드 관심도 갱신
+    - cron: '0 18 * * *'
   workflow_dispatch:
 
 jobs:
@@ -19,7 +19,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install Firestore authentication library
-        run: python -m pip install 'google-auth>=2.35,<3'
+        run: python -m pip install 'google-auth>=2.35,<3' 'requests>=2.31,<3'
 
       - name: Run Naver Regional Places & 2040 DataLab Trend Crawler
         env:

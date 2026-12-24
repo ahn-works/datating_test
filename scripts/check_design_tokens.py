@@ -1,4 +1,6 @@
-"""lib/screens 안의 직접 지정 값(색·글자 크기·모서리)의 종류와 횟수를 파일별로 출력한다.
+"""lib/screens · lib/widgets · lib/ui 안의 직접 지정 값(색·글자 크기·모서리)의 종류와 횟수를 파일별로 출력한다.
+(토큰 정의 파일 lib/ui/oomu_tokens.dart 는 값을 정의하는 곳이라 제외한다.)
+기준선(--compare)은 '늘어나면 실패'만 막는 래칫이다. 줄이면 --save 로 기준선도 같이 낮춰야 조여진다.
 
 사용법:
   python scripts/check_design_tokens.py              # 현재 수치 출력
@@ -14,8 +16,16 @@ import sys
 from collections import Counter
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-SCREENS = ROOT / "lib" / "screens"
+SCAN_DIRS = [ROOT / "lib" / "screens", ROOT / "lib" / "widgets", ROOT / "lib" / "ui"]
+TOKEN_DEFINITION = ROOT / "lib" / "ui" / "oomu_tokens.dart"   # 값을 정의하는 파일이라 검사 대상이 아니다
 BASELINE = ROOT / "scripts" / "design_token_baseline.json"
+
+
+def dart_files():
+    for d in SCAN_DIRS:
+        for p in sorted(d.rglob("*.dart")):
+            if p != TOKEN_DEFINITION:
+                yield p
 
 RE_COLOR = re.compile(r"Color\(\s*0x([0-9A-Fa-f]{8})\s*\)")
 RE_FONT = re.compile(r"fontSize:\s*([0-9]+(?:\.[0-9]+)?)")
@@ -44,7 +54,7 @@ def scan_file(path):
 
 def collect():
     result = {}
-    for p in sorted(SCREENS.rglob("*.dart")):
+    for p in dart_files():
         c, f, r, ln = scan_file(p)
         result[str(p.relative_to(ROOT)).replace("\\", "/")] = {
             "color_kinds": len(c), "color_count": sum(c.values()),
@@ -58,7 +68,7 @@ def collect():
 def totals(data):
     t = {"color_kinds": set(), "font_kinds": set(), "radius_kinds": set(),
          "color_count": 0, "font_count": 0, "radius_count": 0}
-    for p in sorted(SCREENS.rglob("*.dart")):
+    for p in dart_files():
         c, f, r, _ = scan_file(p)
         t["color_kinds"] |= set(c); t["font_kinds"] |= set(f); t["radius_kinds"] |= set(r)
         t["color_count"] += sum(c.values()); t["font_count"] += sum(f.values()); t["radius_count"] += sum(r.values())
@@ -92,7 +102,7 @@ def main():
         if v["color_count"] + v["font_count"] + v["radius_count"] == 0:
             continue
         print(f"{k:52s} {v['color_kinds']:>4d}/{v['color_count']:<5d} {v['font_kinds']:>5d}/{v['font_count']:<5d} {v['radius_kinds']:>5d}/{v['radius_count']:<5d}")
-    print(f"{'TOTAL (lib/screens)':52s} {tot['color_kinds']:>4d}/{tot['color_count']:<5d} {tot['font_kinds']:>5d}/{tot['font_count']:<5d} {tot['radius_kinds']:>5d}/{tot['radius_count']:<5d}")
+    print(f"{'TOTAL (screens+widgets+ui)':52s} {tot['color_kinds']:>4d}/{tot['color_count']:<5d} {tot['font_kinds']:>5d}/{tot['font_count']:<5d} {tot['radius_kinds']:>5d}/{tot['radius_count']:<5d}")
 
     slim = {k: {kk: vv for kk, vv in v.items() if kk != "_lines"} for k, v in data.items()}
     if a.save:

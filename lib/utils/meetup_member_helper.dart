@@ -1,7 +1,116 @@
+import 'meetup_schedule.dart';
+
+/// 호스트를 뺀 참여자 한 명의 표시 정보. 사진·이름은 유저 문서를 못 불러왔을 때 쓰는 대체값이다.
+class NonHostMember {
+  const NonHostMember({this.uid, this.avatar = '', this.name = ''});
+  final String? uid;
+  final String avatar;
+  final String name;
+}
+
 /// 모임 정원(capacity) 및 참여 인원(attendance), 카드 표시용 members 문자열을
 /// 안전하고 일관되게 정규화하는 헬퍼 클래스입니다.
 /// 실DB에서 members가 List<UID> 또는 '2/4' String, 또는 누락된 경우를 완벽히 포괄합니다.
 class MeetupMemberHelper {
+  /// 호스트 한 명의 표시 정보(참여 멤버 목록의 맨 위 카드용). 정보가 전혀 없으면 null.
+  /// 사진은 `hostAvatar`(호스트 본인 것)만 쓰고 `memberAvatars` 와 섞지 않는다.
+  static NonHostMember? hostMember(
+    Map<String, dynamic>? meetup, {
+    String? hostResolvedUid,
+  }) {
+    if (meetup == null) return null;
+    final uidRaw = (hostResolvedUid != null && hostResolvedUid.trim().isNotEmpty)
+        ? hostResolvedUid.trim()
+        : (meetup['hostUid'] ?? meetup['hostId'] ?? meetup['creatorId'] ?? '')
+            .toString()
+            .trim();
+    final name = (meetup['host'] ?? '').toString().trim();
+    final avatar = (meetup['hostAvatar'] ?? '').toString().trim();
+    if (uidRaw.isEmpty && name.isEmpty && avatar.isEmpty) return null;
+    return NonHostMember(
+        uid: uidRaw.isEmpty ? null : uidRaw, avatar: avatar, name: name);
+  }
+
+  /// 호스트를 제외한 참여자 목록(사람별로 uid·사진·이름이 짝지어짐). 순서는 members 순서.
+  ///
+  /// 실제 문서 모양(12/08): `members`·`memberAvatars` 는 **호스트가 0번**이고
+  /// `memberNames` 에는 호스트가 없다. 그래서 배열 길이를 그대로 카드 수로 쓰거나
+  /// 같은 번호끼리 짝지으면 호스트의 사진이 참여자 카드에 쓰이거나 카드가 하나 더 생긴다(#16).
+  static List<NonHostMember> nonHostMembers(
+    Map<String, dynamic>? meetup, {
+    String? hostResolvedUid,
+  }) {
+    if (meetup == null) return const [];
+    List<String> strings(dynamic v) => v is List
+        ? v.map((e) => e == null ? '' : e.toString().trim()).toList()
+        : <String>[];
+
+    final hostUid = (meetup['hostUid'] ?? meetup['hostId'] ?? meetup['creatorId'] ?? '')
+        .toString()
+        .trim();
+    final hostAvatar = (meetup['hostAvatar'] ?? '').toString().trim();
+    bool isHost(String s) =>
+        s.isNotEmpty &&
+        (s == hostUid || (hostResolvedUid != null && hostResolvedUid.isNotEmpty && s == hostResolvedUid));
+
+    final rawUids = strings(meetup['members']).where((s) => s.isNotEmpty).toList();
+    final all = rawUids.isNotEmpty
+        ? rawUids
+        : strings(meetup['participantIds']).where((s) => s.isNotEmpty).toList();
+    final avatars = strings(meetup['memberAvatars']);
+    final names = strings(meetup['memberNames']);
+
+    // uid 목록이 있는 일반적인 경우
+    if (all.isNotEmpty) {
+      final hostIdx = all.indexWhere(isHost);
+      final nonHostCount = all.where((s) => !isHost(s)).toSet().length;
+      // 사진 배열이 uid 목록과 같은 길이면 같은 번호끼리, 호스트만 빠진 길이면 호스트 칸을 건너뛴 번호끼리.
+      String avatarFor(int allIdx, int nonHostIdx) {
+        if (avatars.length == all.length && allIdx < avatars.length) return avatars[allIdx];
+        if (avatars.length == nonHostCount && nonHostIdx < avatars.length) return avatars[nonHostIdx];
+        return '';
+      }
+
+      String nameFor(int allIdx, int nonHostIdx) {
+        if (names.length == all.length && allIdx < names.length) return names[allIdx];
+        if (names.length == nonHostCount && nonHostIdx < names.length) return names[nonHostIdx];
+        return '';
+      }
+
+      final out = <NonHostMember>[];
+      final seen = <String>{};
+      int nonHostIdx = 0;
+      for (int i = 0; i < all.length; i++) {
+        final uid = all[i];
+        if (isHost(uid) || i == hostIdx) continue;
+        if (!seen.add(uid)) continue;
+        var av = avatarFor(i, nonHostIdx);
+        if (av.isNotEmpty && av == hostAvatar) av = ''; // 호스트 사진이 참여자에게 잘못 짝지어진 경우는 쓰지 않는다
+        out.add(NonHostMember(uid: uid, avatar: av, name: nameFor(i, nonHostIdx)));
+        nonHostIdx++;
+      }
+      return out;
+    }
+
+    // uid 가 하나도 없는 옛 문서: 사진 URL 만 있고, 호스트 사진은 제외한다.
+    // 이름은 사진과 같은 번호로 짝짓되, 사진·이름 배열이 같은 길이면(둘 다 호스트가 0번인 봇 모임)
+    // 사진의 원래 번호를 그대로 쓴다. 그렇지 않으면 호스트를 뺀 번호로 짝짓는다.
+    final sameLength = avatars.length == names.length;
+    final out = <NonHostMember>[];
+    final seenAvatars = <String>{};
+    int nonHostIdx = 0;
+    for (int i = 0; i < avatars.length; i++) {
+      final a = avatars[i];
+      if (a.isEmpty || (hostAvatar.isNotEmpty && a == hostAvatar)) continue;
+      if (!seenAvatars.add(a)) continue;
+      final nameIdx = sameLength ? i : nonHostIdx;
+      out.add(NonHostMember(
+          avatar: a, name: nameIdx < names.length ? names[nameIdx] : ''));
+      nonHostIdx++;
+    }
+    return out;
+  }
+
   /// 모임의 최대 정원을 반환합니다.
   /// 우선순위: maxMembers -> capacity -> maxParticipants -> members('X/Y')의 Y -> memberCount 숫자 -> 기본값 4
   static int parseCapacity(Map<String, dynamic>? data) {
@@ -150,6 +259,41 @@ class MeetupMemberHelper {
     return '$diff자리 남음';
   }
 
+  /// 내가 모임장이 아닌 모임의 참여자인가. '내 모임 > 참여 예정' 탭과 MY '참여한 모임' 숫자가
+  /// 같은 기준을 쓰도록 한 곳에 둔다(이슈 #30).
+  static bool isGuestMember(Map<String, dynamic> data,
+      {required String uid, String nick = ''}) {
+    List<String> asList(dynamic v) =>
+        v is List ? v.map((e) => e.toString()).toList() : const <String>[];
+    final hostUid = (data['hostUid'] ?? data['creatorId'] ?? '').toString();
+    final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
+    final members = asList(data['members']);
+    final participantIds = asList(data['participantIds']);
+    final isMember = (uid.isNotEmpty &&
+            (members.contains(uid) || participantIds.contains(uid))) ||
+        (nick.isNotEmpty && members.contains(nick));
+    final isHost = (uid.isNotEmpty && hostUid == uid) ||
+        (nick.isNotEmpty && hostName == nick);
+    return isMember && !isHost;
+  }
+
+  /// MY '참여한 모임' 숫자: 내가 모임장이 아닌 모임 중 참여자이고 나가지 않은 것(같은 모임은 1번).
+  static int countJoinedAsGuest(
+    Iterable<Map<String, dynamic>> meetups, {
+    required String uid,
+    String nick = '',
+    bool Function(String id)? isLeft,
+  }) {
+    final seen = <String>{};
+    for (final m in meetups) {
+      final id = (m['id'] ?? '').toString();
+      if (id.isEmpty || seen.contains(id)) continue;
+      if (isLeft != null && isLeft(id)) continue;
+      if (isGuestMember(m, uid: uid, nick: nick)) seen.add(id);
+    }
+    return seen.length;
+  }
+
   /// 모임 마감 여부 판별 (호스트 마감, 정원 초과, 또는 마감일 도래 시에만 true)
   static bool isClosed(Map<String, dynamic>? data) {
     if (data == null) return false;
@@ -169,6 +313,10 @@ class MeetupMemberHelper {
     if (dl != null && dl.isBefore(DateTime.now())) {
       return true;
     }
+    // 모임 시간이 이미 지남 (scheduledAt, 없으면 날짜 글자 기준, 체크리스트 82번)
+    if (MeetupSchedule.isPast(data)) {
+      return true;
+    }
     return false;
   }
 
@@ -185,6 +333,7 @@ class MeetupMemberHelper {
       final dl = DateTime.tryParse((data['deadline'] ?? '').toString());
       if (dl != null && dl.isBefore(DateTime.now())) return '모집 마감일이 지났어요';
       if (att >= cap) return '정원이 다 찼어요';
+      if (MeetupSchedule.isPast(data)) return '모임 시간이 지났어요';
       return '모집이 마감됐어요';
     }
     final dl = DateTime.tryParse((data['deadline'] ?? '').toString());
@@ -192,6 +341,7 @@ class MeetupMemberHelper {
     if (cap > 0 && att >= cap) {
       return '정원이 다 찼어요';
     }
+    if (MeetupSchedule.isPast(data)) return '모임 시간이 지났어요';
     return null;
   }
 

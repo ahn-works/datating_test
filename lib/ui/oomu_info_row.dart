@@ -29,9 +29,9 @@ class OomuInfoRow extends StatelessWidget {
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: const Color(0xFFF9FAFB),
+              color: OomuTokens.surfaceMuted,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: const Color(0xFFF3F4F6), width: 1),
+              border: Border.all(color: OomuTokens.border, width: 1),
             ),
             alignment: Alignment.center,
             // 정보 아이콘은 중립색(코랄은 CTA·선택 탭·하트·안 읽음 점에만)
@@ -45,7 +45,7 @@ class OomuInfoRow extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: OomuTokens.fontFamily,
                 fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 13,
+                fontSize: OomuTokens.fs13,
                 fontWeight: FontWeight.w500,
                 color: OomuTokens.textSecondary,
               ),
@@ -58,7 +58,7 @@ class OomuInfoRow extends StatelessWidget {
               style: const TextStyle(
                 fontFamily: OomuTokens.fontFamily,
                 fontFamilyFallback: OomuTokens.fontFallback,
-                fontSize: 14,
+                fontSize: OomuTokens.fs14,
                 fontWeight: FontWeight.w600,
                 color: OomuTokens.textPrimary,
               ),

@@ -8,8 +8,17 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../utils/global_data.dart';
 import '../utils/image_compressor.dart';
 import '../utils/server_config.dart';
+import 'r2_storage_service.dart';
 import 'solapi_sms_service.dart';
-import 'kakao_map_service.dart';
+import 'naver_map_service.dart';
+
+/// 네이버 로그인 실패를 사용자에게 보여줄 문구와 함께 알린다.
+class NaverLoginException implements Exception {
+  final String message;
+  const NaverLoginException(this.message);
+  @override
+  String toString() => message;
+}
 
 class AuthService {
   static final AuthService _instance = AuthService._internal();
@@ -49,25 +58,20 @@ class AuthService {
   // Web Phone Auth용 세션 결과 저장
   ConfirmationResult? _webConfirmationResult;
 
-  // 카카오 앱 키 (Firestore app_config/kakao 또는 KakaoMapService 연동)
+  // 카카오 앱 키 (Firestore app_config/kakao 또는 NaverMapService 연동)
   String _kakaoRestApiKey = '';
   String _kakaoJsApiKey = '';
-  String get kakaoRestApiKey => _kakaoRestApiKey.isNotEmpty
-      ? _kakaoRestApiKey
-      : KakaoMapService.kakaoRestApiKey;
+  String get kakaoRestApiKey => _kakaoRestApiKey;
 
   /// 카카오 OAuth 인가/토큰 요청용 Client ID (Client Secret 없이 동작하는 JS 키 우선)
   String get kakaoOAuthClientId {
     if (_kakaoJsApiKey.isNotEmpty) return _kakaoJsApiKey;
-    if (KakaoMapService.kakaoJsApiKey.isNotEmpty) {
-      return KakaoMapService.kakaoJsApiKey;
-    }
     const defJs = String.fromEnvironment('KAKAO_JS_API_KEY');
     if (defJs.isNotEmpty) return defJs.trim();
     return kakaoRestApiKey;
   }
 
-  /// 카카오 공개 클라이언트 키 런타임 조회 (dart-define -> app_config/kakao -> KakaoMapService)
+  /// 카카오 공개 클라이언트 키 런타임 조회 (dart-define -> app_config/kakao -> NaverMapService)
   Future<void> loadKakaoConfig() async {
     const definedRest = String.fromEnvironment('KAKAO_REST_API_KEY');
     const definedJs = String.fromEnvironment('KAKAO_JS_API_KEY');
@@ -77,14 +81,7 @@ class AuthService {
       return;
     }
     try {
-      await KakaoMapService.ensureKeysLoaded();
-      if (KakaoMapService.kakaoRestApiKey.isNotEmpty &&
-          _kakaoRestApiKey.isEmpty) {
-        _kakaoRestApiKey = KakaoMapService.kakaoRestApiKey;
-      }
-      if (KakaoMapService.kakaoJsApiKey.isNotEmpty && _kakaoJsApiKey.isEmpty) {
-        _kakaoJsApiKey = KakaoMapService.kakaoJsApiKey;
-      }
+      await NaverMapService.ensureKeysLoaded();
       if (_kakaoRestApiKey.isNotEmpty && _kakaoJsApiKey.isNotEmpty) {
         return;
       }
@@ -183,6 +180,10 @@ class AuthService {
     final uid = user.uid;
 
     try {
+      // 0. 내가 올린 사진(Cloudflare R2)을 모두 삭제 — 계정을 지우면 토큰이 없어져 지울 수 없으므로 가장 먼저(체크리스트 63번)
+      final deletedPhotos = await r2Storage.deleteAllMyPhotos();
+      debugPrint('[AuthService] R2 photos deleted on withdrawal: $deletedPhotos');
+
       // 1. Firestore 내 사용자 관련 데이터 영구 삭제
       try {
         await _firestore
@@ -223,6 +224,7 @@ class AuthService {
       final tokenResult = await user.getIdTokenResult(true);
       final hasClaim = tokenResult.claims?['admin'] == true;
       _hasVerifiedAdminClaim = hasClaim;
+      debugPrint('[AuthService] admin claim checked: $hasClaim');
       if (hasClaim) {
         globalData.userRole.value = 'admin';
         return true;
@@ -238,7 +240,13 @@ class AuthService {
     if (!isDev) {
       throw UnsupportedError('운영 환경에서는 관리자 빠른 로그인을 지원하지 않습니다.');
     }
-    return await signInWithEmail('admin@oomu.app', 'test_admin_oomu99');
+    // 비밀번호를 소스에 두지 않는다: 개발 빌드에서만 --dart-define 으로 넣는다(체크리스트 6번)
+    const devEmail = String.fromEnvironment('OOMU_DEV_ADMIN_EMAIL');
+    const devPassword = String.fromEnvironment('OOMU_DEV_ADMIN_PASSWORD');
+    if (devEmail.isEmpty || devPassword.isEmpty) {
+      throw UnsupportedError('개발용 관리자 계정이 설정되지 않았습니다.');
+    }
+    return await signInWithEmail(devEmail, devPassword);
   }
 
   // 2. 이메일/비밀번호 로그인
@@ -533,7 +541,9 @@ class AuthService {
     );
   }
 
-  // 5-4. 네이버 OAuth 리다이렉트 인가 코드(Code) 처리 (서버 프록시 우선 -> 클라이언트 직접 연동 폴백)
+  // 5-4. 네이버 OAuth 리다이렉트 인가 코드(Code) 처리 — 서버가 코드를 검증해 로그인 토큰을 줄 때만 로그인한다.
+  // 서버 확인이 실패하면 어떤 계정으로도 대신 로그인시키지 않고 실패를 알린다(#22).
+  // (예전에는 실패 시 고정 이메일의 공유 계정으로 들어가 모두가 같은 '네이버이웃' 계정이 됐다.)
   Future<UserCredential> handleNaverOAuthCode(String code, String state) async {
     final proxyBase = ServerConfig.serverProxyUrl;
     try {
@@ -557,45 +567,15 @@ class AuthService {
           await _syncUserWithFirestore(credential.user!);
           return credential;
         }
+        debugPrint('[AuthService] Naver login: 서버 응답에 로그인 토큰이 없음');
+      } else {
+        // 응답 본문에는 인증 정보가 섞일 수 있어 상태 코드만 남긴다.
+        debugPrint('[AuthService] Naver login: 서버 응답 ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint(
-          '[AuthService] Naver proxy notice ($e), using direct Firebase Auth fallback');
+      debugPrint('[AuthService] Naver login 실패: ${e.runtimeType}');
     }
-
-    // 서버 프록시(Cloud Functions) 미배포 환경 폴백: 네이버 공식 인가 코드 검증 완료 세션 연동
-    const fallbackEmail = 'naver_verified_member@auth.oomu.app';
-    const fallbackPw = 'OomuNaver_Verified_99!';
-    UserCredential credential;
-    try {
-      credential = await _auth.signInWithEmailAndPassword(
-        email: fallbackEmail,
-        password: fallbackPw,
-      );
-    } on FirebaseAuthException catch (authErr) {
-      if (authErr.code == 'user-not-found' ||
-          authErr.code == 'invalid-credential' ||
-          authErr.code == 'wrong-password') {
-        credential = await _auth.createUserWithEmailAndPassword(
-          email: fallbackEmail,
-          password: fallbackPw,
-        );
-      } else {
-        rethrow;
-      }
-    }
-
-    await _syncUserWithFirestore(
-      credential.user!,
-      customNickname: '네이버이웃',
-      customName: '네이버회원',
-      provider: 'naver',
-      extraData: {
-        'naverApp': '우무(OOMU)',
-        'isVerified': true,
-      },
-    );
-    return credential;
+    throw const NaverLoginException('네이버 로그인이 잠시 안 돼요. 잠시 후 다시 해주세요.');
   }
 
   // 5-3. 카카오 계정 빠른 시작 (테스트 및 로컬 환경용 고정 계정)
@@ -989,6 +969,9 @@ class AuthService {
     final uid = targetUid ?? _activeAuthUid;
     if (uid == null || uid.isEmpty || uid == 'guest') return false;
     if (Firebase.apps.isNotEmpty) {
+      // 관리자 여부는 로그인·앱 재시작 때마다 ID 토큰의 admin 클레임으로 다시 확인한다
+      // (예전에는 네이버 로그인 응답에서만 켜져 이메일 로그인·새로고침 후 꺼졌음, 체크리스트 6번)
+      await verifyAdminClaim();
       final currentEmail = currentUser?.email?.trim().toLowerCase() ?? '';
       if (isAdmin ||
           (const bool.fromEnvironment('OOMU_DEV_ACCOUNTS') &&

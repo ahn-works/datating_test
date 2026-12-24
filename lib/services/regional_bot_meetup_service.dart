@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../utils/location_helper.dart';
 import '../utils/oomu_ui_helpers.dart';
-import 'kakao_map_service.dart';
+import 'naver_map_service.dart';
 
 /// 사용자가 가입하거나 설정한 동네(예: 영등포구 신길동, 여수시 화장동 등 전국 모든 읍·면·동)에
 /// 활성 모임이 부족할 때, 해당 동네의 실제 장소(네이버 지도 지오코딩 & GitHub Actions 주간 크롤러 연동)를 기반으로
@@ -136,7 +136,7 @@ class RegionalBotMeetupService {
     ];
   }
 
-  /// 해당 동네에 매칭되는 모임이 부족할 때 즉시 반환 + 실제 카카오 장소로 비동기 보강
+  /// 해당 동네에 매칭되는 모임이 부족할 때 즉시 반환 + 실제 네이버 장소로 비동기 보강
   static List<Map<String, dynamic>> ensureMeetupsForLocation(
     String rawLocation,
     List<Map<String, dynamic>> currentMeetups, {
@@ -150,17 +150,28 @@ class RegionalBotMeetupService {
       return OomuUiHelpers.matchesRegionFilter(cleanLoc, loc);
     }).toList();
 
-    if (matching.length >= 3) {
-      return currentMeetups;
+    // 2026-11-30 대표 결정: 앱이 즉석에서 만든 가짜 모임(bot_auto_…)은 DB에 없어서 상세가
+    // '모임을 찾을 수 없어요'로 열렸다. 이제 DB에 있는 모임만 보여 준다(봇 모임도 DB에 실제로 저장).
+    if (matching.length < 3) {
+      debugPrint('[RegionalBot] $cleanLoc: DB 모임 ${matching.length}개 (가짜 모임은 더 이상 채우지 않음)');
     }
+    return currentMeetups;
+  }
 
+  // 예전 가짜 모임 채우기 로직(사용 안 함, 기록용으로 보존)
+  // ignore: unused_element
+  static List<Map<String, dynamic>> _legacyFillWithGenerated(
+    String cleanLoc,
+    List<Map<String, dynamic>> currentMeetups, {
+    VoidCallback? onEnriched,
+  }) {
     final dong = extractDongName(cleanLoc);
     final generated = _cachedByLocation[dong] ?? _buildDefaultRegionalMeetups(cleanLoc);
     _cachedByLocation[dong] = generated;
 
     if (!_enrichingLocations.contains(dong)) {
       _enrichingLocations.add(dong);
-      _enrichWithRealKakaoPlaces(cleanLoc, dong, onEnriched);
+      _enrichWithRealNaverPlaces(cleanLoc, dong, onEnriched);
     }
 
     final existingIds =
@@ -317,7 +328,7 @@ class RegionalBotMeetupService {
     ];
   }
 
-  static Future<void> _enrichWithRealKakaoPlaces(
+  static Future<void> _enrichWithRealNaverPlaces(
     String rawLocation,
     String dong,
     VoidCallback? onEnriched,
@@ -329,10 +340,10 @@ class RegionalBotMeetupService {
       if (list == null || list.length < 4) return;
 
       final results = await Future.wait([
-        KakaoMapService.searchKeyword('$dong 카페', lat: base.lat, lng: base.lng, size: 3),
-        KakaoMapService.searchKeyword('$dong 맛집', lat: base.lat, lng: base.lng, size: 3),
-        KakaoMapService.searchKeyword('$dong 공원', lat: base.lat, lng: base.lng, size: 3),
-        KakaoMapService.searchKeyword('$dong 노래방', lat: base.lat, lng: base.lng, size: 3),
+        NaverMapService.searchKeyword('$dong 카페', lat: base.lat, lng: base.lng, size: 3),
+        NaverMapService.searchKeyword('$dong 맛집', lat: base.lat, lng: base.lng, size: 3),
+        NaverMapService.searchKeyword('$dong 공원', lat: base.lat, lng: base.lng, size: 3),
+        NaverMapService.searchKeyword('$dong 노래방', lat: base.lat, lng: base.lng, size: 3),
       ]);
 
       bool updated = false;
@@ -343,7 +354,7 @@ class RegionalBotMeetupService {
           list[i]['location'] = '${p.name} ($region)';
           list[i]['lat'] = p.lat;
           list[i]['lng'] = p.lng;
-          list[i]['distance'] = KakaoMapService.formatDistanceFromNeighborhood(
+          list[i]['distance'] = NaverMapService.formatDistanceFromNeighborhood(
             p.lat,
             p.lng,
             userLocation: rawLocation,

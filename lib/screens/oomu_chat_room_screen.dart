@@ -6,15 +6,18 @@ import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/chat_repository.dart';
-import '../services/kakao_map_service.dart';
+import '../services/naver_map_service.dart';
 import '../services/r2_storage_service.dart';
 import '../ui/oomu_avatar.dart';
+import '../widgets/live_profile.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
-import '../widgets/kakao_map_view.dart';
+import '../utils/host_review.dart';
+import '../widgets/naver_map_view.dart';
 import 'chat/chat_modals.dart';
 import 'chat/chat_system_cards.dart';
+import '../utils/oomu_nav.dart';
 
 // Existing trip screens use this facade. Reading it never creates messages.
 class OOMUChatStore extends ChangeNotifier {
@@ -143,6 +146,32 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
     }
   }
 
+  /// 모임 후기: 모임장이 아닌 참여자의 후기는 모임장의 users/{uid}/reviews 에
+  /// 먼저 저장하고(모임당 1개), 저장되면 기존처럼 채팅 메시지도 남긴다.
+  Future<void> _submitReview(Map<String, dynamic> data) async {
+    final reviewer = _uid;
+    final hostUid = (_roomData?['hostUid'] ?? '').toString();
+    if (reviewer != null && hostUid.isNotEmpty && hostUid != reviewer) {
+      final result = await saveHostReview(
+        hostUid: hostUid,
+        reviewerUid: reviewer,
+        meetupId: widget.chatRoomId.trim(),
+        stars: (data['stars'] as num?)?.toInt() ?? 5,
+        text: (data['review'] ?? '').toString(),
+      );
+      if (!mounted) return;
+      if (result == HostReviewResult.alreadyReviewed) {
+        _showFailure('이 모임에는 이미 후기를 남겼어요.');
+        return;
+      }
+      if (result == HostReviewResult.failed) {
+        _showFailure('후기를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.');
+        return;
+      }
+    }
+    await _addMessage(data);
+  }
+
   Future<bool> _addMessage(Map<String, dynamic> msgData) async {
     if (_sending) return false;
     if (!_canSend || _readFailed || _uid == null) {
@@ -224,22 +253,29 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           );
           if (image == null) return;
 
-          if (!R2StorageService.isImageFile(image.name)) {
+          // 파일 내용(매직 바이트)까지 확인한 뒤에 '올리는 중'을 보여준다(체크리스트 #67)
+          final bytes = await image.readAsBytes();
+          if (!mounted) return;
+          if (!R2StorageService.isImageFile(image.name, bytes)) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(
-                  content: Text('⚠️ 사진 파일(JPG, PNG, WEBP 등)만 전송할 수 있습니다.')),
+                behavior: SnackBarBehavior.floating,
+                margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+                content: Text('사진 파일만 보낼 수 있어요.'),
+              ),
             );
             return;
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('사진을 업로드하고 있어요.'),
+              behavior: SnackBarBehavior.floating,
+              margin: EdgeInsets.fromLTRB(16, 0, 16, 92),
+              content: Text('사진을 올리고 있어요.'),
               duration: Duration(seconds: 2),
             ),
           );
 
-          final bytes = await image.readAsBytes();
           final downloadUrl = await r2Storage.uploadImageBytes(
             bytes: bytes,
             fileName: image.name,
@@ -249,8 +285,13 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           await _addMessage(
               {'type': 'image', 'imageUrl': downloadUrl, 'title': '사진을 보냈어요'});
         } catch (e) {
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('사진 업로드 실패: $e')),
+            SnackBar(
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.fromLTRB(16, 0, 16, 92),
+              content: Text(R2StorageService.userMessage(e)),
+            ),
           );
         }
       },
@@ -264,7 +305,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text('위치 권한이 거부되었습니다.')));
+              .showSnackBar(const SnackBar(content: Text('위치 권한이 거부됐어요.')));
           return;
         }
       }
@@ -276,7 +317,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
           const Duration(milliseconds: 400),
           onTimeout: () => null,
         );
-      } catch (_) {}
+      } catch (err) { debugPrint('[oomu_chat_room_screen] 실패를 무시했음: $err'); }
       position ??= await Geolocator.getCurrentPosition(
         desiredAccuracy: LocationAccuracy.low,
         timeLimit: const Duration(milliseconds: 1800),
@@ -311,7 +352,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       onPoll: () => ChatModals.showPollCreator(context, onCreated: _addMessage),
       onSafeReturn: () => _addMessage({
         'type': 'safe_return',
-        'title': '🏠 안전 귀가 알림',
+        'title': '안전 귀가 알림',
         'desc': '방금 집에 무사히 도착했습니다! 다들 푹 쉬세요.',
       }),
       onAiTopics: () => ChatModals.showAiTopics(
@@ -321,18 +362,18 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       ),
       onProfileExchange: () => _addMessage({
         'type': 'profile_exchange',
-        'title': '🤝 명함/프로필 교환 요청',
+        'title': '명함/프로필 교환 요청',
         'desc': '서로의 상세 프로필과 소셜 정보를 확인해볼까요?',
         'acceptedMembers': <String>[],
         'status': 'pending',
       }),
       onSecretAfter: () => _addMessage({
         'type': 'secret_after',
-        'title': '💖 시크릿 애프터 1:1 호감 매칭',
-        'desc': '모임 종료 후 비공개 호감 매칭이 오픈되었습니다! 마음에 드는 멤버를 선택해 보세요.',
+        'title': '시크릿 애프터 1:1 호감 매칭',
+        'desc': '모임 종료 후 비공개 호감 매칭이 오픈됐어요! 마음에 드는 멤버를 선택해 보세요.',
         'secretChoices': <String>[],
       }),
-      onReview: () => ChatModals.showReview(context, onCreated: _addMessage),
+      onReview: () => ChatModals.showReview(context, onCreated: _submitReview),
     );
   }
 
@@ -347,7 +388,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
     final locBCtrl = TextEditingController();
 
     Map<String, dynamic> midResult =
-        await KakaoMapService.calculateMidpointAndRecommendNaverSpots([
+        await NaverMapService.calculateMidpointAndRecommendNaverSpots([
       locA,
       locBCtrl.text.trim(),
     ]);
@@ -413,7 +454,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                             'NAVER 지도',
                             style: TextStyle(
                               fontSize: OomuTokens.fs11,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.surface,
                             ),
                           ),
@@ -424,7 +465,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                             '단톡방 멤버 중간 지점(Midpoint) 추천',
                             style: TextStyle(
                               fontSize: OomuTokens.fs16,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.textPrimary,
                             ),
                           ),
@@ -483,7 +524,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                               ),
                             ),
                             onSubmitted: (val) async {
-                              final updated = await KakaoMapService
+                              final updated = await NaverMapService
                                   .calculateMidpointAndRecommendNaverSpots([
                                 locA,
                                 val.trim(),
@@ -495,7 +536,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                         const SizedBox(width: 6),
                         ElevatedButton(
                           onPressed: () async {
-                            final updated = await KakaoMapService
+                            final updated = await NaverMapService
                                 .calculateMidpointAndRecommendNaverSpots([
                               locA,
                               locBCtrl.text.trim(),
@@ -530,7 +571,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                       child: SizedBox(
                         height: 165,
                         width: double.infinity,
-                        child: KakaoMapView(
+                        child: NaverMapView(
                           locationName: midName,
                           lat: midLat,
                           lng: midLng,
@@ -561,7 +602,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                                   '추천 중간 지점: $midName',
                                   style: const TextStyle(
                                     fontSize: OomuTokens.fs13,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: OomuTokens.textPrimary,
                                   ),
                                 ),
@@ -601,7 +642,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                         '중간 지점 인근 네이버 지도 검증 핫플 TOP 3',
                         style: TextStyle(
                           fontSize: OomuTokens.fs13,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.textPrimary,
                         ),
                       ),
@@ -650,7 +691,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                                   _addMessage({
                                     'type': 'text',
                                     'text':
-                                        '📍 [네이버 지도 중간 지점 추천]\n우리 중간 지점 핫플로 [$sName] ($sCat · $sDist) 어때요? ($sAddress)',
+                                        '[네이버 지도 중간 지점 추천]\n우리 중간 지점 핫플로 [$sName] ($sCat · $sDist) 어때요? ($sAddress)',
                                   });
                                 },
                                 style: ElevatedButton.styleFrom(
@@ -697,7 +738,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       onLeave: () async {
         try {
           await _repo.leave(widget.chatRoomId);
-          if (mounted) Navigator.pop(context);
+          if (mounted) oomuBack(context, homeTab: 3);
         } catch (_) {
           _showFailure('대화방에서 나가지 못했어요. 다시 시도해 주세요.');
         }
@@ -721,16 +762,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
         if (msgId.isNotEmpty) {
           try {
             await _repo.deleteMessage(widget.chatRoomId, msgId);
-          } catch (_) {}
+          } catch (err) { debugPrint('[oomu_chat_room_screen] 실패를 무시했음: $err'); }
         }
         if (mounted) setState(() {});
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('메시지가 삭제되었습니다.')),
+          const SnackBar(content: Text('메시지를 삭제했어요.')),
         );
       },
       onReport: () {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('신고가 접수되었습니다. 검토 후 조치됩니다.')),
+          const SnackBar(content: Text('신고가 접수됐어요. 검토 후 조치할게요.')),
         );
       },
       onBlock: () {
@@ -866,7 +907,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 tooltip: '뒤로',
                 icon: const Icon(Icons.arrow_back_ios_new_rounded,
                     size: 18, color: OomuTokens.textPrimary),
-                onPressed: () => Navigator.maybePop(context),
+                onPressed: () => oomuBack(context, homeTab: 3),
               ),
               titleSpacing: 0,
               title: Row(
@@ -1116,9 +1157,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildTextMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final timeStr = (msg['time'] ?? '').toString();
 
     final bubbleRadius = isMe
@@ -1231,9 +1279,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildImageMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final rawUrl = (msg['imageUrl'] ?? '').toString();
     final imageUrl = r2Storage.getPublicViewUrl(rawUrl);
 
@@ -1253,16 +1308,20 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 style: const TextStyle(
                     fontSize: OomuTokens.fs11, color: OomuTokens.textMuted)),
           if (isMe) const SizedBox(width: OomuTokens.s4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(OomuTokens.r16),
-            child: SizedBox(
-              width: 200,
-              height: 200,
-              child: appNetImage(
-                imageUrl,
-                fit: BoxFit.cover,
+          // 사진 메시지도 길게 누르면 메시지 메뉴(내 메시지면 삭제 → Cloudflare 사진도 삭제)
+          GestureDetector(
+            onLongPress: () => _showMessageActionSheet(msg),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(OomuTokens.r16),
+              child: SizedBox(
                 width: 200,
                 height: 200,
+                child: appNetImage(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  width: 200,
+                  height: 200,
+                ),
               ),
             ),
           ),
@@ -1278,9 +1337,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildStickerMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final rawUrl = (msg['imageUrl'] ?? '').toString();
     final imageUrl = r2Storage.getPublicViewUrl(rawUrl);
 
@@ -1325,9 +1391,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildLocationMessage(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final mapUrl = msg['mapUrl'] ?? '';
 
     return Padding(
@@ -1466,7 +1539,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               globalData.unblockUser(sender);
               setState(() {});
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('🎉 $sender님의 차단이 해제되었습니다.')),
+                SnackBar(content: Text('$sender님의 차단이 해제됐어요.')),
               );
             },
             child: const Padding(
@@ -1488,9 +1561,16 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
 
   Widget _buildAiSpotSummaryCard(Map<String, dynamic> msg) {
     final isMe = msg['isMe'] == true;
-    final sender = (msg['sender'] ?? '이웃').toString();
+    final senderUid = (msg['senderId'] ??
+            msg['userId'] ??
+            msg['uid'] ??
+            msg['authorId'] ??
+            '')
+        .toString();
+    final sender =
+        LiveProfile.name(senderUid, msg['sender'] ?? '이웃');
     final senderAvatar =
-        (msg['avatar'] ?? msg['senderAvatar'] ?? '').toString();
+        LiveProfile.avatar(senderUid, msg['avatar'] ?? msg['senderAvatar'] ?? '');
     final spotName = msg['spotName'] ?? '소소스팟';
     final summary = msg['summary'] ?? '';
     final parkingTip = msg['parkingTip'] ?? '';
@@ -1677,7 +1757,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                   width: double.infinity,
                   height: 38,
                   child: ElevatedButton.icon(
-                    onPressed: () => KakaoMapService.launchDirections(spotName),
+                    onPressed: () => NaverMapService.launchDirections(spotName),
                     icon: const Icon(Icons.map_outlined,
                         size: 16, color: OomuTokens.textPrimary),
                     label: const Text('네이버 길찾기',
@@ -1728,7 +1808,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                   tooltip: '도구함 열기',
                   padding: EdgeInsets.zero,
                   constraints:
-                      const BoxConstraints(minWidth: 40, minHeight: 40),
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
                   onPressed: _sending ? null : _showAttachmentMenu,
                   icon: const Icon(Icons.add_rounded,
                       color: OomuTokens.textSecondary, size: 22),
@@ -1781,8 +1861,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
               ),
               Container(
                 margin: const EdgeInsets.only(bottom: 2, left: OomuTokens.s8),
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: const BoxDecoration(
                   color: OomuTokens.coral,
                   shape: BoxShape.circle,
@@ -1790,6 +1870,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                 child: IconButton(
                   tooltip: '메시지 전송',
                   padding: EdgeInsets.zero,
+                  constraints:
+                      const BoxConstraints(minWidth: 44, minHeight: 44),
                   onPressed: _sending ? null : _sendMessage,
                   icon: _sending
                       ? const SizedBox(
@@ -1797,8 +1879,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
                           height: 16,
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: OomuTokens.surface))
-                      : const Icon(Icons.send_rounded,
-                          color: OomuTokens.surface, size: 18),
+                      : const Icon(Icons.arrow_upward_rounded,
+                          color: OomuTokens.surface, size: 22),
                 ),
               ),
             ],

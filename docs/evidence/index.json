@@ -1,0 +1,148 @@
+{
+  "items": [
+    {
+      "issue": 34,
+      "title": "홈 카드 제목·장소·거리·하트 (수정 후 32a6367)",
+      "verdict": "PASS",
+      "sha": "32a6367",
+      "verifiedAt": "2026-12-14",
+      "summary": "배포본에서 360/390/430px 블록·리스트 카드 모두 제목이 어절 중간에서 끊기지 않음. 이전(c41a10b)은 '코인노래 / 방'으로 끊겼고 카드 높이·장소·거리·하트 위치는 같음. 폰 확인 전이라 이슈는 열어 둠.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "제목 어절 중간 끊김 없음(실데이터)",
+          "result": "PASS"
+        },
+        {
+          "name": "제목 어절 중간 끊김 없음(긴 제목 4종)",
+          "result": "PASS",
+          "note": "주입한 제목으로 시험"
+        },
+        {
+          "name": "장소·거리·하트 위치, 카드 높이 (이전과 동일)",
+          "result": "PASS"
+        },
+        {
+          "name": "430px 둘째 제목 '퇴근 / 후' 줄바꿈",
+          "result": "UNVERIFIED",
+          "note": "띄어쓰기 위치라 어절 중간은 아님. 이전에도 같았음"
+        }
+      ],
+      "unverified": [
+        "로그인 후 화면",
+        "실제 DB 의 긴 제목(주입값으로 시험)",
+        "폰 실기기",
+        "글자 크게 설정"
+      ],
+      "images": [
+        {
+          "path": "docs/evidence/home-card-fix-v2/32a6367-real-360.png",
+          "caption": "실제 제목 360px (수정 후)"
+        },
+        {
+          "path": "docs/evidence/home-card-fix-v2/32a6367-p1-360.png",
+          "caption": "긴 제목 360px"
+        },
+        {
+          "path": "docs/evidence/home-card-fix-v2/32a6367-p2-390.png",
+          "caption": "긴 제목 390px"
+        },
+        {
+          "path": "docs/evidence/home-card-fix-v2/32a6367-p4-430.png",
+          "caption": "아주 긴 제목 430px"
+        },
+        {
+          "path": "docs/evidence/home-card-fix-v2/c41a10b-baseline-p1-360_p4-390.png",
+          "caption": "이전 빌드(c41a10b): 끊김 있음"
+        }
+      ]
+    },
+    {
+      "issue": 31,
+      "title": "홈 모임 카드 하트 비로그인 → 로그인 안내 (안티 독립 검수, 32a6367)",
+      "verdict": "PASS",
+      "sha": "32a6367",
+      "verifiedAt": "2026-12-14",
+      "summary": "블록·리스트 카드 하트 탭 시 로그인 안내 시트, 찜 비활성 유지. 비로그인만 확인(로그인 후 동작은 미확인). 캡처는 Slack #1209-피클과클로드 안티 보고에 있음.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "비로그인 동작(360/390/430px)",
+          "result": "PASS"
+        }
+      ],
+      "unverified": [
+        "로그인 후 동작",
+        "폰 실기기"
+      ],
+      "images": []
+    },
+    {
+      "issue": 33,
+      "title": "모임 상세 참여 신청 비로그인 → 로그인 안내 (안티 독립 검수, 32a6367)",
+      "verdict": "PASS",
+      "sha": "32a6367",
+      "verifiedAt": "2026-12-14",
+      "summary": "참여 신청하기 탭 시 로그인 안내 시트, 인원·버튼 변동 없이 미진행. 비로그인만 확인(로그인 후 동작은 미확인). 캡처는 Slack #1209-피클과클로드 안티 보고에 있음.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "비로그인 동작(360/390/430px)",
+          "result": "PASS"
+        }
+      ],
+      "unverified": [
+        "로그인 후 동작",
+        "폰 실기기"
+      ],
+      "images": []
+    },
+    {
+      "issue": 16,
+      "title": "참여 멤버 목록 — 헤더 인원과 카드 수 일치 (수정 후 89bd22a)",
+      "verdict": "PASS",
+      "sha": "89bd22a",
+      "verifiedAt": "2026-12-14",
+      "summary": "신길동 4개 모임에서 헤더 인원과 참여 멤버 카드 수가 같고 이름·사진이 사람별로 맞음. 수정 전(3a4d927)은 카페 2명→카드 1장, 숙성고기 3명→카드 2장이었음. 비로그인 게스트만 확인.",
+      "phoneCheck": "waiting",
+      "checks": [
+        {
+          "name": "로스터리 카페 2명 = 카드 2장",
+          "result": "PASS"
+        },
+        {
+          "name": "숙성고기 3명 = 카드 3장",
+          "result": "PASS"
+        },
+        {
+          "name": "코인노래방·산책 2명 = 카드 2장",
+          "result": "PASS"
+        },
+        {
+          "name": "호스트 이름 중복 없음",
+          "result": "PASS"
+        }
+      ],
+      "unverified": [
+        "로그인 상태 화면",
+        "새로고침 후 유지",
+        "신길동 외 지역",
+        "직접 만든 모임(뮤직페스티벌 갈아람) 형태"
+      ],
+      "images": [
+        {
+          "path": "docs/evidence/members-check-v2/1-sinkil-roastery-cafe.png",
+          "caption": "로스터리 카페 2/4 — 카드 2장"
+        },
+        {
+          "path": "docs/evidence/members-check-v2/2-sinkil-meat-highball.png",
+          "caption": "숙성고기 3/4 — 카드 3장"
+        },
+        {
+          "path": "docs/evidence/members-check/1-sinkil-roastery-cafe.png",
+          "caption": "수정 전(3a4d927): 헤더 2명인데 카드 1장"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,735 @@
+{
+ "asof": "2026-12-15T00:30+09:00",
+ "metric": "판정 대상 행 중, 12/14 이후 최신 앱에서 PASS/FAIL 이 확정된 행의 비율. 검수표 본문의 12/09 증거(SHA 1899315)는 옛것이라 세지 않는다. UNVERIFIED·미검수는 미포함.",
+ "rows": [
+  {
+   "id": "H1",
+   "tab": "동네모임(홈)",
+   "title": "로그인 후 지역별 모임이 뜨는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "시각은 홈·상세 둘 다 오후 8시(KST)로 일치(PASS). 남은 결함: 로그인 직후 1.0~1.5초 사이 마포구 서교동이 한 번 더 깜빡임(1초 고정 타이머가 로그인 복원보다 먼저 끝남) → 로그인 복원 확인 기준으로 수정(재검수 필요)"
+  },
+  {
+   "id": "H2",
+   "tab": "동네모임(홈)",
+   "title": "참여인원이 맞는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "홈 카드 3/4명 = 상세 3명 참여 중·멤버 카드 3장 일치"
+  },
+  {
+   "id": "H3",
+   "tab": "동네모임(홈)",
+   "title": "지도와 남은 거리가 뜨는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "홈·상세 거리 357m 일치"
+  },
+  {
+   "id": "H4",
+   "tab": "동네모임(홈)",
+   "title": "현재위치 반영 소요시간, 느리면 개선 안내",
+   "kind": "검수+개선안",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "GPS 실패 시 시트 안 빨간 오류 안내 표시, 다시 누르면 지워지고 스피너 후 재표시(#67)"
+  },
+  {
+   "id": "H5",
+   "tab": "동네모임(홈)",
+   "title": "개선하면 좋을 디자인 수정 위치",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "H6",
+   "tab": "동네모임(홈)",
+   "title": "호스트 프로필(사진·취미·소개)",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "호스트 카드에 취미 없음(샘플 주입 화면). 프로필 보기에는 관심사·MBTI 나옴. 실제 호스트 문서에서 취미가 오는지는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
+  },
+  {
+   "id": "H7",
+   "tab": "동네모임(홈)",
+   "title": "거리 정보가 있는지 없는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "거리 표시 일치"
+  },
+  {
+   "id": "H8",
+   "tab": "동네모임(홈)",
+   "title": "참여 멤버 나이·직업·지역",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "신길동 모임 상세 멤버 카드 3장에 아바타·닉네임·역할 배지만 있고 나이·직업·지역·소개가 비어 있음 / 원인: 봇 프로필 문서(users·bots)가 DB에 없음(#68, 대표님 보류)"
+  },
+  {
+   "id": "H9",
+   "tab": "동네모임(홈)",
+   "title": "신고·차단 위치",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "차단 항목 추가됨(실제 제출은 UNVERIFIED)"
+  },
+  {
+   "id": "H10",
+   "tab": "동네모임(홈)",
+   "title": "좋아요(찜) 반영",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "홈 하트 0→1→새로고침 유지→0→새로고침 후 0 유지(원복함)"
+  },
+  {
+   "id": "H11",
+   "tab": "동네모임(홈)",
+   "title": "참여 신청 시 실제 참여되는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "UNVERIFIED",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "읽기 전용 원칙이라 실제 신청 제출·승인 안 함"
+  },
+  {
+   "id": "H12",
+   "tab": "동네모임(홈)",
+   "title": "모임장이 신청 알림을 받는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "UNVERIFIED",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "기존 신청 알림 4건 수신은 봤으나 신규 신청 시 실시간 발송은 안 함"
+  },
+  {
+   "id": "H13",
+   "tab": "동네모임(홈)",
+   "title": "좋아요한 모임이 MY 에 뜨는지",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "홈에서 찜한 모임이 MY 찜한 모임에 즉시 노출·해제 시 즉시 제거"
+  },
+  {
+   "id": "H14",
+   "tab": "동네모임(홈)",
+   "title": "상세에 더 있으면 좋을 기능",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "H15",
+   "tab": "동네모임(홈)",
+   "title": "하단: 대표모임 1개·목록·공연전시·동네 발견이 여기 맞나",
+   "kind": "검수+판단",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "홈 구성 순서 확인(발견 이관 여부는 #39 결정 대기)"
+  },
+  {
+   "id": "H16",
+   "tab": "동네모임(홈)",
+   "title": "동네 발견 칩(전체·우리동네·콘서트…)",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "칩 8개·칩별 목록 변경 확인(샘플 주입). 우리동네 실제 필터는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
+  },
+  {
+   "id": "H17",
+   "tab": "동네모임(홈)",
+   "title": "우리동네 인기트렌드 전체보기 UI 개선·문제점",
+   "kind": "추천+to-do",
+   "target": false
+  },
+  {
+   "id": "H18",
+   "tab": "동네모임(홈)",
+   "title": "동네모임 검색",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "H19",
+   "tab": "동네모임(홈)",
+   "title": "(신규·대표님 스크린샷) 홈 \"오늘 번개\" 캐러셀",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "오늘 번개 필터 정상"
+  },
+  {
+   "id": "HA1",
+   "tab": "동네모임(홈)",
+   "title": "홈 카드 하트가 상세 찜과 미동기화 + 클릭 불가",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "홈 카드 하트 토글과 상세 하트 즉시 동기화"
+  },
+  {
+   "id": "HA2",
+   "tab": "동네모임(홈)",
+   "title": "홈 앱바 알림 벨에 미읽음 배지 없음",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "미읽음 3건일 때 홈 벨 배지 3 표시(#62)"
+  },
+  {
+   "id": "HA3",
+   "tab": "동네모임(홈)",
+   "title": "비로그인(게스트) 참여 신청 시 로그인 유도 누락",
+   "kind": "코드 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "비로그인 상세 참여 신청하기 → 로그인 안내 시트, 신청 미진행"
+  },
+  {
+   "id": "HA4",
+   "tab": "동네모임(홈)",
+   "title": "상세 네이버 지도(iframe)가 마우스 휠 스크롤을 가로채는 \"스크롤 트랩\"",
+   "kind": "화면 단독(웹)",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "웹 상세 네이버 지도 위 마우스 휠이 페이지 스크롤 대신 지도 확대·축소(휠 트랩 재현)"
+  },
+  {
+   "id": "HA5",
+   "tab": "동네모임(홈)",
+   "title": "하단 탭바·FAB이 `공연·전시와 동네 발견` 헤더·`전체보기 >` 가림",
+   "kind": "화면 단독",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "맨 아래 트렌드 더보기는 가림 없음, 그러나 초기 스크롤에서 2번째 카드 하트·인원 줄이 플로팅 바에 일부 가림(#53)"
+  },
+  {
+   "id": "HA6",
+   "tab": "동네모임(홈)",
+   "title": "상세 호스트 카드에 취미·소개 미표시",
+   "kind": "3자 일치",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "호스트 카드 취미·소개 미표시(샘플 주입). 소개가 hostBio 에 달린 점은 코드만 확인",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
+  },
+  {
+   "id": "HA7",
+   "tab": "동네모임(홈)",
+   "title": "`#16` 참여 멤버 아바타 중복을 여수 모임에서 재현",
+   "kind": "화면 재현+코드 원인",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "멤버 3명 서로 다른 사진(#16)"
+  },
+  {
+   "id": "HA8",
+   "tab": "동네모임(홈)",
+   "title": "로그인 후 홈 로딩 5.91초",
+   "kind": "참고치",
+   "target": false
+  },
+  {
+   "id": "HA9",
+   "tab": "동네모임(홈)",
+   "title": "발견 전체 카드 `36.5°C` 오표기 + 공연장명 최대 4중 중복",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "36.5°C 고정(#40) (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "O1",
+   "tab": "모임 열기",
+   "title": "\"카테고리·중분류 세부 선택\" 문구, 안 괜찮으면 10개",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O2",
+   "tab": "모임 열기",
+   "title": "추천 태그: 뺄지·넣을지·개선",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O3",
+   "tab": "모임 열기",
+   "title": "모임 분위기 (동일)",
+   "kind": "문구",
+   "target": false
+  },
+  {
+   "id": "O4",
+   "tab": "모임 열기",
+   "title": "일시(날짜·시간 선택) UI 개선",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "O5",
+   "tab": "모임 열기",
+   "title": "모임 장소 선택",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "O6",
+   "tab": "모임 열기",
+   "title": "참여조건에 더 넣을 것",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "O7",
+   "tab": "모임 열기",
+   "title": "디자인 개선, 새 모임 열기 시안",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "O8",
+   "tab": "모임 열기",
+   "title": "12/08 폰 정상 8건(개설→채팅방, 채팅 이모지·움짤·사진, 신청→알림, 멤버 DB, ",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "O9",
+   "tab": "모임 열기",
+   "title": "`#15` 신청 관리 UI · `#16` 멤버 사진 중복 · `#17` 장소 미반영",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "OA1",
+   "tab": "모임 열기",
+   "title": "`액티비티 & 스포츠`가 `스포\\n츠`로 외톨이 줄바꿈, `여행 & 나들이` 우측 잘림·`",
+   "kind": "화면 단독",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "\"스포\\n츠\" 줄바꿈은 수정(어절 단위, 360·390 확인, 미배포 cbf3198 preview). `여행 & 나들이` 잘림·`체험 & 취미` 이탈은 확인 못 함(UNVERIFIED). 배포 후 재검수까지 FAIL 유지. 증거 docs/evidence/2026-12-15-oa1-oa2/oa1_390.png"
+  },
+  {
+   "id": "OA2",
+   "tab": "모임 열기",
+   "title": "날짜·시간 선택창이 기본 머티리얼(`showDatePicker`/`showTimePicke",
+   "kind": "3자 일치",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "영어 달력·시간은 한국어로, 오늘 지난 시각은 안내(390·360, preview cbf3198). 행 제목이 기본 머티리얼 선택창이라 대표님 요청(촌스러운 UI 개선, A/B 시안 대기)이 끝날 때까지 FAIL 유지. 저장 버튼 차단·실제 진입 경로 UNVERIFIED. 증거 docs/evidence/2026-12-15-oa1-oa2/oa2a_date_390.png 외"
+  },
+  {
+   "id": "C1",
+   "tab": "커뮤니티",
+   "title": "카테고리(전체·일상수다·공연핫플…) 넣는 게 맞나, 개선",
+   "kind": "문구+추천",
+   "target": false
+  },
+  {
+   "id": "C2",
+   "tab": "커뮤니티",
+   "title": "디자인",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "C3",
+   "tab": "커뮤니티",
+   "title": "추가·빼면 좋을 것",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "C4",
+   "tab": "커뮤니티",
+   "title": "그 외 UI 수준",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "카드·빈 상태·스켈레톤 있음(샘플 주입), 오류 상태 화면 없음(오류 시 빈 상태로 떨어짐)",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
+  },
+  {
+   "id": "C5",
+   "tab": "커뮤니티",
+   "title": "댓글 움짤 + 추천 기능",
+   "kind": "검수+추천",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "움짤 1·3위 wsrv.nl 404, 오타 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "C6",
+   "tab": "커뮤니티",
+   "title": "좋아요·대댓글 반영",
+   "kind": "관리자 실측",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-3)",
+   "note": "대댓글 구조 없음(lib 전체 0건+화면 확인). 좋아요 하트 동작은 샘플 주입에서만 확인, 저장·새로고침 유지는 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-3/"
+  },
+  {
+   "id": "CA1",
+   "tab": "커뮤니티",
+   "title": "커뮤니티 탭 검색 바 없음",
+   "kind": "3자 일치",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "커뮤니티 검색바 없음 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "CA2",
+   "tab": "커뮤니티",
+   "title": "게시글 상세 내 글 `⋮` 메뉴에 `수정하기` 누락",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "수정하기 메뉴 없음(#41) (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "D1",
+   "tab": "발견",
+   "title": "날씨·온도 표시",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "날씨 429 일 때 0.0°C 표시 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "D2",
+   "tab": "발견",
+   "title": "날씨에 맞는 맛집 추천",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "신길동 실제 장소로 표시"
+  },
+  {
+   "id": "D3",
+   "tab": "발견",
+   "title": "실시간 인기검색어, API 많이 들면 뺄지",
+   "kind": "판단",
+   "target": false
+  },
+  {
+   "id": "D4",
+   "tab": "발견",
+   "title": "전체추천·날씨맛집·할인이벤트·청년지원금이 2040 에게 의미 있나",
+   "kind": "판단",
+   "target": false
+  },
+  {
+   "id": "D5",
+   "tab": "발견",
+   "title": "디자인",
+   "kind": "디자인",
+   "target": false
+  },
+  {
+   "id": "D6",
+   "tab": "발견",
+   "title": "맛집 사진 = 임의 이미지 → 크롤링·R2 업로드 미수정",
+   "kind": "to-do",
+   "target": false
+  },
+  {
+   "id": "D7",
+   "tab": "발견",
+   "title": "클릭하면 기본 소개만 뜸",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-1)",
+   "note": "트렌드 시트는 일반 문구 한 줄뿐, 맛집 시트의 거리·영업시간·메뉴는 코드 하드코딩 가짜값(oomu_discovery_lifestyle_hub.dart) → 결함",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-1/"
+  },
+  {
+   "id": "D8",
+   "tab": "발견",
+   "title": "날씨맛집을 앱에 어떻게 녹일지, 모임 열 때 추천으로 띄울지",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "D9",
+   "tab": "발견",
+   "title": "요즘트렌드 칩(콘서트·패션·다이어트)이 맞게 들어가나, 카테고리별 추천",
+   "kind": "검수+추천",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-1)",
+   "note": "표 설명이 옛것: 칩은 발견 탭에 있음, 노출 항목은 공연 외에도 영화·패션 등 있음. 남은 문제: 처음 13개+스크롤 8회는 공연·페스티벌·스포츠뿐이라 부제(영화·패션·다이어트)와 어긋남, 모든 카드 36.5°C. 날씨 서버 막혀 날씨 부분 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-1/"
+  },
+  {
+   "id": "D10",
+   "tab": "발견",
+   "title": "놀거리·운세",
+   "kind": "검수",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "운세 96점 고정·타로 빈칸 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "D11",
+   "tab": "발견",
+   "title": "미니게임 10개(발견·채팅)",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "D12",
+   "tab": "발견",
+   "title": "동네혜택",
+   "kind": "제외",
+   "target": false
+  },
+  {
+   "id": "DA1",
+   "tab": "발견",
+   "title": "크롤러 워크플로 `weekly_naver_places_crawler.yml` `reques",
+   "kind": "코드 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "07cb82b",
+   "source": "Claude(GitHub Actions 실행 기록)",
+   "note": "run 49239003284 success. requests 설치 누락 해소. 5개 지역 중 3개 빈 결과는 별개(DA1 범위 밖)"
+  },
+  {
+   "id": "T1",
+   "tab": "채팅",
+   "title": "이모지·움짤·사진·텍스트, 시간 표기",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "T2",
+   "tab": "채팅",
+   "title": "채팅 미니게임",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "M1",
+   "tab": "MY",
+   "title": "매너온도 시안",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "M2",
+   "tab": "MY",
+   "title": "참여한 모임",
+   "kind": "검수",
+   "target": true,
+   "verdict": "UNVERIFIED",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "참여한 모임 0 = 내 모임 참여 예정 0 일치만 확인. 승인된 참여 모임이 1개 이상인 경우 못 봄"
+  },
+  {
+   "id": "M3",
+   "tab": "MY",
+   "title": "찜한 모임",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce0",
+   "source": "Antigravity 12/15 09:37 (test11 로그인·390×844, 슬랙 스레드 1797260690.862669, 증거는 슬랙 첨부)",
+   "note": "찜한 모임 0→1(목록 노출)→새로고침 1 유지→0→새로고침 0 유지"
+  },
+  {
+   "id": "M4",
+   "tab": "MY",
+   "title": "내가 쓴 글",
+   "kind": "기록됨",
+   "target": false
+  },
+  {
+   "id": "M5",
+   "tab": "MY",
+   "title": "받은 후기 (테스트로 넣고 봐야 함)",
+   "kind": "검수+테스트 안내",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "받은 후기 0·빈 시트는 보임(비로그인). 그러나 채팅방 후기 시트는 채팅 메시지만 보내고 users/{uid}/reviews 에 쓰지 않음(lib 전체 grep) → 후기를 써도 MY 숫자가 안 오름. 채팅방 시트 화면은 안 열어봄",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
+  },
+  {
+   "id": "M6",
+   "tab": "MY",
+   "title": "아는 사람 만나지 않기 작동 여부·개선",
+   "kind": "검수+to-do",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "화면상 가짜 차단 0명이나 실제 차단 적용은 #28 열림 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "M7",
+   "tab": "MY",
+   "title": "안전센터",
+   "kind": "검수",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-15",
+   "sha": "69271ce",
+   "source": "Claude oomu-tester(claude-sub-2)",
+   "note": "안전 센터 → 신고 내역 화면 하나, 빈 상태 문구 보임. 신고가 있을 때 목록은 UNVERIFIED",
+   "evidence": "docs/evidence/2026-12-15-claude-sub-2/"
+  },
+  {
+   "id": "M8",
+   "tab": "MY",
+   "title": "알림설정 UI 개선(MY ≠ 설정 안)",
+   "kind": "개선",
+   "target": true,
+   "verdict": "FAIL",
+   "date": "2026-12-15",
+   "sha": "53c33ac3",
+   "source": "Antigravity 12/15 14:20 (test11·390×844, 슬랙 스레드 1797300393.612859)",
+   "note": "MY 알림 5개≠설정 3개, 저장 안 됨 (12/15 재확인: 변화 없음)"
+  },
+  {
+   "id": "M9",
+   "tab": "MY",
+   "title": "설정·알림설정 추가할 것·추천·디자인",
+   "kind": "추천",
+   "target": false
+  },
+  {
+   "id": "MA1",
+   "tab": "MY",
+   "title": "`내 모임` 화면에 뒤로가기 버튼이 없고 하단 탭이 `동네모임`으로 튐",
+   "kind": "코드+화면 확정",
+   "target": true,
+   "verdict": "PASS",
+   "date": "2026-12-14",
+   "sha": "fee563da(main)/gh-pages c32d4854",
+   "source": "Antigravity 17:08",
+   "note": "뒤로가기·코랄 밑줄 적용(구형 하단 바는 #54 로 남음)"
+  }
+ ],
+ "rule": "PASS=화면에서 기대대로 동작, FAIL=결함 확인, UNVERIFIED=못 봄(세지 않음). 샘플 주입으로 본 행은 note 에 적는다."
+}

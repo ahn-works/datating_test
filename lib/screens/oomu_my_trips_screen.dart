@@ -8,6 +8,14 @@ import 'oomu_home_screen.dart';
 import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_chat_room_screen.dart';
+import '../utils/oomu_nav.dart';
+
+/// 내 모임 목록 정렬용: 최근에 만든 모임이 먼저. createdAt 이 없으면 가장 뒤.
+int compareMeetupCreatedAtDesc(dynamic a, dynamic b) {
+  final int ma = a is Timestamp ? a.millisecondsSinceEpoch : -1;
+  final int mb = b is Timestamp ? b.millisecondsSinceEpoch : -1;
+  return mb.compareTo(ma);
+}
 
 class OOMUMyTripsScreen extends StatefulWidget {
   const OOMUMyTripsScreen({super.key});
@@ -18,11 +26,11 @@ class OOMUMyTripsScreen extends StatefulWidget {
 
 class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
     with SingleTickerProviderStateMixin {
-  final Color textPrimary = const Color(0xFF111111);
-  final Color textSecondary = const Color(0xFF767676);
-  final Color surfaceColor = const Color(0xFFF5F5F7);
-  final Color accentColor = const Color(0xFFF19E39);
-  final Color destructiveColor = const Color(0xFFFF3B30);
+  final Color textPrimary = OomuTokens.textPrimary;
+  final Color textSecondary = OomuTokens.textSecondary;
+  final Color surfaceColor = OomuTokens.surfaceMuted;
+  final Color accentColor = OomuTokens.warning;
+  final Color destructiveColor = OomuTokens.error;
 
   late TabController _tabController;
 
@@ -50,21 +58,27 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       backgroundColor: Colors.white,
       appBar: AppBar(
         automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: textPrimary),
+          tooltip: '뒤로',
+          onPressed: () => oomuBack(context,
+              fallback: (_) => const MyPageScreen()),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         title: Text('내 모임',
             style: TextStyle(
-                color: textPrimary, fontSize: 24, fontWeight: FontWeight.w800)),
+                color: textPrimary, fontSize: OomuTokens.fs24, fontWeight: FontWeight.w700)),
         bottom: TabBar(
           controller: _tabController,
           labelColor: textPrimary,
           unselectedLabelColor: textSecondary,
-          indicatorColor: accentColor,
+          indicatorColor: OomuTokens.coral,
           indicatorWeight: 3,
           labelStyle:
-              const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+              const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs16),
           unselectedLabelStyle:
-              const TextStyle(fontWeight: FontWeight.w600, fontSize: 16),
+              const TextStyle(fontWeight: FontWeight.w600, fontSize: OomuTokens.fs16),
           tabs: const [
             Tab(text: '참여 예정'),
             Tab(text: '내가 연 모임'),
@@ -112,28 +126,23 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
       builder: (context, snapshot) {
         if (!isGuest && snapshot.connectionState == ConnectionState.waiting) {
           return const Center(
-              child: CircularProgressIndicator(color: Color(0xFFF25767)));
+              child: CircularProgressIndicator(color: OomuTokens.coral));
         }
 
         final docs = isGuest
             ? const <QueryDocumentSnapshot>[]
             : (snapshot.data?.docs ?? const <QueryDocumentSnapshot>[]);
         final List<Map<String, dynamic>> meetups = [];
+        // 새로 만든 모임이 맨 아래로 밀려 안 보이는 문제: 최근 생성순으로 정렬
+        final sortedDocs = [...docs]..sort((a, b) => compareMeetupCreatedAtDesc(
+            (a.data() as Map)['createdAt'], (b.data() as Map)['createdAt']));
 
-        for (final doc in docs) {
+        for (final doc in sortedDocs) {
           final data = Map<String, dynamic>.from(doc.data() as Map);
           data['id'] = doc.id;
           final hostUid =
               (data['hostUid'] ?? data['creatorId'] ?? '').toString();
           final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
-          final members = (data['members'] is List)
-              ? List<String>.from(
-                  (data['members'] as List).map((e) => e.toString()))
-              : <String>[];
-          final participantIds = (data['participantIds'] is List)
-              ? List<String>.from(
-                  (data['participantIds'] as List).map((e) => e.toString()))
-              : <String>[];
 
           if (globalData.isTargetBlocked(uid: hostUid, nickname: hostName)) {
             continue;
@@ -146,13 +155,9 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
               meetups.add(_formatMeetup(data));
             }
           } else {
-            final isMember = (currentUid.isNotEmpty &&
-                    (members.contains(currentUid) ||
-                        participantIds.contains(currentUid))) ||
-                (currentNick.isNotEmpty && members.contains(currentNick));
-            final isHost = (currentUid.isNotEmpty && hostUid == currentUid) ||
-                (currentNick.isNotEmpty && hostName == currentNick);
-            if (isMember && !isHost && !oomuChatStore.isRoomLeft(doc.id)) {
+            if (MeetupMemberHelper.isGuestMember(data,
+                    uid: currentUid, nick: currentNick) &&
+                !oomuChatStore.isRoomLeft(doc.id)) {
               meetups.add(_formatMeetup(data));
             }
           }
@@ -171,14 +176,14 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                   Text(
                     isHosting ? '개설한 모임이 없습니다.' : '참여 중인 모임이 없습니다.',
                     style: TextStyle(
-                        fontSize: 16,
+                        fontSize: OomuTokens.fs16,
                         fontWeight: FontWeight.bold,
                         color: textPrimary),
                   ),
                   const SizedBox(height: 8),
                   Text(
                     '동네 이웃들과 함께할 새로운 모임을 찾아보세요!',
-                    style: TextStyle(fontSize: 13, color: textSecondary),
+                    style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 20),
@@ -191,18 +196,18 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                   const OOMUHomeScreen(initialTab: 0)));
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFF25767),
+                      backgroundColor: OomuTokens.coral,
                       elevation: 0,
                       padding: const EdgeInsets.symmetric(
                           horizontal: 20, vertical: 12),
                       shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
+                          borderRadius: BorderRadius.circular(OomuTokens.r12)),
                     ),
                     child: const Text('모임 둘러보기',
                         style: TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
-                            fontSize: 13)),
+                            fontSize: OomuTokens.fs13)),
                   ),
                 ],
               ),
@@ -225,8 +230,8 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                   margin: const EdgeInsets.only(bottom: 24),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: const Color(0xFFEBEBEF)),
+                    borderRadius: BorderRadius.circular(OomuTokens.r24),
+                    border: Border.all(color: OomuTokens.border),
                     boxShadow: [
                       BoxShadow(
                           color: Colors.black.withValues(alpha: 0.02),
@@ -241,7 +246,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                         height: 120,
                         decoration: BoxDecoration(
                           borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(24)),
+                              top: Radius.circular(OomuTokens.r24)),
                           image: DecorationImage(
                               image: appImg(meetup['imageUrl']),
                               fit: BoxFit.cover),
@@ -249,7 +254,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                         child: Container(
                           decoration: BoxDecoration(
                             borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(24)),
+                                top: Radius.circular(OomuTokens.r24)),
                             gradient: LinearGradient(
                                 colors: [
                                   Colors.black.withValues(alpha: 0.5),
@@ -268,13 +273,13 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                     horizontal: 10, vertical: 6),
                                 decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.95),
-                                    borderRadius: BorderRadius.circular(8)),
+                                    borderRadius: BorderRadius.circular(OomuTokens.r8)),
                                 child: Text(
                                     (meetup['category'] ?? '모임').toString(),
                                     style: TextStyle(
                                         color: textPrimary,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 12)),
+                                        fontSize: OomuTokens.fs12)),
                               ),
                             ],
                           ),
@@ -293,8 +298,8 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                   child: Text(
                                       (meetup['title'] ?? '').toString(),
                                       style: TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.w800,
+                                          fontSize: OomuTokens.fs18,
+                                          fontWeight: FontWeight.w700,
                                           color: textPrimary),
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis),
@@ -306,12 +311,12 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                   decoration: BoxDecoration(
                                       color: isHosting
                                           ? surfaceColor
-                                          : const Color(0xFFE5F0FF),
-                                      borderRadius: BorderRadius.circular(8)),
+                                          : OomuTokens.infoBg,
+                                      borderRadius: BorderRadius.circular(OomuTokens.r8)),
                                   child: Text(
                                       (meetup['status'] ?? '참여 확정').toString(),
                                       style: TextStyle(
-                                          fontSize: 12,
+                                          fontSize: OomuTokens.fs12,
                                           color: isHosting
                                               ? textPrimary
                                               : accentColor,
@@ -327,7 +332,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                 const SizedBox(width: 4),
                                 Text((meetup['location'] ?? '').toString(),
                                     style: TextStyle(
-                                        fontSize: 13, color: textSecondary)),
+                                        fontSize: OomuTokens.fs13, color: textSecondary)),
                               ],
                             ),
                             const SizedBox(height: 8),
@@ -341,14 +346,14 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                                     const SizedBox(width: 4),
                                     Text((meetup['date'] ?? '').toString(),
                                         style: TextStyle(
-                                            fontSize: 13,
+                                            fontSize: OomuTokens.fs13,
                                             color: textSecondary)),
                                   ],
                                 ),
                                 Text(
                                     '${MeetupMemberHelper.formatMembersLabel(meetup)} 참여중',
                                     style: TextStyle(
-                                        fontSize: 13,
+                                        fontSize: OomuTokens.fs13,
                                         color: textSecondary,
                                         fontWeight: FontWeight.bold)),
                               ],
@@ -366,17 +371,17 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
   }
 
   Widget _buildBottomNav(BuildContext context) {
-    const coralAccent = Color(0xFFF25767);
+    const coralAccent = OomuTokens.coral;
     return BottomNavigationBar(
-      currentIndex: 0,
+      currentIndex: 4,
       type: BottomNavigationBarType.fixed,
       selectedItemColor: coralAccent,
-      unselectedItemColor: const Color(0xFF767676),
+      unselectedItemColor: OomuTokens.textSecondary,
       showUnselectedLabels: true,
       selectedLabelStyle:
-          const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
+          const TextStyle(fontWeight: FontWeight.w700, fontSize: OomuTokens.fs11),
       unselectedLabelStyle:
-          const TextStyle(fontWeight: FontWeight.w600, fontSize: 11),
+          const TextStyle(fontWeight: FontWeight.w600, fontSize: OomuTokens.fs11),
       elevation: 20,
       backgroundColor: Colors.white,
       onTap: (index) {

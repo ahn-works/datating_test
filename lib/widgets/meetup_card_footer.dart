@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/meetup_member_helper.dart';
 import '../utils/oomu_ui_helpers.dart';
@@ -28,7 +29,7 @@ class MeetupCardFooter extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                      fontSize: 13,
+                      fontSize: OomuTokens.fs13,
                       fontWeight: FontWeight.w600,
                       color: OomuUiHelpers.textPrimary))),
         ]);
@@ -41,22 +42,22 @@ class MeetupCardFooter extends StatelessWidget {
         final attendance = Text(
             membersStr == null ? '참여 인원 확인 필요' : '$membersStr명',
             style: const TextStyle(
-                fontSize: 13, color: OomuUiHelpers.textSecondary));
+                fontSize: OomuTokens.fs13, color: OomuUiHelpers.textSecondary));
         final temperature = Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: manner == null
                 ? OomuUiHelpers.surfaceMuted
-                : const Color(0xFFFFF0F2),
-            borderRadius: BorderRadius.circular(8),
+                : OomuTokens.primarySubtle,
+            borderRadius: BorderRadius.circular(OomuTokens.r8),
           ),
           child: Text(OomuUiHelpers.formatMannerTemp(manner),
               style: TextStyle(
-                  fontSize: 12,
+                  fontSize: OomuTokens.fs12,
                   fontWeight: FontWeight.w700,
                   color: manner == null
                       ? OomuUiHelpers.textSecondary
-                      : const Color(0xFFC83243))),
+                      : OomuTokens.coralText)),
         );
         if (constraints.maxWidth < 305 ||
             MediaQuery.textScalerOf(context).scale(13) > 16) {

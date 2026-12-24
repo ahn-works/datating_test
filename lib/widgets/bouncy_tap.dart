@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import 'package:flutter/services.dart';
 import '../utils/oomu_ui_helpers.dart';
 
@@ -157,7 +158,7 @@ class BouncyCoralButton extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: onPressed == null ? const Color(0xFFCBD5E1) : bg,
+          color: onPressed == null ? OomuTokens.border : bg,
           borderRadius: BorderRadius.circular(borderRadius),
           boxShadow: onPressed == null
               ? null
@@ -190,7 +191,7 @@ class BouncyCoralButton extends StatelessWidget {
                     text,
                     style: TextStyle(
                       color: fg,
-                      fontSize: 15.5,
+                      fontSize: OomuTokens.fs15,
                       fontWeight: FontWeight.w700,
                       letterSpacing: -0.2,
                     ),

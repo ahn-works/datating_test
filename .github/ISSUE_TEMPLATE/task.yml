@@ -1,0 +1,46 @@
+name: 작업 이슈 (OOMU)
+description: 이슈 1개 = 세션 1개. 위치와 완료 조건을 적어야 다음 세션이 전체를 다시 읽지 않는다.
+title: "[작업] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **비밀값·개인정보·전체 대화는 쓰지 않는다**(이 저장소는 공개). 진행률 숫자는 쓰지 않는다.
+  - type: textarea
+    id: symptom
+    attributes:
+      label: 증상 / 목표
+      description: 사용자가 보는 것 기준으로 한두 줄. 재현 방법과 기대하는 결과를 함께.
+    validations: { required: true }
+  - type: textarea
+    id: location
+    attributes:
+      label: 위치 (파일 · 함수/클래스 · 기준 SHA · 연결 모듈)
+      description: "줄 번호만 쓰면 밀려서 쓸모없어진다. 예) lib/screens/oomu_detail_screen.dart · _OOMUDetailScreenState.build · 3ada9ca. 찾기: scripts/locate.sh <이름>"
+    validations: { required: true }
+  - type: textarea
+    id: ac
+    attributes:
+      label: 인수조건 (AC-01부터)
+      description: "한 줄에 하나. 상태는 PENDING / PASS / FAIL / UNVERIFIED / N/A. 예) AC-01 링크로 연 모임 상세에서 뒤로 → 홈 [PENDING]"
+    validations: { required: true }
+  - type: dropdown
+    id: protected
+    attributes:
+      label: 보호구역(lib/services · 인증 · R2 · DB 스키마 · 규칙)을 건드리나
+      options: ["아니오 (프론트만)", "예 — 대표님 승인 필요", "모르겠다 (위치 조사 먼저)"]
+    validations: { required: true }
+  - type: textarea
+    id: scope
+    attributes:
+      label: 허용 / 금지 범위
+      description: 고쳐도 되는 파일, 건드리면 안 되는 것. 관련 없는 개선은 새 이슈로 뺀다.
+  - type: checkboxes
+    id: done
+    attributes:
+      label: 완료 4칸 (프론트와 백엔드가 둘 다 동작해야 체크)
+      options:
+        - label: 화면에 보인다
+        - label: 값이 맞다
+        - label: 서버·DB 에 저장된다
+        - label: 새로고침·재시작 후에도 남아 있다

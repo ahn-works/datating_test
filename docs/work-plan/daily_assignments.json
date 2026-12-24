@@ -1,0 +1,1507 @@
+{
+ "generated": "2026-12-14",
+ "bots": [
+  {
+   "id": "claude-lead",
+   "name": "클로드 팀장 (강도윤)",
+   "role": "총괄·구현 1건/일·보고"
+  },
+  {
+   "id": "claude-sub-1",
+   "name": "코디 (김민준)",
+   "role": "홈 검수"
+  },
+  {
+   "id": "claude-sub-2",
+   "name": "버그헌터 (이서준)",
+   "role": "홈 보강·모임 열기 검수"
+  },
+  {
+   "id": "claude-sub-3",
+   "name": "아토 (한소희)",
+   "role": "커뮤니티·채팅 검수"
+  },
+  {
+   "id": "claude-sub-4",
+   "name": "피아 (박지우)",
+   "role": "발견 검수"
+  },
+  {
+   "id": "antigravity-lead",
+   "name": "안티 팀장 (정시우)",
+   "role": "MY 검수·비로그인 재검수"
+  },
+  {
+   "id": "antigravity-sub-1",
+   "name": "탐함 (오태양)",
+   "role": "디자인 20항목"
+  },
+  {
+   "id": "antigravity-sub-2",
+   "name": "체크 (송채린)",
+   "role": "기능 14대 도메인"
+  }
+ ],
+ "days": [
+  "2026-12-14",
+  "2026-12-15",
+  "2026-12-16",
+  "2026-12-17",
+  "2026-12-18",
+  "2026-12-19",
+  "2026-12-20",
+  "2026-12-21",
+  "2026-12-22",
+  "2026-12-23",
+  "2026-12-24",
+  "2026-12-25",
+  "2026-12-26",
+  "2026-12-27",
+  "2026-12-28",
+  "2026-12-29",
+  "2026-12-30",
+  "2026-12-31"
+ ],
+ "items": [
+  {
+   "date": "2026-12-14",
+   "bot": "claude-lead",
+   "key": "#44·#19",
+   "title": "CI 실패 2건 원인 확인(재시도 실패인지 진짜 오류인지)",
+   "issues": [
+    44,
+    19
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "doing",
+   "note": "총괄·CI 실패 원인 확인 준비",
+   "updated": "2026-12-14T05:43Z",
+   "session": "C1214-0",
+   "understood": "yes"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "claude-sub-1",
+   "key": "H9",
+   "title": "[동네모임(홈)] H9 신고·차단 위치",
+   "issues": [
+    26
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "H9: 실패경로 PASS, 저장·차단은 로그인 필요라 UNVERIFIED. 증거 docs/evidence/2026-12-14-claude-sub-1",
+   "updated": "2026-12-14T05:48Z",
+   "session": "C1214-1",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "4",
+   "gap": "json 'items' 필드 설명 없음, done 의 댓글·라벨 지시가 모호"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "claude-sub-2",
+   "key": "HA1",
+   "title": "[동네모임(홈)] HA1 홈 카드 하트가 상세 찜과 미동기화 + 클릭 불가",
+   "issues": [
+    31
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "HA1: 44x44·겹침 PASS, 눌림 피드백 FAIL(새 이슈), 로그인 필요 AC 는 UNVERIFIED. 증거 docs/evidence/2026-12-14-claude-sub-2",
+   "updated": "2026-12-14T05:58Z",
+   "session": "C1214-2",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "4",
+   "gap": "이슈 댓글·라벨은 총괄이 한다는 설명(보강함)"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "claude-sub-3",
+   "key": "C4",
+   "title": "[커뮤니티] C4 그 외 UI 수준",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "C4 FAIL: 터치 44px 미달·한글 어절 중간 끊김(새 이슈 2건). 증거 docs/evidence/2026-12-14-claude-sub-3",
+   "updated": "2026-12-14T05:50Z",
+   "session": "C1214-3",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "3",
+   "gap": "허용 기준 수치(앱바 높이·여백)·?home=true 탭 클릭법이 문서에 없음"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "claude-sub-4",
+   "key": "D1",
+   "title": "[발견] D1 날씨·온도 표시",
+   "issues": [
+    29
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "D1 FAIL: 좌표 없는 동네에 서울 날씨를 동네 이름으로 표시(#29). 증거 docs/evidence/2026-12-14-claude-sub-4",
+   "updated": "2026-12-14T05:48Z",
+   "session": "C1214-4",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "3",
+   "gap": "외부 서버 접속 불가 때 판정 기준 없음"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "antigravity-lead",
+   "key": "MA1",
+   "title": "[MY] MA1 내 모임 화면에 뒤로가기 버튼이 없고 하단 탭이 동네모임으로 튐",
+   "issues": [
+    30
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "MA1: 게스트 화면 PASS, 로그인 필요 AC UNVERIFIED. 새 문제: 내 모임 탭 밑줄 주황·하단 바·설정 행 가림(Slack 보고)",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-1",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "0",
+   "gap": "게스트 MY 실데이터 기준 없음(AC-02)"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "antigravity-sub-1",
+   "key": "디자인1",
+   "title": "[디자인 20항목] 홈 목록 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "done",
+   "note": "디자인1 홈 목록: FAIL 6건(플로팅 바·+버튼이 하트 가림, 360px 5탭 과밀, 390px 제목 외톨이, 칩 잘림, 전체보기 터치 44 미만, 더보기 그림자)",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-2",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "0"
+  },
+  {
+   "date": "2026-12-14",
+   "bot": "antigravity-sub-2",
+   "key": "기능1",
+   "title": "[기능 매칭 14대 도메인] 1. SMS 인증",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "done",
+   "note": "기능1 SMS: 이메일 찾기 연결끊김(하드코딩 가짜 응답), 회원가입 중복체크 users.phone 조회 불일치",
+   "updated": "2026-12-14T07:31Z",
+   "session": "A1214-3",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "0"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "claude-lead",
+   "key": "PR #45",
+   "title": "다른 세션 PR(#14 #32 #35 #38 #40 #41 #43) 병합 준비 확인 — 소유자는 그 세션",
+   "issues": [
+    45
+   ],
+   "kind": "build",
+   "done": "대표님/다른 세션 확인 + 결과를 이슈에 기록.",
+   "approval": false,
+   "status": "done",
+   "note": "#29 AC-01 날씨 좌표 수정 배포·실측 PASS(360px). 남은 AC-02/03 결정 대기",
+   "updated": "2026-12-14T07:10Z",
+   "result": "PASS"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "claude-sub-1",
+   "key": "H19",
+   "title": "[동네모임(홈)] H19 (신규·대표님 스크린샷) 홈 \"오늘 번개\" 캐러셀",
+   "issues": [
+    27
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "H19: 오늘 아닌 모임 제외 PASS, 오늘 모임 노출은 데이터 없어 UNVERIFIED. 증거 docs/evidence/2026-12-15-claude-sub-1",
+   "updated": "2026-12-14T07:02Z",
+   "session": "C1215-claude-sub-1",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "1"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "claude-sub-2",
+   "key": "HA3",
+   "title": "[동네모임(홈)] HA3 비로그인(게스트) 참여 신청 시 로그인 유도 누락",
+   "issues": [
+    33
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "HA3: 비로그인 로그인 유도 PASS(3폭), 로그인 후 AC UNVERIFIED. 증거 docs/evidence/2026-12-15-claude-sub-2",
+   "updated": "2026-12-14T07:00Z",
+   "session": "C1215-claude-sub-2",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "1"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "claude-sub-3",
+   "key": "C5",
+   "title": "[커뮤니티] C5 댓글 움짤 + 추천 기능",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "C5: 추천(하트) 코드 연결, 움짤 UI만 일부(죽은 주소 2/6)·문구 오류. 선택지 A/B/C 추천 B. 증거 docs/evidence/2026-12-15-claude-sub-3",
+   "updated": "2026-12-14T07:00Z",
+   "session": "C1215-claude-sub-3",
+   "understood": "yes",
+   "result": "UNVERIFIED",
+   "asked": "0"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "claude-sub-4",
+   "key": "D2",
+   "title": "[발견] D2 날씨에 맞는 맛집 추천",
+   "issues": [
+    29
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "done",
+   "note": "D2: FAIL(맛집이 날씨와 무관·일부 가상 이름, 날씨 좌표 #29 재현). 증거 docs/evidence/2026-12-15-claude-sub-4",
+   "updated": "2026-12-14T07:01Z",
+   "session": "C1215-claude-sub-4",
+   "understood": "yes",
+   "result": "FAIL",
+   "asked": "1"
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "antigravity-lead",
+   "key": "M2",
+   "title": "[MY] M2 참여한 모임",
+   "issues": [
+    30
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "antigravity-sub-1",
+   "key": "디자인2",
+   "title": "[디자인 20항목] 모임 상세 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-15",
+   "bot": "antigravity-sub-2",
+   "key": "기능2",
+   "title": "[기능 매칭 14대 도메인] 2. 중복가입·신규/기존",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "claude-lead",
+   "key": "#36",
+   "title": "모임 생성을 끝까지(지도·장소·멤버·마커·거리), #17 연계",
+   "issues": [
+    36
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "claude-sub-1",
+   "key": "H3",
+   "title": "[동네모임(홈)] H3 지도와 남은 거리가 뜨는지",
+   "issues": [
+    34
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "claude-sub-2",
+   "key": "HA2",
+   "title": "[동네모임(홈)] HA2 홈 앱바 알림 벨에 미읽음 배지 없음",
+   "issues": [
+    32
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "claude-sub-3",
+   "key": "C6",
+   "title": "[커뮤니티] C6 좋아요·대댓글 반영",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "claude-sub-4",
+   "key": "D7",
+   "title": "[발견] D7 클릭하면 기본 소개만 뜸",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "antigravity-lead",
+   "key": "M7",
+   "title": "[MY] M7 안전센터",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "antigravity-sub-1",
+   "key": "디자인3",
+   "title": "[디자인 20항목] 모임 열기 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-16",
+   "bot": "antigravity-sub-2",
+   "key": "기능3",
+   "title": "[기능 매칭 14대 도메인] 3. 프로필·닉네임·아바타 일치",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "claude-lead",
+   "key": "#15",
+   "title": "참여신청 관리 화면 UI",
+   "issues": [
+    15
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "claude-sub-1",
+   "key": "H7",
+   "title": "[동네모임(홈)] H7 거리 정보가 있는지 없는지",
+   "issues": [
+    34
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "claude-sub-2",
+   "key": "HA4",
+   "title": "[동네모임(홈)] HA4 상세 네이버 지도(iframe)가 마우스 휠 스크롤을 가로채는 \"스크롤 트랩\"",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "claude-sub-3",
+   "key": "CA1",
+   "title": "[커뮤니티] CA1 커뮤니티 탭 검색 바 없음",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "claude-sub-4",
+   "key": "D9",
+   "title": "[발견] D9 요즘트렌드 칩(콘서트·패션·다이어트)이 맞게 들어가나, 카테고리별 추천",
+   "issues": [
+    40
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "antigravity-lead",
+   "key": "M5",
+   "title": "[MY] M5 받은 후기 (테스트로 넣고 봐야 함)",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "antigravity-sub-1",
+   "key": "디자인4",
+   "title": "[디자인 20항목] 커뮤니티 목록 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-17",
+   "bot": "antigravity-sub-2",
+   "key": "기능4",
+   "title": "[기능 매칭 14대 도메인] 4. 좋아요 1인 1회",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "claude-lead",
+   "key": "#42",
+   "title": "앱 안 문구 전 탭 점검 목록",
+   "issues": [
+    42
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "claude-sub-1",
+   "key": "H10",
+   "title": "[동네모임(홈)] H10 좋아요(찜) 반영",
+   "issues": [
+    31
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "claude-sub-2",
+   "key": "HA5",
+   "title": "[동네모임(홈)] HA5 하단 탭바·FAB이 공연·전시와 동네 발견 헤더·전체보기 > 가림",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "claude-sub-3",
+   "key": "CA2",
+   "title": "[커뮤니티] CA2 게시글 상세 내 글 ⋮ 메뉴에 수정하기 누락",
+   "issues": [
+    41
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "claude-sub-4",
+   "key": "D10",
+   "title": "[발견] D10 놀거리·운세",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "antigravity-lead",
+   "key": "M6",
+   "title": "[MY] M6 아는 사람 만나지 않기 작동 여부·개선",
+   "issues": [
+    28
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "antigravity-sub-1",
+   "key": "디자인5",
+   "title": "[디자인 20항목] 커뮤니티 상세 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-18",
+   "bot": "antigravity-sub-2",
+   "key": "기능5",
+   "title": "[기능 매칭 14대 도메인] 5. 게시물 CRUD·카테고리",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "claude-lead",
+   "key": "#37",
+   "title": "프로필 소개 화면 UI/UX",
+   "issues": [
+    37
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "claude-sub-1",
+   "key": "H11",
+   "title": "[동네모임(홈)] H11 참여 신청 시 실제 참여되는지",
+   "issues": [
+    33
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "claude-sub-2",
+   "key": "HA6",
+   "title": "[동네모임(홈)] HA6 상세 호스트 카드에 취미·소개 미표시",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "claude-sub-3",
+   "key": "C1",
+   "title": "[커뮤니티] C1 카테고리(전체·일상수다·공연핫플…) 넣는 게 맞나, 개선",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "claude-sub-4",
+   "key": "DA1",
+   "title": "[발견] DA1 크롤러 워크플로 weekly_naver_places_crawler.yml requests 설치 누락 + 저장",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "antigravity-lead",
+   "key": "M1",
+   "title": "[MY] M1 매너온도 시안",
+   "issues": [
+    42
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "antigravity-sub-1",
+   "key": "디자인6",
+   "title": "[디자인 20항목] 발견 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-19",
+   "bot": "antigravity-sub-2",
+   "key": "기능6",
+   "title": "[기능 매칭 14대 도메인] 6. 댓글 수 동기화",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "claude-lead",
+   "key": "#21",
+   "title": "네이버 장소 링크로 맛집 추천",
+   "issues": [
+    21
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "claude-sub-1",
+   "key": "H2",
+   "title": "[동네모임(홈)] H2 참여인원이 맞는지",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "claude-sub-2",
+   "key": "HA7",
+   "title": "[동네모임(홈)] HA7 #16 참여 멤버 아바타 중복을 여수 모임에서 재현",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "claude-sub-3",
+   "key": "C3",
+   "title": "[커뮤니티] C3 추가·빼면 좋을 것",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "claude-sub-4",
+   "key": "D3",
+   "title": "[발견] D3 실시간 인기검색어, API 많이 들면 뺄지",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "antigravity-lead",
+   "key": "M8",
+   "title": "[MY] M8 알림설정 UI 개선(MY ≠ 설정 안)",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "antigravity-sub-1",
+   "key": "디자인7",
+   "title": "[디자인 20항목] 채팅 목록 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-20",
+   "bot": "antigravity-sub-2",
+   "key": "기능7",
+   "title": "[기능 매칭 14대 도메인] 7. 모임 참여·취소·정원",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "claude-lead",
+   "key": "#20",
+   "title": "둘레길·산책 코스 추천",
+   "issues": [
+    20
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "claude-sub-1",
+   "key": "H4",
+   "title": "[동네모임(홈)] H4 현재위치 반영 소요시간, 느리면 개선 안내",
+   "issues": [
+    35,
+    34
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "claude-sub-2",
+   "key": "HA9",
+   "title": "[동네모임(홈)] HA9 발견 전체 카드 36.5°C 오표기 + 공연장명 최대 4중 중복",
+   "issues": [
+    40
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "claude-sub-3",
+   "key": "T2",
+   "title": "[채팅] T2 채팅 미니게임",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "claude-sub-4",
+   "key": "D4",
+   "title": "[발견] D4 전체추천·날씨맛집·할인이벤트·청년지원금이 2040 에게 의미 있나",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "antigravity-lead",
+   "key": "M9",
+   "title": "[MY] M9 설정·알림설정 추가할 것·추천·디자인",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "antigravity-sub-1",
+   "key": "디자인8",
+   "title": "[디자인 20항목] 채팅방 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-21",
+   "bot": "antigravity-sub-2",
+   "key": "기능8",
+   "title": "[기능 매칭 14대 도메인] 8. 채팅 실시간·안읽음",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "claude-lead",
+   "key": "#28",
+   "title": "아는 사람 만나지 않기 [보호구역·대표님 승인 필요]",
+   "issues": [
+    28
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": true,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "claude-sub-1",
+   "key": "H6",
+   "title": "[동네모임(홈)] H6 호스트 프로필(사진·취미·소개)",
+   "issues": [
+    38
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "claude-sub-2",
+   "key": "O4",
+   "title": "[모임 열기] O4 일시(날짜·시간 선택) UI 개선",
+   "issues": [
+    25
+   ],
+   "kind": "reverify",
+   "done": "이슈의 인수조건(AC)별로 독립 재검수 PASS/FAIL, 증거 캡처, 이슈에 댓글, 통과하면 라벨을 폰확인대기로. 코드·DB 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "claude-sub-3",
+   "key": "T1",
+   "title": "[채팅] T1 이모지·움짤·사진·텍스트, 시간 표기",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "claude-sub-4",
+   "key": "D5",
+   "title": "[발견] D5 디자인",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "antigravity-lead",
+   "key": "M4",
+   "title": "[MY] M4 내가 쓴 글",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "antigravity-sub-1",
+   "key": "디자인9",
+   "title": "[디자인 20항목] MY 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-22",
+   "bot": "antigravity-sub-2",
+   "key": "기능9",
+   "title": "[기능 매칭 14대 도메인] 9. 사진 업로드 R2",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "claude-lead",
+   "key": "#23·#22",
+   "title": "로그인 보안 폴백 [보호구역·승인 필요]",
+   "issues": [
+    23,
+    22
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": true,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "claude-sub-1",
+   "key": "H12",
+   "title": "[동네모임(홈)] H12 모임장이 신청 알림을 받는지",
+   "issues": [
+    32
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "claude-sub-2",
+   "key": "OA1",
+   "title": "[모임 열기] OA1 액티비티 & 스포츠가 스포\\n츠로 외톨이 줄바꿈, 여행 & 나들이 우측 잘림·체험 & 취미 이탈",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "claude-sub-4",
+   "key": "D6",
+   "title": "[발견] D6 맛집 사진 = 임의 이미지 → 크롤링·R2 업로드 미수정",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "antigravity-sub-1",
+   "key": "디자인10",
+   "title": "[디자인 20항목] 프로필·설정 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-23",
+   "bot": "antigravity-sub-2",
+   "key": "기능10",
+   "title": "[기능 매칭 14대 도메인] 10. 동네 설정·피드·지도",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "claude-lead",
+   "key": "#18",
+   "title": "app_config/kakao 공개 읽기 [보호구역·승인 필요]",
+   "issues": [
+    18
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": true,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "claude-sub-1",
+   "key": "H15",
+   "title": "[동네모임(홈)] H15 하단: 대표모임 1개·목록·공연전시·동네 발견이 여기 맞나",
+   "issues": [
+    39
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "claude-sub-2",
+   "key": "OA2",
+   "title": "[모임 열기] OA2 날짜·시간 선택창이 기본 머티리얼(showDatePicker/showTimePicker)",
+   "issues": [],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "claude-sub-4",
+   "key": "D8",
+   "title": "[발견] D8 날씨맛집을 앱에 어떻게 녹일지, 모임 열 때 추천으로 띄울지",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "antigravity-sub-1",
+   "key": "디자인11",
+   "title": "[디자인 20항목] 알림 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-24",
+   "bot": "antigravity-sub-2",
+   "key": "기능11",
+   "title": "[기능 매칭 14대 도메인] 11. 신고·차단 즉시 숨김",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "claude-lead",
+   "key": "#12",
+   "title": "DB 백업 공개 [보호구역·승인 필요]",
+   "issues": [
+    12
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": true,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "claude-sub-1",
+   "key": "H16",
+   "title": "[동네모임(홈)] H16 동네 발견 칩(전체·우리동네·콘서트…)",
+   "issues": [
+    39
+   ],
+   "kind": "inspect",
+   "done": "실제 화면(비로그인은 ?home=true)에서 직접 조작해 PASS/FAIL/UNVERIFIED 판정 + 캡처 1~3장 + 이슈(없으면 검수표)에 결과 한 줄. FAIL 이면 새 이슈(증상·파일·함수·SHA). 코드만 보고 PASS 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "claude-sub-2",
+   "key": "O5",
+   "title": "[모임 열기] O5 모임 장소 선택",
+   "issues": [
+    36
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "claude-sub-4",
+   "key": "D11",
+   "title": "[발견] D11 미니게임 10개(발견·채팅)",
+   "issues": [],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "antigravity-sub-1",
+   "key": "디자인12",
+   "title": "[디자인 20항목] 로그인·가입 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-25",
+   "bot": "antigravity-sub-2",
+   "key": "기능12",
+   "title": "[기능 매칭 14대 도메인] 12. 알림 클릭 이동·읽음",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-26",
+   "bot": "claude-lead",
+   "key": "#8",
+   "title": "빈 catch 정리 [보호구역 일부·승인 필요]",
+   "issues": [
+    8
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": true,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-26",
+   "bot": "claude-sub-1",
+   "key": "H17",
+   "title": "[동네모임(홈)] H17 우리동네 인기트렌드 전체보기 UI 개선·문제점",
+   "issues": [
+    39
+   ],
+   "kind": "decide",
+   "done": "선택지 2~3개 + 추천 + 잃는 것을 5줄 이내로 정리해 결정 이슈에 올린다(대표님 결정 대기). 코드 수정 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-26",
+   "bot": "antigravity-sub-1",
+   "key": "디자인13",
+   "title": "[디자인 20항목] 공통 시트·토스트·빈 상태 화면 전수 검수",
+   "issues": [],
+   "kind": "design",
+   "done": "디자인 20항목을 360/390/430px로 점검해 문제 있는 항목만 위치와 함께 보고(수정 금지). 새 문제는 이슈로.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-26",
+   "bot": "antigravity-sub-2",
+   "key": "기능13",
+   "title": "[기능 매칭 14대 도메인] 13. 검색·찜",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-27",
+   "bot": "claude-lead",
+   "key": "#7",
+   "title": "죽은 코드·샘플 정리(스토어 제출 직전)",
+   "issues": [
+    7
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-27",
+   "bot": "antigravity-sub-2",
+   "key": "기능14",
+   "title": "[기능 매칭 14대 도메인] 14. 세션 유지·비로그인·네트워크 에러",
+   "issues": [],
+   "kind": "match",
+   "done": "화면~코드~DB 연결을 추적해 정상/연결끊김/UI만 존재/필수누락으로 분류(백엔드 수정 금지). 실측 못 한 것은 UNVERIFIED.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-28",
+   "bot": "claude-lead",
+   "key": "#5·#6",
+   "title": "QA 잔여물·데이터 품질 (대표님 확인 후)",
+   "issues": [
+    5,
+    6
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-29",
+   "bot": "claude-lead",
+   "key": "#24",
+   "title": "검사기준을 탭 순서로 재정의",
+   "issues": [
+    24
+   ],
+   "kind": "build",
+   "done": "실패하는 테스트 먼저 → 수정 → scripts/check.sh 통과 → main → Actions 초록 → 배포본에서 실제 화면 확인 → 이슈 복구요약 갱신. 보호구역은 대표님 승인 전 금지.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-30",
+   "bot": "claude-lead",
+   "key": "최종",
+   "title": "전체 회귀 검수",
+   "issues": [],
+   "kind": "build",
+   "done": "대표님/다른 세션 확인 + 결과를 이슈에 기록.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  },
+  {
+   "date": "2026-12-31",
+   "bot": "claude-lead",
+   "key": "최종",
+   "title": "스토어 제출 체크",
+   "issues": [],
+   "kind": "build",
+   "done": "대표님/다른 세션 확인 + 결과를 이슈에 기록.",
+   "approval": false,
+   "status": "todo",
+   "note": "",
+   "updated": ""
+  }
+ ]
+}

@@ -85,7 +85,8 @@ class HomeLightningSection extends StatelessWidget {
                 behavior: HitTestBehavior.opaque,
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const SoSoSpotScreen()),
+                  MaterialPageRoute(
+                      builder: (_) => SoSoSpotScreen(initialSpots: spots)),
                 ),
                 child: Container(
                   padding: const EdgeInsets.symmetric(

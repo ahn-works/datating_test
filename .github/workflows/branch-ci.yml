@@ -29,6 +29,9 @@ jobs:
       - name: Feature freeze guard (고정된 기능 파일 변경 차단)
         run: python3 scripts/check_feature_freeze.py --base "${{ github.event.before || github.event.pull_request.base.sha }}" --head "${{ github.sha }}"
 
+      - name: "Protected zone guard (보호구역 변경은 approved 표시 필요)"
+        run: bash scripts/guard.sh "${{ github.event.before || github.event.pull_request.base.sha }}" "${{ github.sha }}"
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
@@ -92,3 +95,11 @@ jobs:
 
       - name: Firestore rules emulator tests
         run: npm test
+
+      # functions/package-lock.json 이 package.json 과 어긋나 npm ci 가 거부한다. 서버 배포(Vercel)와 같이 npm install 을 쓴다.
+      - name: Install server dependencies
+        run: npm install --no-save --no-audit --no-fund
+        working-directory: functions
+
+      - name: Account deletion emulator tests
+        run: npm run test:account-deletion

@@ -93,10 +93,31 @@ jobs:
         run: |
           python scripts/backup_firestore.py
 
-      - name: 📦 Upload Database Backup Artifact
+      # 공개 저장소의 Actions 산출물은 읽기 권한이 있는 누구나 받을 수 있다.
+      # 백업에는 users·chatRooms 가 들어 있으므로 평문으로 올리지 않는다. (이슈 #12)
+      # BACKUP_PASSPHRASE Secret 이 있을 때만 AES-256 으로 암호화해서 올린다. 없으면 올리지 않는다.
+      - name: 🔐 Encrypt Database Backup
+        id: enc
         if: ${{ github.event_name == 'schedule' || contains(github.event.inputs.task, 'all') || contains(github.event.inputs.task, 'backup') }}
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::warning::BACKUP_PASSPHRASE Secret 이 없어 백업을 업로드하지 않는다(공개 저장소라 평문 업로드 금지). 이슈 #12 참고."
+            rm -f backups/*.json.gz
+            echo "upload=false" >> "$GITHUB_OUTPUT"
+          else
+            for f in backups/*.json.gz; do
+              openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:BACKUP_PASSPHRASE -in "$f" -out "$f.enc"
+              rm -f "$f"
+            done
+            echo "upload=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 📦 Upload Encrypted Database Backup Artifact
+        if: ${{ steps.enc.outputs.upload == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: oomu-db-backup
+          name: oomu-db-backup-encrypted
           path: backups/
           retention-days: 30

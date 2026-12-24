@@ -204,7 +204,9 @@ void main() {
           scrollable: find.byType(Scrollable).first);
       expect(find.textContaining('아직 모임 소개'), findsOneWidget);
       expect(find.textContaining('매운 음식'), findsNothing);
-      expect(find.text('여수빵순이'), findsOneWidget);
+      // 호스트는 '호스트 카드'와 '참여 멤버' 목록 맨 위(대표님 결정 12/08)에 각각 한 번씩, 정확히 2번.
+      // 3번 이상이면 같은 사람이 또 중복 표시되는 것이다.
+      expect(find.text('여수빵순이'), findsNWidgets(2));
       expect(tester.takeException(), isNull);
       await tester.binding.setSurfaceSize(null);
     });
@@ -458,17 +460,19 @@ void main() {
       expect(find.text('민지'), findsNothing);
     });
 
-    // Verify check_design_tokens.py --compare exits non-zero when baseline is exceeded
+    // Verify check_design_tokens.py --compare exits non-zero when baseline is exceeded.
+    // lib/screens 가 전부 토큰화(0/0/0)된 뒤에도 '초과 시 실패'를 검증하도록
+    // 기준선을 현재보다 낮게(-1) 두어 현재 수치가 반드시 초과하게 한다(체크리스트 #20).
     final tmpDir = Directory.systemTemp.createTempSync('token_test_');
     final strictBaseline = File('${tmpDir.path}/strict_baseline.json');
     strictBaseline.writeAsStringSync(jsonEncode({
       'total': {
-        'color_kinds': 0,
-        'color_count': 0,
-        'font_kinds': 0,
-        'font_count': 0,
-        'radius_kinds': 0,
-        'radius_count': 0,
+        'color_kinds': -1,
+        'color_count': -1,
+        'font_kinds': -1,
+        'font_count': -1,
+        'radius_kinds': -1,
+        'radius_count': -1,
       }
     }));
     final proc = Process.runSync(

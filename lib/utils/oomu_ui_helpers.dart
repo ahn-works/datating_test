@@ -50,7 +50,10 @@ class OomuUiHelpers {
       unicode: true,
     );
     final body = cleaned.replaceAll(emojiOnly, '').trim();
-    return body.isEmpty ? fallback : body;
+    if (body.isEmpty) return fallback;
+    // 제목 둘째 줄이 '&' 로 시작하는 외톨이 방지(체크리스트 #82):
+    // '&' 앞뒤를 비분리 공백으로 묶어 줄바꿈이 '&' 에서 일어나지 않게 한다.
+    return body.replaceAll(RegExp(r'\s*&\s*'), ' & ');
   }
 
   /// 호스트/유저 본인인증 여부 단일 판정 (문서에 인증 필드가 없을 때만 meetup 폴백 사용)

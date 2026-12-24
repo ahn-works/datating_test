@@ -21,8 +21,39 @@ if hasattr(sys.stdout, "reconfigure"):
         pass
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from scripts.firestore_helper import PROJECT_ID, delete_document, get_access_token, list_documents
+from scripts import firestore_helper as _fh
+from scripts.firestore_helper import delete_document, list_documents
 import requests
+
+# firestore_helper 를 새로 쓰면서 이름이 바뀌었다(#19): PROJECT_ID -> FIRESTORE_PROJECT.
+PROJECT_ID = _fh.FIRESTORE_PROJECT
+
+# 기본은 "지울 대상만 보여주기"다. 실제로 지우려면 --apply 를 직접 붙인다(#19).
+# 이유: 아래 '3일 지난 모임' 기준이 생성일(createdAt)이라, 날짜가 앞으로인 봇·실사용자 모임도
+# 만든 지 3일이 넘으면 지운다. 기준을 고치기 전에는 자동으로 지우지 않는다.
+APPLY = False
+_would_delete = {"users": 0, "meetups": 0, "trend_events": 0}
+
+
+def get_access_token():
+    """서비스 계정 토큰(없으면 None). helper 의 관리자 헤더에서 꺼낸다."""
+    auth = _fh._get_admin_headers().get("Authorization", "")
+    return auth[7:] if auth.startswith("Bearer ") else None
+
+
+def _tag():
+    return "[DELETE]" if APPLY else "[DRY-RUN 삭제 대상]"
+
+
+def _verb():
+    return "Deleted" if APPLY else "Would delete(실제로는 안 지움)"
+
+
+def _delete(collection, doc_id):
+    if APPLY:
+        delete_document(collection, doc_id)
+    else:
+        _would_delete[collection] = _would_delete.get(collection, 0) + 1
 
 
 def sync_auth_users_to_firestore():
@@ -63,8 +94,8 @@ def sync_auth_users_to_firestore():
         if not uid or doc.get("isBot") is True:
             continue
         if uid not in auth_uids:
-            print(f"  [DELETE] Orphaned user doc not in Auth: users/{uid}")
-            delete_document("users", uid)
+            print(f"  {_tag()} Orphaned user doc not in Auth: users/{uid}")
+            _delete("users", uid)
             removed += 1
     print(f"✅ [SUCCESS] Auth sync complete (Auth: {len(auth_uids)}, Removed orphaned users: {removed}).")
     return removed
@@ -105,11 +136,11 @@ def cleanup_stale_meetups(days_threshold=3):
             is_stale = True
 
         if is_stale:
-            print(f"  [DELETE] Closed/Expired Meetup '{doc.get('title')}' [ID: {doc_id}]")
-            delete_document("meetups", doc_id)
+            print(f"  {_tag()} Closed/Expired Meetup '{doc.get('title')}' [ID: {doc_id}]")
+            _delete("meetups", doc_id)
             cleaned_count += 1
 
-    print(f"✅ [SUCCESS] Deleted {cleaned_count} closed/expired meetups.")
+    print(f"✅ [SUCCESS] {_verb()} {cleaned_count} closed/expired meetups.")
 
     # 2. Cleanup expired trend events (공연/축구/영화 중 3일 이상 지난 행사 삭제)
     cleaned_trends = 0
@@ -136,21 +167,26 @@ def cleanup_stale_meetups(days_threshold=3):
                     pass
 
         if is_expired:
-            print(f"  [DELETE] Expired Trend Event '{t.get('title')}' (ended: {period})")
-            delete_document("trend_events", t_id)
+            print(f"  {_tag()} Expired Trend Event '{t.get('title')}' (ended: {period})")
+            _delete("trend_events", t_id)
             cleaned_trends += 1
 
-    print(f"✅ [SUCCESS] Deleted {cleaned_trends} expired trend events.")
+    print(f"✅ [SUCCESS] {_verb()} {cleaned_trends} expired trend events.")
 
     # 3. Cloudflare R2 Orphan Purge Trigger
     print("\n--------------------------------------------------")
     print("🗑️ Triggering Cloudflare R2 Stale & Orphan Purge...")
+    if not APPLY:
+        print("[DRY-RUN] --apply 가 없어 R2 사진 정리는 건너뜁니다.")
     try:
+        if not APPLY:
+            raise RuntimeError("dry-run")
         r2_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "delete_r2_stale_and_duplicates.py")
         if os.path.exists(r2_script):
             subprocess.run([sys.executable, r2_script], check=True)
     except Exception as e:
-        print(f"[WARN] Cloudflare R2 purge script notice: {e}")
+        if str(e) != "dry-run":
+            print(f"[WARN] Cloudflare R2 purge script notice: {e}")
     print("--------------------------------------------------")
 
     sync_auth_users_to_firestore()
@@ -160,5 +196,10 @@ def cleanup_stale_meetups(days_threshold=3):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="OOMU Data Cleaner")
     parser.add_argument("--days", type=int, default=3, help="Days threshold for staleness (default: 3)")
+    parser.add_argument("--apply", action="store_true", help="실제로 지운다(없으면 지울 대상만 출력)")
     args = parser.parse_args()
+    APPLY = args.apply
+    print(f"모드: {'실제 삭제(--apply)' if APPLY else 'DRY-RUN (아무것도 지우지 않음)'}")
     cleanup_stale_meetups(days_threshold=args.days)
+    if not APPLY:
+        print(f"[DRY-RUN] 지웠을 대상: 모임 {_would_delete['meetups']}개, 행사 {_would_delete['trend_events']}개, 탈퇴 사용자 문서 {_would_delete['users']}개")

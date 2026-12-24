@@ -1,4 +1,5 @@
 import '../ui/oomu_tokens.dart';
+import '../ui/oomu_sheet.dart';
 import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -19,9 +20,13 @@ import 'oomu_home_screen.dart';
 class LoginScreen extends StatefulWidget {
   final int initialStage; // 0: 스플래시, 1: 인트로, 2: 로그인, 3: 회원가입, 4: 이메일 찾기
 
+  /// true 면 로그인 성공 뒤 홈으로 가지 않고 이 화면만 닫아 직전 화면으로 돌아간다(#33).
+  final bool popOnSuccess;
+
   const LoginScreen({
     super.key,
     this.initialStage = 2,
+    this.popOnSuccess = false,
   });
 
   @override
@@ -79,7 +84,10 @@ class _LoginScreenState extends State<LoginScreen>
   Timer? _feCountdownTimer;
   int _feSecondsRemaining = 0;
   bool _feShowResult = false;
-  String _feFoundEmail = 'oomu****@gmail.com';
+  // 서버가 인증번호를 확인한 뒤 돌려준 가린 이메일(여러 개면 줄바꿈). 비어 있으면 소셜 가입 또는 계정 없음(#55).
+  String _feFoundEmail = '';
+  Set<String> _feSocialProviders = {};
+  bool _feNoAccount = false;
 
   @override
   void initState() {
@@ -149,33 +157,35 @@ class _LoginScreenState extends State<LoginScreen>
 
         if (error != null && error.isNotEmpty) {
           _hasProcessedOAuthCode = true;
+          clearOAuthParamsFromUrl(); // 취소·실패한 뒤 로그인 화면이 같은 값을 다시 처리하지 않게
           if (mounted) {
             setState(() => _currentStage = 2);
             _hideLoading();
             _showToast(
-                '간편인증 알림 [$error]: ${errorDesc ?? "인증이 취소되었거나 거절되었습니다."}');
+                '간편인증 알림 [$error]: ${errorDesc ?? "인증이 취소되었거나 거절됐어요."}');
           }
           return;
         }
 
         if (code != null && code.isNotEmpty) {
           _hasProcessedOAuthCode = true;
+          clearOAuthParamsFromUrl(); // 한 번 쓴 인가 코드는 주소창에서 지운다(로그아웃 뒤 재처리 방지, #22)
           setState(() => _currentStage = 2);
 
           if (state != null && state.startsWith('naver')) {
-            _showLoading('💬 네이버 공식 인증 정보 확인 중...');
+            _showLoading('네이버 공식 인증 정보 확인 중...');
             await authService.handleNaverOAuthCode(code, state);
             if (mounted) {
               _hideLoading();
-              _showToast('🎉 네이버 계정 인증 완료! 환영합니다.');
+              _showToast('네이버로 로그인했어요.');
               _navigateHome();
             }
           } else {
-            _showLoading('💬 카카오 공식 인증 정보 확인 중...');
+            _showLoading('카카오 공식 인증 정보 확인 중...');
             await authService.handleKakaoOAuthCode(code);
             if (mounted) {
               _hideLoading();
-              _showToast('🎉 카카오 계정 인증 완료! 환영합니다.');
+              _showToast('카카오로 로그인했어요.');
               _navigateHome();
             }
           }
@@ -183,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen>
       } catch (e) {
         if (mounted) {
           _hideLoading();
-          _showToast('간편 인증 처리 실패: $e');
+          _showToast(e is NaverLoginException ? e.message : '간편 인증 처리 실패: $e');
         }
       }
     });
@@ -271,6 +281,10 @@ class _LoginScreenState extends State<LoginScreen>
       }
     }
 
+    if (mounted && widget.popOnSuccess && Navigator.canPop(context)) {
+      Navigator.pop(context, true);
+      return;
+    }
     if (mounted) {
       Navigator.pushReplacement(
         context,
@@ -309,7 +323,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   static const String _termsOfServiceText =
       '제1조 (목적)\n본 약관은 OOMU 서비스(동네 모임, 핫스팟, 문화예술 소모임, 소개팅 매칭)를 이용함에 있어 이용자와 당사 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.\n\n'
-      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 건전한 커뮤니티 문화를 지향합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 무관용 원칙으로 즉시 삭제되며 가해자는 영구 차단 조치됩니다.\n\n'
+      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 건전한 커뮤니티 문화를 지향합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 무관용 원칙으로 즉시 삭제되며 가해자는 영구 차단 조치할게요.\n\n'
       '제3조 (서비스의 제공 및 변경)\n회사는 연중무휴, 1일 24시간 안정적인 서비스를 제공하기 위해 노력합니다.\n\n'
       '제4조 (회원의 의무)\n회원은 타인의 정보를 도용하거나 허위 사실을 게시하여서는 안 됩니다.';
 
@@ -321,70 +335,75 @@ class _LoginScreenState extends State<LoginScreen>
 
   void _showPasswordResetDialog() {
     final emailCtrl = TextEditingController(text: _loginEmailCtrl.text.trim());
-    showDialog(
+    OomuSheet.show(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(OomuTokens.r16)),
-        title: const Text('비밀번호 재설정',
-            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              '가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드립니다.',
-              style: TextStyle(
-                  fontSize: 13.5, color: OomuTokens.textSecondary, height: 1.4),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: emailCtrl,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                hintText: 'example@email.com',
-                prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                border:
-                    OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('취소',
-                style: TextStyle(color: OomuTokens.textSecondary)),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: OomuTokens.coral,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
-            ),
-            onPressed: () async {
-              final email = emailCtrl.text.trim();
-              if (email.isEmpty || !email.contains('@')) {
-                _showToast('올바른 이메일 주소를 입력해 주세요');
-                return;
-              }
-              Navigator.pop(ctx);
-              try {
-                await FirebaseAuth.instance
-                    .sendPasswordResetEmail(email: email);
-                _showToast('비밀번호 재설정 이메일을 발송했어요');
-              } catch (e) {
-                _showToast('이메일 발송에 실패했습니다: $e');
-              }
-            },
-            child: const Text('이메일 발송',
+      builder: (ctx) => OomuSheet(
+        title: '비밀번호 재설정',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+              OomuTokens.s20, 0, OomuTokens.s20, OomuTokens.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '가입하신 이메일 주소를 입력하시면 비밀번호 재설정 링크를 보내드려요.',
                 style: TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+                    fontSize: OomuTokens.fs14,
+                    color: OomuTokens.textSecondary,
+                    height: 1.4),
+              ),
+              const SizedBox(height: OomuTokens.s16),
+              TextField(
+                controller: emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  hintText: 'example@email.com',
+                  prefixIcon: const Icon(Icons.mail_outline_rounded, size: 20),
+                  contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14, vertical: 12),
+                  border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(OomuTokens.r10)),
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s20),
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: OomuTokens.coral,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(OomuTokens.r12)),
+                  ),
+                  onPressed: () async {
+                    final email = emailCtrl.text.trim();
+                    if (email.isEmpty || !email.contains('@')) {
+                      _showToast('올바른 이메일 주소를 입력해 주세요');
+                      return;
+                    }
+                    Navigator.pop(ctx);
+                    try {
+                      // 메일 문구를 한국어 기본 양식으로 보낸다.
+                      await FirebaseAuth.instance.setLanguageCode('ko');
+                      await FirebaseAuth.instance
+                          .sendPasswordResetEmail(email: email);
+                      _showToast('비밀번호 재설정 이메일을 발송했어요');
+                    } catch (e) {
+                      _showToast('이메일 발송에 실패했어요: $e');
+                    }
+                  },
+                  child: const Text('이메일 발송',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w700)),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -395,7 +414,7 @@ class _LoginScreenState extends State<LoginScreen>
       isScrollControlled: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r20)),
       ),
       builder: (ctx) => DraggableScrollableSheet(
         initialChildSize: 0.7,
@@ -410,8 +429,8 @@ class _LoginScreenState extends State<LoginScreen>
                 width: 40,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDDDDDD),
-                  borderRadius: BorderRadius.circular(2),
+                  color: OomuTokens.border,
+                  borderRadius: BorderRadius.circular(OomuTokens.r2),
                 ),
               ),
             ),
@@ -423,9 +442,9 @@ class _LoginScreenState extends State<LoginScreen>
                   Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 16,
+                      fontSize: OomuTokens.fs16,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF222222),
+                      color: OomuTokens.textPrimary,
                     ),
                   ),
                   IconButton(
@@ -444,9 +463,9 @@ class _LoginScreenState extends State<LoginScreen>
                   Text(
                     content,
                     style: const TextStyle(
-                      fontSize: 13.5,
+                      fontSize: OomuTokens.fs14,
                       height: 1.6,
-                      color: Color(0xFF444444),
+                      color: OomuTokens.textBody,
                     ),
                   ),
                 ],
@@ -475,16 +494,16 @@ class _LoginScreenState extends State<LoginScreen>
             .limit(1)
             .get();
         if (dupSnap.docs.isNotEmpty) {
-          final existingData = dupSnap.docs.first.data();
-          final existingEmail = (existingData['email'] ?? '기존 계정').toString();
-          _showToast('이미 가입된 번호예요 ($existingEmail). 기존 계정으로 로그인해 주세요.');
+          _showToast('이미 가입된 번호예요. 기존 계정으로 로그인해 주세요.');
           return;
         }
       } catch (_) {}
     }
 
     try {
-      final res = await solapiSmsService.sendVerificationCode(cleanPhone);
+      // 번호는 본인 외 못 읽는 private/contact 에 있어서 중복 확인은 서버가 한다(#56).
+      final res = await solapiSmsService.sendVerificationCode(cleanPhone,
+          checkDuplicate: true);
       if (res.isSuccess) {
         setState(() {
           _suPhoneCodeSent = true;
@@ -517,7 +536,7 @@ class _LoginScreenState extends State<LoginScreen>
       setState(() => _suPhoneVerified = true);
       globalData.userPhone.value = cleanPhone;
       globalData.isPhoneVerified.value = true;
-      _showToast('휴대폰 본인인증 및 중복가입 확인이 완료되었어요 ✓');
+      _showToast('휴대폰 본인인증 및 중복가입 확인이 완료되었어요');
     } else {
       _showToast('인증번호가 일치하지 않아요. 다시 확인해 주세요.');
     }
@@ -567,7 +586,7 @@ class _LoginScreenState extends State<LoginScreen>
       );
       if (mounted) {
         _hideLoading();
-        _showToast('가입 완료! 환영합니다 🎉');
+        _showToast('가입 완료! 환영합니다');
         await _navigateHome();
       }
     } catch (e) {
@@ -614,7 +633,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '카카오톡으로 시작하기',
                 style: TextStyle(
                   fontSize: OomuTokens.fs18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: OomuTokens.textPrimary,
                 ),
               ),
@@ -649,7 +668,7 @@ class _LoginScreenState extends State<LoginScreen>
                       await authService.signInWithKakao();
                       if (!mounted) return;
                       _hideLoading();
-                      _showToast('카카오 계정으로 로그인되었습니다 🎉');
+                      _showToast('카카오 계정으로 로그인됐어요');
                       await _navigateHome();
                     } catch (e) {
                       if (mounted) {
@@ -724,7 +743,7 @@ class _LoginScreenState extends State<LoginScreen>
     final naverAuthUrl =
         'https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id=$clientId&redirect_uri=$redirectUri&state=$state';
 
-    _showLoading('💬 네이버 공식 로그인 페이지로 이동 중...');
+    _showLoading('네이버 공식 로그인 페이지로 이동 중...');
     await redirectToExternalUrl(naverAuthUrl);
   }
 
@@ -820,7 +839,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '우리 동네 모임, OOMU',
                 style: TextStyle(
                   fontSize: OomuTokens.fs26,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
                   color: colorText,
                 ),
@@ -1069,7 +1088,7 @@ class _LoginScreenState extends State<LoginScreen>
                                         text: const TextSpan(
                                           style: TextStyle(
                                             fontSize: OomuTokens.fs36,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w700,
                                             letterSpacing: 7.0,
                                           ),
                                           children: [
@@ -1176,7 +1195,7 @@ class _LoginScreenState extends State<LoginScreen>
                     style: TextStyle(
                       fontFamily: OomuTokens.fontFamily,
                       fontSize: OomuTokens.fs20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       letterSpacing: 1.2,
                       color: OomuTokens.textPrimary,
                     ),
@@ -1189,7 +1208,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '우리 동네에서\n취향 맞는 이웃 만나기',
                 style: TextStyle(
                   fontFamily: OomuTokens.fontFamily,
-                  fontSize: 26,
+                  fontSize: OomuTokens.fs26,
                   fontWeight: FontWeight.w700,
                   height: 1.34,
                   letterSpacing: -0.5,
@@ -1461,7 +1480,7 @@ class _LoginScreenState extends State<LoginScreen>
                   style: TextStyle(
                     fontFamily: OomuTokens.fontFamily,
                     fontSize: OomuTokens.fs22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 1.2,
                   ),
                   children: [
@@ -1683,7 +1702,7 @@ class _LoginScreenState extends State<LoginScreen>
                         'N',
                         style: TextStyle(
                           fontSize: OomuTokens.fs16,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.surface,
                         ),
                       ),
@@ -1790,7 +1809,7 @@ class _LoginScreenState extends State<LoginScreen>
                   '회원가입',
                   style: TextStyle(
                     fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: colorText,
                   ),
                 ),
@@ -1940,7 +1959,7 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     child: Text(
                       _suPhoneVerified
-                          ? '인증완료 ✓'
+                          ? '인증완료'
                           : (_suPhoneCodeSent ? '재발송' : '인증번호 받기'),
                       style: TextStyle(
                         fontSize: OomuTokens.fs13,
@@ -2131,7 +2150,7 @@ class _LoginScreenState extends State<LoginScreen>
               title,
               style: TextStyle(
                 fontSize: isBold ? OomuTokens.fs15 : OomuTokens.fs14,
-                fontWeight: isBold ? FontWeight.w800 : FontWeight.w500,
+                fontWeight: isBold ? FontWeight.w700 : FontWeight.w500,
                 color: colorText,
               ),
             ),
@@ -2200,7 +2219,7 @@ class _LoginScreenState extends State<LoginScreen>
                 '이메일 찾기',
                 style: TextStyle(
                   fontSize: OomuTokens.fs18,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w700,
                   color: colorText,
                 ),
               ),
@@ -2276,7 +2295,7 @@ class _LoginScreenState extends State<LoginScreen>
             ),
             const SizedBox(height: 14),
             BouncyTap(
-              onTap: () {
+              onTap: () async {
                 if (_feNameCtrl.text.trim().isEmpty) {
                   _showToast('이름을 입력해 주세요');
                   return;
@@ -2289,9 +2308,28 @@ class _LoginScreenState extends State<LoginScreen>
                   _showToast('인증번호를 입력해 주세요');
                   return;
                 }
+                // 인증번호 확인과 이메일 조회를 서버가 한 번에 한다(이메일은 가려서 온다, #55).
+                final found = await solapiSmsService.findEmailByPhone(
+                  rawPhone: _fePhoneCtrl.text,
+                  inputCode: _feCodeCtrl.text,
+                );
+                if (!mounted) return;
+                final accounts = found.accounts;
+                if (accounts == null) {
+                  _showToast(found.errorMessage ?? '인증번호가 맞지 않거나 시간이 지났어요');
+                  return;
+                }
                 _feCountdownTimer?.cancel();
                 setState(() {
-                  _feFoundEmail = 'oomu****@gmail.com';
+                  _feFoundEmail = accounts
+                      .where((a) => a.maskedEmail.isNotEmpty)
+                      .map((a) => a.maskedEmail)
+                      .join('\n');
+                  _feSocialProviders = accounts
+                      .where((a) => a.maskedEmail.isEmpty)
+                      .map((a) => a.provider)
+                      .toSet();
+                  _feNoAccount = accounts.isEmpty;
                   _feShowResult = true;
                 });
               },
@@ -2362,22 +2400,29 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    '가입된 이메일을 찾았어요',
-                    style: TextStyle(
+                  Text(
+                    _feFoundEmail.isNotEmpty
+                        ? '가입된 이메일을 찾았어요'
+                        : (_feNoAccount ? '가입된 계정이 없어요' : '소셜 계정으로 가입하셨어요'),
+                    style: const TextStyle(
                       fontSize: OomuTokens.fs20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: colorText,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    '고객님의 OOMU 계정 이메일이에요',
-                    style: TextStyle(
+                  Text(
+                    _feFoundEmail.isNotEmpty
+                        ? '고객님의 OOMU 계정 이메일이에요\n(개인정보 보호를 위해 일부를 가렸어요)'
+                        : (_feNoAccount
+                            ? '이 번호로 가입한 계정을 찾지 못했어요.\n다른 번호로 시도하거나 새로 가입해 주세요.'
+                            : '${_feSocialProviders.map((p) => p == 'kakao' ? '카카오' : p == 'naver' ? '네이버' : '소셜').join('·')} 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                         fontSize: OomuTokens.fs14, color: colorTextMuted),
                   ),
                   const SizedBox(height: 22),
-                  Container(
+                  if (_feFoundEmail.isNotEmpty) Container(
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
@@ -2463,7 +2508,7 @@ class _LoginScreenState extends State<LoginScreen>
     _showToast('인증번호가 발송되었어요');
     _feCountdownTimer?.cancel();
     setState(() {
-      _feSecondsRemaining = 300;
+      _feSecondsRemaining = 180; // 서버 인증번호 유효시간과 같게(#55)
     });
     _feCountdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
       if (!mounted) {

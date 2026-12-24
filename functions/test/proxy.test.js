@@ -152,6 +152,15 @@ async function runTests() {
   });
 
   // 9. Kakao OAuth: Missing Code
+  await test('POST /api/auth/kakao never signs in from a bare kakaoId (#23)', async () => {
+    const res = await request('/api/auth/kakao', {
+      method: 'POST',
+      body: { kakaoId: 'someone_else', nickname: '이웃' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.customToken, undefined);
+  });
+
   await test('POST /api/auth/kakao rejects missing code', async () => {
     const res = await request('/api/auth/kakao', {
       method: 'POST',
@@ -159,6 +168,458 @@ async function runTests() {
     });
     assert.strictEqual(res.status, 400);
     assert.strictEqual(res.body.success, false);
+  });
+
+  // 이슈 #17: 장소 검색은 NAVER API HUB 로 묻고, 키 후보를 순서대로 시도한다.
+  await test('place search: API HUB 주소·헤더로 묻고, 앞 키가 거절돼도 다음 키로 성공한다', async () => {
+    const seen = [];
+    const fakeFetch = async (url, opts) => {
+      seen.push({ url: String(url), id: opts.headers['X-NCP-APIGW-API-KEY-ID'] });
+      if (opts.headers['X-NCP-APIGW-API-KEY-ID'] === 'bad') {
+        return { ok: false, status: 401, json: async () => ({ error: { errorCode: '210', message: 'Permission Denied' } }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ items: [{ title: '<b>스타벅스</b>', mapx: '1270692000', mapy: '375404000' }] }) };
+    };
+    const r = await app.searchNaverLocal('스타벅스', [
+      { source: 'a', id: 'bad', secret: 's1' }, { source: 'b', id: 'good', secret: 's2' },
+    ], fakeFetch);
+    assert.ok(r.data && r.data.items.length === 1);
+    assert.strictEqual(seen.length, 2);
+    assert.ok(seen[0].url.startsWith('https://naverapihub.apigw.ntruss.com/search/v1/local?query='));
+    assert.strictEqual(r.attempts.length, 1);
+    assert.deepStrictEqual([r.attempts[0].source, r.attempts[0].status, r.attempts[0].code], ['a', 401, '210']);
+    assert.ok(!JSON.stringify(r.attempts).includes('s1'), '키 값이 결과에 섞이면 안 된다');
+  });
+
+  await test('place search: 모든 키가 거절되면 원인 목록만 돌려주고(키 값 없음) 데이터는 null', async () => {
+    const fakeFetch = async () => ({ ok: false, status: 401, json: async () => ({ errorCode: '024', errorMessage: 'x' }) });
+    const r = await app.searchNaverLocal('카페', [{ source: 'a', id: 'i', secret: 'topsecret' }], fakeFetch);
+    assert.strictEqual(r.data, null);
+    assert.strictEqual(r.attempts[0].code, '024');
+    assert.ok(!JSON.stringify(r).includes('topsecret'));
+  });
+
+  await test('place search: 좌표는 소수 도(度)와 x10^7 정수 둘 다 받는다', async () => {
+    assert.ok(Math.abs(app.coordinate('37.5404', 30, 45) - 37.5404) < 1e-9);
+    assert.ok(Math.abs(app.coordinate('375404000', 30, 45) - 37.5404) < 1e-9);
+    assert.ok(Math.abs(app.coordinate('1270692000', 120, 135) - 127.0692) < 1e-9);
+    assert.strictEqual(app.coordinate('abc', 30, 45), null);
+  });
+
+  // ── data.go.kr 프록시 ──
+  await test('data.go.kr: 로그인 토큰이 없으면 401 (키를 아무나 못 쓰게)', async () => {
+    const r = await request('/api/gov/B553457/cultureinfo/area2?keyword=test');
+    assert.strictEqual(r.status, 401);
+  });
+
+  await test('data.go.kr: 주소에 serviceKey 를 붙이고 _type=json 을 기본으로 넣는다', async () => {
+    const url = app.buildDataGoKrUrl('B553457/cultureinfo/area2', { keyword: '연남동', numOfRows: '20' }, 'abc%2Fdef%3D%3D');
+    assert.ok(url.startsWith('https://apis.data.go.kr/B553457/cultureinfo/area2?serviceKey=abc%2Fdef%3D%3D&'));
+    assert.ok(url.includes('_type=json'));
+    assert.ok(url.includes('numOfRows=20'));
+    assert.ok(url.includes('keyword=' + encodeURIComponent('연남동')));
+  });
+
+  await test('data.go.kr: Encoding 키는 그대로, Decoding 키는 한 번만 인코딩(이중 인코딩 방지)', async () => {
+    assert.strictEqual(app.dataGoKrKeyParam('ab%2Fc%3D%3D'), 'ab%2Fc%3D%3D');
+    assert.strictEqual(app.dataGoKrKeyParam('ab/c=='), 'ab%2Fc%3D%3D');
+  });
+
+  await test('data.go.kr: 클라이언트가 보낸 serviceKey·이상한 파라미터는 버린다', async () => {
+    const url = app.buildDataGoKrUrl('B553457/cultureinfo/area2', { ServiceKey: 'evil', 'a b': 'x', _type: 'xml' }, 'k');
+    assert.ok(!url.includes('evil'));
+    assert.ok(!url.includes('a+b') && !url.includes('a%20b'));
+    assert.ok(url.includes('_type=xml') && !url.includes('_type=json'), '사용자가 고른 형식은 유지');
+  });
+
+  await test('data.go.kr: 다른 호스트·상위 경로로 새는 경로는 거절(null)', async () => {
+    for (const bad of ['../etc/passwd', 'B553457/../x', 'evil.com/x', 'B553457', '//x/y', 'B553457/culture info']) {
+      assert.strictEqual(app.buildDataGoKrUrl(bad, {}, 'k'), null, bad);
+    }
+  });
+
+  // ── 공유누리(eshare.go.kr) #165 ──
+  await test('eshare: 로그인 토큰이 없으면 목록을 주지 않는다(401)', async () => {
+    const r = await request('/api/eshare/near/meeting?lat=34.77&lng=127.64');
+    assert.strictEqual(r.status, 401);
+  });
+
+  await test('eshare: 키는 주소 경로에 한 번만 인코딩해 붙이고 JSON 본문 POST 로 부른다', async () => {
+    const seen = [];
+    const fakeFetch = async (url, opts) => {
+      seen.push({ url: String(url), opts });
+      return { ok: true, status: 200, text: async () => '{"resultCode":"200","data":[]}' };
+    };
+    await app.fetchEshare('rsrc/list/010100', { pageNo: 1 }, 'ab/c==', fakeFetch);
+    assert.strictEqual(seen[0].url, 'https://www.eshare.go.kr/eshare-openapi/rsrc/list/010100/ab%2Fc%3D%3D');
+    assert.strictEqual(seen[0].opts.method, 'POST');
+    assert.deepStrictEqual(JSON.parse(seen[0].opts.body), { pageNo: 1 });
+  });
+
+  await test('eshare: 실패해도 키·주소가 결과에 섞이지 않는다', async () => {
+    const denied = await app.fetchEshare('rsrc/list/010100', {}, 'topSecret', async () => (
+      { ok: false, status: 401, text: async () => 'bad key topSecret' }));
+    assert.strictEqual(denied.ok, false);
+    assert.strictEqual(denied.status, 401);
+    const broken = await app.fetchEshare('rsrc/list/010100', {}, 'topSecret', async (url) => {
+      throw new Error('connect failed ' + url);
+    });
+    assert.strictEqual(broken.status, 0);
+    assert.ok(!JSON.stringify([denied, broken]).includes('topSecret'));
+  });
+
+  await test('eshare: 장소 정보를 앱 형식으로 바꾼다(위도 이름 lat·latl, 좌표 뒤바뀜, 빈 값)', async () => {
+    const a = app.normalizeEshareSpace({ rsrcNo: 'BA1', rsrcNm: ' 회의실 ', addr: '서울 마포구', daddr: '2층', lot: '126.92', lat: '37.55', instUrlAddr: 'https://ex.go.kr/a', imgFileUrlAddr: '' });
+    assert.deepStrictEqual(a, { id: 'BA1', name: '회의실', address: '서울 마포구 2층', lat: 37.55, lng: 126.92, reserveUrl: 'https://ex.go.kr/a', imageUrl: '' });
+    const swapped = app.normalizeEshareSpace({ rsrcNo: 'BA2', rsrcNm: 'x', lot: 37.55, latl: 126.92 });
+    assert.deepStrictEqual([swapped.lat, swapped.lng], [37.55, 126.92]);
+    const none = app.normalizeEshareSpace({ rsrcNo: 'BA3', rsrcNm: 'x', lot: null, lat: '0', instUrlAddr: 'javascript:alert(1)' });
+    assert.deepStrictEqual([none.lat, none.lng, none.reserveUrl], [null, null, '']);
+    assert.strictEqual(app.normalizeEshareSpace({ rsrcNo: 'BA4' }), null, '이름이 없으면 버린다');
+  });
+
+  await test('eshare: 전국 목록을 끝 쪽까지 받고, 한 쪽이라도 실패하면 반쪽 목록을 쓰지 않는다', async () => {
+    const page = (n) => ({ ok: true, status: 200, text: async () => JSON.stringify({ data: Array.from({ length: n }, (_, i) => ({ rsrcNo: `A${i}`, rsrcNm: 'x', lat: 37.5, lot: 127 })) }) });
+    const asked = [];
+    const full = await app.scanEshare('010100', 2, 'k', async (_, o) => {
+      const { pageNo } = JSON.parse(o.body); asked.push(pageNo); return page(pageNo <= 2 ? 1000 : 5);
+    });
+    assert.deepStrictEqual(asked, [1, 2, 3, 4]);
+    assert.strictEqual(full.spaces.length, 2010);
+    const half = await app.scanEshare('010100', 2, 'k', async (_, o) => (
+      JSON.parse(o.body).pageNo === 2 ? { ok: false, status: 500, text: async () => '' } : page(1000)));
+    assert.strictEqual(half.spaces, null);
+    assert.strictEqual(half.status, 500);
+  });
+
+  await test('eshare: 가까운 순으로 정렬하고 반경 밖은 뺀다', async () => {
+    const at = (id, lat, lng) => ({ id, name: id, lat, lng });
+    const r = app.nearestEshare([at('far', 34.95, 127.52), at('b', 34.79, 127.65), at('a', 34.776, 127.646)], 34.775, 127.645, 10, 20);
+    assert.deepStrictEqual(r.map((s) => s.id), ['a', 'b']);
+    assert.ok(r[0].distance > 100 && r[0].distance < 200, String(r[0].distance));
+    assert.strictEqual(app.nearestEshare([at('a', 34.776, 127.646), at('b', 34.79, 127.65)], 34.775, 127.645, 10, 1).length, 1);
+  });
+
+  await test('eshare: 문화·숙박은 상세 분류로 거르고, 아는 분류는 다시 묻지 않는다', async () => {
+    const asked = [];
+    const fakeFetch = async (_, o) => {
+      asked.push(JSON.parse(o.body).rsrcNoList);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ rsrcNo: 'hall', rsrcClsCd: '010401' }, { rsrcNo: 'desk', rsrcClsCd: '019900' }, { rsrcNo: 'stay', rsrcClsCd: '010601' }] }) };
+    };
+    const spaces = ['hall', 'desk', 'stay', 'gone'].map((id) => ({ id }));
+    const kept = await app.keepEshareClasses(spaces, /^010[46]/, 'k', fakeFetch);
+    assert.deepStrictEqual(kept.map((s) => s.id), ['hall', 'stay']);
+    await app.keepEshareClasses(spaces, /^010[46]/, 'k', fakeFetch);
+    assert.strictEqual(asked.length, 1);
+    const failed = await app.keepEshareClasses([{ id: 'new' }], /^010[46]/, 'k', async () => ({ ok: false, status: 500, text: async () => '' }));
+    assert.strictEqual(failed, null);
+  });
+
+  await test('eshare: 상세 분류는 20곳씩 나눠 묻고, 일부만 실패하면 받은 곳은 보여 준다', async () => {
+    const spaces = Array.from({ length: 45 }, (_, i) => ({ id: `split${i}` }));
+    const sizes = [];
+    const kept = await app.keepEshareClasses(spaces, /^010[46]/, 'k', async (_, o) => {
+      const ids = JSON.parse(o.body).rsrcNoList;
+      sizes.push(ids.length);
+      if (ids.includes('split20')) return { ok: false, status: 500, text: async () => '' };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: ids.map((id) => ({ rsrcNo: id, rsrcClsCd: '010401' })) }) };
+    });
+    assert.deepStrictEqual(sizes, [20, 20, 5]);
+    assert.strictEqual(kept.length, 25);
+    // 실패한 20곳은 '분류 없음'으로 굳히지 않고 다음에 다시 묻는다.
+    const again = await app.keepEshareClasses(spaces, /^010[46]/, 'k', async (_, o) => ({
+      ok: true, status: 200, text: async () => JSON.stringify({ data: JSON.parse(o.body).rsrcNoList.map((id) => ({ rsrcNo: id, rsrcClsCd: '010601' })) }),
+    }));
+    assert.strictEqual(again.length, 45);
+  });
+
+  await test('eshare: 키 이름의 대소문자·밑줄·띄어쓰기가 달라도 찾고, 다른 키는 집지 않는다', async () => {
+    assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x', eshareApiKey: ' k1 ' }), 'k1');
+    assert.strictEqual(app.eshareKeyFrom({ 'Eshare_API_key ': 'k2' }), 'k2');
+    assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x' }), '');
+    assert.strictEqual(app.eshareKeyFrom(null), '');
+  });
+
+  await test('eshare: 상태 확인은 키 없이도 열리고 키가 없으면 configured=false', async () => {
+    const r = await request('/api/eshare/status');
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.body.configured, false);
+  });
+
+  await test('data.go.kr: 응답 본문에 키가 되돌아와도 가려서 보낸다', async () => {
+    const out = app.maskDataGoKrKey('<msg>bad key topSecret%2Fx in url</msg>', 'topSecret%2Fx');
+    assert.ok(!out.includes('topSecret'));
+    const out2 = app.maskDataGoKrKey('echo topSecret/x', 'topSecret%2Fx');
+    assert.ok(!out2.includes('topSecret'), '디코딩된 형태도 가린다');
+  });
+
+  // #22: 같은 이메일의 다른 방식 계정(구글 등)이 있어도 네이버 로그인이 500 으로 끝나지 않아야 한다.
+  await test('ensureNaverUser: 이메일이 이미 쓰이면 네이버 전용 이메일로 새 계정을 만든다', async () => {
+    const created = [];
+    const fakeAuth = {
+      getUser: async () => { const e = new Error('none'); e.code = 'auth/user-not-found'; throw e; },
+      createUser: async (props) => {
+        created.push(props);
+        if (props.email === 'same@example.com') {
+          const e = new Error('exists'); e.code = 'auth/email-already-exists'; throw e;
+        }
+        return { uid: props.uid };
+      }
+    };
+    const rec = await app.ensureNaverUser(fakeAuth, {
+      uid: 'naver_77', email: 'same@example.com', naverId: '77', nickname: '닉'
+    });
+    assert.strictEqual(rec.uid, 'naver_77');
+    assert.strictEqual(created.length, 2);
+    assert.strictEqual(created[1].email, 'naver_77@oomu.app');
+  });
+
+  await test('ensureNaverUser: 이메일 충돌이 아닌 오류는 그대로 던진다(숨기지 않는다)', async () => {
+    const fakeAuth = {
+      getUser: async () => { throw new Error('none'); },
+      createUser: async () => { const e = new Error('boom'); e.code = 'auth/internal-error'; throw e; }
+    };
+    await assert.rejects(() => app.ensureNaverUser(fakeAuth, {
+      uid: 'naver_1', email: 'a@b.c', naverId: '1', nickname: 'n'
+    }), /boom/);
+  });
+
+  // #56: 가입 화면의 번호 중복 확인은 계정 정보 없이 true/false 만 돌려준다.
+  await test('isPhoneRegistered: private/contact 에 같은 번호가 있으면 true, 다른 문서 id 만 있으면 false', async () => {
+    const fakeDb = (docs) => ({
+      collectionGroup: (name) => {
+        assert.strictEqual(name, 'private');
+        return { where: (field, op, value) => {
+          assert.deepStrictEqual([field, op, value], ['phone', '==', '01012345678']);
+          return { limit: () => ({ get: async () => ({ docs }) }) };
+        } };
+      }
+    });
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'contact' }]), '01012345678'), true);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([{ id: 'other' }]), '01012345678'), false);
+    assert.strictEqual(await app.isPhoneRegistered(fakeDb([]), '01012345678'), false);
+  });
+
+  // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
+  await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
+    assert.strictEqual(app.maskEmail('sample11@example.com'), 'sam*****@example.com');
+    assert.strictEqual(app.maskEmail('ab@x.com'), 'a***@x.com');
+    assert.strictEqual(app.maskEmail('nope'), '');
+    assert.deepStrictEqual(app.describeAccount('u1', 'hello@x.com'), { provider: 'email', email: 'hel***@x.com' });
+    assert.deepStrictEqual(app.describeAccount('kakao_9', 'kakao_9@oomu.app'), { provider: 'kakao', email: '' });
+    assert.deepStrictEqual(app.describeAccount('naver_9', 'naver_9@oomu.app'), { provider: 'naver', email: '' });
+  });
+
+  await test('POST /api/auth/find-email rejects bad phone or code before touching the DB', async () => {
+    for (const body of [{}, { phone: '123', code: '123456' }, { phone: '01012345678', code: '12' }]) {
+      const res = await request('/api/auth/find-email', { method: 'POST', body });
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body.success, false);
+    }
+  });
+
+  await test('consumePhoneCode: 틀린 번호는 시도 횟수만 올리고, 맞으면 소비한다', async () => {
+    const salt = 'abc';
+    const hashedCode = require('crypto').createHash('sha256').update('123456' + salt).digest('hex');
+    const state = { data: { hashedCode, salt, expiresAt: Date.now() + 60000, attempts: 0 }, updates: [] };
+    const db = { collection: () => ({ doc: () => ({
+      get: async () => ({ exists: true, data: () => state.data }),
+      update: async (u) => { state.updates.push(u); }
+    }) }) };
+    const bad = await app.consumePhoneCode(db, '01012345678', '000000');
+    assert.strictEqual(bad.ok, false);
+    assert.strictEqual(state.updates.length, 1);
+    const good = await app.consumePhoneCode(db, '01012345678', '123456');
+    assert.strictEqual(good.ok, true);
+    assert.strictEqual(state.updates.length, 2);
+    assert.strictEqual(state.updates[1].verified, true);
+  });
+
+
+  // ── 직접 추가 태그 모으기 (#81) ─────────────────────────────
+  // 서버(Admin SDK)만 crowd_tags 를 쓴다. 실제 Firestore 대신 메모리 가짜 DB 로 규칙을 확인한다.
+  function fakeCrowdDb() {
+    const store = new Map(); // path -> data
+    const docRef = (path) => ({
+      path,
+      collection: (name) => collRef(`${path}/${name}`),
+    });
+    const collRef = (path) => ({
+      doc: (id) => docRef(`${path}/${id}`),
+      where: (field, op, value) => ({
+        limit: () => ({
+          get: async () => {
+            const docs = [];
+            for (const [k, v] of store) {
+              const parts = k.split('/');
+              const parent = parts.slice(0, -1).join('/');
+              if (parent === path && v[field] === value) docs.push({ id: parts[parts.length - 1], data: () => v });
+            }
+            return { docs };
+          },
+        }),
+      }),
+      limit: () => ({
+        get: async () => {
+          const docs = [];
+          for (const [k, v] of store) {
+            const parts = k.split('/');
+            if (parts.slice(0, -1).join('/') === path) docs.push({ id: parts[parts.length - 1], data: () => v });
+          }
+          return { docs };
+        },
+      }),
+    });
+    return {
+      store,
+      collection: (name) => collRef(name),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (ref) => ({ exists: store.has(ref.path), data: () => store.get(ref.path) }),
+          set: (ref, data, opts) => writes.push(() => store.set(ref.path, opts && opts.merge ? { ...(store.get(ref.path) || {}), ...data } : data)),
+        };
+        const out = await fn(tx);
+        writes.forEach((w) => w());
+        return out;
+      },
+    };
+  }
+
+  await test('normalizeCrowdTag: 공백 정리·# 제거, 너무 짧거나 길거나 링크·번호·욕설은 거절', async () => {
+    assert.deepStrictEqual(app.normalizeCrowdTag('  #보드게임   카페 탐방 '), { ok: true, tag: '보드게임 카페 탐방' });
+    assert.strictEqual(app.normalizeCrowdTag('').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(21)).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('가'.repeat(20)).ok, true);
+    assert.strictEqual(app.normalizeCrowdTag('www.test.com 가자').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('연락주세요 01012345678').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('a@b.kr').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag('시발 모임').ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(null).ok, false);
+    assert.strictEqual(app.normalizeCrowdTag(12345).ok, false);
+  });
+
+  await test('recordCrowdTag: 같은 사람이 같은 태그를 또 보내도 횟수는 1번만, 다른 사람이면 올라간다', async () => {
+    const db = fakeCrowdDb();
+    const a1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a1, { counted: true, count: 1 });
+    const a2 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(a2, { counted: false, count: 1 });
+    const b1 = await app.recordCrowdTag(db, 'userB', '보드게임 카페 탐방', 'game');
+    assert.deepStrictEqual(b1, { counted: true, count: 2 });
+    // 같은 글자라도 다른 놀거리 구역이면 따로 센다
+    const c1 = await app.recordCrowdTag(db, 'userA', '보드게임 카페 탐방', 'movie');
+    assert.deepStrictEqual(c1, { counted: true, count: 1 });
+  });
+
+  await test('recordCrowdTag: 하루 한도(20개)를 넘기면 거절하고, 이미 센 태그 재시도는 한도를 쓰지 않는다', async () => {
+    const db = fakeCrowdDb();
+    for (let i = 0; i < 20; i++) {
+      await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00 + i)}`, 'food');
+    }
+    await assert.rejects(() => app.recordCrowdTag(db, 'spammer', '스물한번째', 'food'), (e) => e.code === 'limit');
+    const again = await app.recordCrowdTag(db, 'spammer', `태그번호${String.fromCharCode(0xAC00)}`, 'food');
+    assert.strictEqual(again.counted, false);
+    // 다음 날이면 다시 쓸 수 있다
+    const next = await app.recordCrowdTag(db, 'spammer', '스물한번째', 'food', '2999-01-01');
+    assert.strictEqual(next.counted, true);
+  });
+
+  await test('listCrowdTags: 기준(기본 3명) 이상만, 많은 순서로, 구역별로', async () => {
+    const db = fakeCrowdDb();
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '심야 보드게임', 'game');
+    for (const u of ['u1', 'u2', 'u3', 'u4']) await app.recordCrowdTag(db, u, '레고 조립 모임', 'game');
+    for (const u of ['u1', 'u2']) await app.recordCrowdTag(db, u, '두 명뿐인 태그', 'game');
+    for (const u of ['u1', 'u2', 'u3']) await app.recordCrowdTag(db, u, '영화 태그', 'movie');
+    const list = await app.listCrowdTags(db, 'game');
+    assert.deepStrictEqual(list.map((x) => [x.tag, x.count]), [['레고 조립 모임', 4], ['심야 보드게임', 3]]);
+    assert.ok(!JSON.stringify(list).includes('u1'), '누가 추가했는지는 응답에 없다');
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2 })).length, 3);
+    assert.strictEqual((await app.listCrowdTags(db, 'game', { min: 2, limit: 1 })).length, 1);
+    assert.deepStrictEqual((await app.listCrowdTags(db, 'movie')).map((x) => x.tag), ['영화 태그']);
+  });
+
+  await test('POST/GET /api/v1/tags/crowdsourced 는 로그인한 계정만', async () => {
+    const post = await request('/api/v1/tags/crowdsourced', { method: 'POST', body: { tag: '보드게임', pillar: 'game' } });
+    assert.strictEqual(post.status, 401);
+    const get = await request('/api/v1/tags/crowdsourced?pillar=game');
+    assert.strictEqual(get.status, 401);
+  });
+
+
+  // ── GPS 동네 인증을 서버가 확인 (#82) ───────────────────────
+  function fakeUsersDb(users = {}) {
+    const store = new Map(Object.entries(users).map(([k, v]) => [`users/${k}`, v]));
+    const ref = (path) => ({
+      path,
+      get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+      set: async (data, opts) => { store.set(path, opts && opts.merge ? { ...(store.get(path) || {}), ...data } : data); },
+    });
+    return {
+      store,
+      collection: (name) => ({ doc: (id) => ref(`${name}/${id}`) }),
+      runTransaction: async (fn) => {
+        const writes = [];
+        const tx = {
+          get: async (r) => r.get(),
+          set: (r, data, opts) => writes.push(() => r.set(data, opts)),
+        };
+        const out = await fn(tx);
+        for (const w of writes) await w();
+        return out;
+      },
+    };
+  }
+  const SEONGSU = { lat: 37.5446, lng: 127.0557 };
+  const geocodeSeongsu = async () => SEONGSU;
+
+  await test('haversineMeters: 같은 점은 0, 위도 0.01도는 약 1.1km', async () => {
+    assert.strictEqual(Math.round(app.haversineMeters(37.5, 127, 37.5, 127)), 0);
+    const m = app.haversineMeters(37.5, 127, 37.51, 127);
+    assert.ok(m > 1050 && m < 1170, String(m));
+  });
+
+  await test('verifyGps: 설정한 동네 3km 안이면 서버가 인증 시각과 뭉갠 좌표를 기록한다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동', nickname: '나' } });
+    const r = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { now: 1700000000000 });
+    assert.strictEqual(r.verified, true);
+    assert.deepStrictEqual(r.geoCell, { lat: 37.55, lng: 127.06 });
+    const saved = db.store.get('users/me');
+    assert.strictEqual(saved.gpsVerifiedAt, 1700000000000);
+    assert.deepStrictEqual(saved.geoCell, { lat: 37.55, lng: 127.06 });
+    assert.strictEqual(saved.nickname, '나', '다른 필드는 건드리지 않는다');
+  });
+
+  await test('verifyGps: 3km 밖이면 거절하고 아무것도 쓰지 않는다', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu), (e) => e.code === 'far');
+    assert.strictEqual(db.store.get('users/me').gpsVerifiedAt, undefined);
+    assert.strictEqual(db.store.get('users/me').geoCell, undefined);
+  });
+
+  await test('verifyGps: 동네가 비었거나 동네 좌표를 못 찾으면 인증하지 않는다', async () => {
+    const empty = fakeUsersDb({ me: { location: '' } });
+    await assert.rejects(() => app.verifyGps(empty, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const none = fakeUsersDb({});
+    await assert.rejects(() => app.verifyGps(none, 'me', 37.54, 127.05, geocodeSeongsu), (e) => e.code === 'no_location');
+    const lost = fakeUsersDb({ me: { location: '어딘가' } });
+    await assert.rejects(() => app.verifyGps(lost, 'me', 37.54, 127.05, async () => null), (e) => e.code === 'geocode_failed');
+  });
+
+  await test('verifyGps: 하루 10번까지만 시도할 수 있다(내일은 다시)', async () => {
+    const db = fakeUsersDb({ me: { location: '서울 성동구 성수동' } });
+    for (let i = 0; i < 10; i++) {
+      await assert.rejects(() => app.verifyGps(db, 'me', 37.4979, 127.0276, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'far');
+    }
+    await assert.rejects(() => app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-17' }), (e) => e.code === 'limit');
+    const next = await app.verifyGps(db, 'me', 37.5461, 127.0577, geocodeSeongsu, { today: '2026-12-18' });
+    assert.strictEqual(next.verified, true);
+  });
+
+  await test('POST /api/v1/profile/verify-gps 는 로그인한 계정만', async () => {
+    const res = await request('/api/v1/profile/verify-gps', { method: 'POST', body: { lat: 37.5, lng: 127.0 } });
+    assert.strictEqual(res.status, 401);
   });
 
   console.log(`\n--- Test Results: ${passed} passed, ${failed} failed ---`);

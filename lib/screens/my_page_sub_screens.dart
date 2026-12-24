@@ -87,7 +87,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     _phoneCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('📵 연락처 지인이 차단되었습니다. 모임·피드·추천에서 서로 노출되지 않습니다.'),
+        content: Text('연락처 지인이 차단됐어요. 모임·피드·추천에서 서로 노출되지 않습니다.'),
       ),
     );
   }
@@ -111,7 +111,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
       SnackBar(
         content: Text(
           added > 0
-              ? '📵 연락처 지인 $added명이 일괄 차단 등록되었습니다 (양방향 노출 완벽 차단).'
+              ? '연락처 지인 $added명이 일괄 차단 등록됐어요 (양방향 노출 완벽 차단).'
               : '이미 등록된 연락처 지인 목록입니다.',
         ),
       ),
@@ -163,7 +163,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                             '아는 사람 만나지 않기 (연락처 지인 차단)',
                             style: TextStyle(
                               fontSize: OomuTokens.fs15,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: OomuTokens.textPrimary,
                             ),
                           ),
@@ -296,10 +296,10 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        '📵 차단된 연락처 지인 (${blockedPhones.length}명)',
+                        '차단된 연락처 지인 (${blockedPhones.length}명)',
                         style: const TextStyle(
                           fontSize: OomuTokens.fs15,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: OomuTokens.textPrimary,
                         ),
                       ),
@@ -391,7 +391,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                                     .removeBlockedAcquaintancePhone(phone);
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                      content: Text('$name 연락처 차단이 해제되었습니다.')),
+                                      content: Text('$name 연락처 차단이 해제됐어요.')),
                                 );
                               },
                               child: const Text(
@@ -421,10 +421,10 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '🚫 앱 내 차단한 사용자 (${blockedList.length}명)',
+                    '앱 내 차단한 사용자 (${blockedList.length}명)',
                     style: const TextStyle(
                       fontSize: OomuTokens.fs15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: OomuTokens.textPrimary,
                     ),
                   ),
@@ -478,7 +478,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                             globalData.unblockUser(userName);
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('🎉 $userName님의 차단이 해제되었습니다.'),
+                                content: Text('$userName님의 차단이 해제됐어요.'),
                                 duration: const Duration(seconds: 2),
                               ),
                             );
@@ -526,25 +526,25 @@ class ReportHistoryScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
+                  color: OomuTokens.successBg,
                   borderRadius: BorderRadius.circular(OomuTokens.r14),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
+                  border: Border.all(color: OomuTokens.successBg),
                 ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.verified_user, color: Colors.teal, size: 22),
+                    Icon(Icons.verified_user, color: OomuTokens.verified, size: 22),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '🛡️ 24시간 이내 신속 검토 및 조치 보장',
+                            '24시간 이내 신속 검토 및 조치 보장',
                             style: TextStyle(
                                 fontWeight: FontWeight.bold,
                                 fontSize: OomuTokens.fs14,
-                                color: Colors.teal),
+                                color: OomuTokens.verified),
                           ),
                           SizedBox(height: 4),
                           Text(
@@ -604,8 +604,8 @@ class ReportHistoryScreen extends StatelessWidget {
                                   horizontal: 8, vertical: 3),
                               decoration: BoxDecoration(
                                 color: isResolved
-                                    ? const Color(0xFFE8F5E9)
-                                    : const Color(0xFFFFF3E0),
+                                    ? OomuTokens.successBg
+                                    : OomuTokens.warningBg,
                                 borderRadius:
                                     BorderRadius.circular(OomuTokens.r6),
                               ),
@@ -615,8 +615,8 @@ class ReportHistoryScreen extends StatelessWidget {
                                   fontSize: OomuTokens.fs11,
                                   fontWeight: FontWeight.bold,
                                   color: isResolved
-                                      ? const Color(0xFF2E7D32)
-                                      : const Color(0xFFE65100),
+                                      ? OomuTokens.verified
+                                      : OomuTokens.warning,
                                 ),
                               ),
                             ),
@@ -931,7 +931,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
               child: const Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('📞 고객지원 안내',
+                  Text('고객지원 안내',
                       style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: OomuTokens.fs15)),
@@ -1027,7 +1027,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                           if (!context.mounted) return;
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('문의가 접수되었습니다. 검토 후 신속히 답변드리겠습니다.'),
+                              content: Text('문의가 접수됐어요. 검토 후 신속히 답변드릴게요.'),
                               backgroundColor: OomuTokens.coral,
                             ),
                           );
@@ -1038,7 +1038,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text('문의 접수 중 오류가 발생했습니다: $e'),
-                              backgroundColor: Colors.redAccent,
+                              backgroundColor: OomuTokens.error,
                             ),
                           );
                         }

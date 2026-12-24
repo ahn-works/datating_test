@@ -72,3 +72,6 @@ antigravity_qa_followup_fix_round*.md
 slack_messages_*.json
 build_log.txt
 
+
+# 실행 상태(체크포인트) — 커밋하지 않는다
+.oomu/

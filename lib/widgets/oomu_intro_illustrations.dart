@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 
 /// OOMU 앱 스플래시 및 인트로 온보딩 전용 실제 모임 UI 쇼케이스 위젯
@@ -184,21 +185,21 @@ class _OomuSplashLiveMeetupPreviewState
 
   static const List<Map<String, String>> _liveMeetups = [
     {
-      'badge': '🏃 러닝 크루',
+      'badge': '러닝 크루',
       'title': '주말 아침 망원 한강 5km 러닝 크루',
       'sub': '망원러너_지안 · 토 오전 9:00 · 4/6명',
       'cover': 'assets/images/cover_running_hangang.jpg',
       'avatar': 'assets/images/지안.png',
     },
     {
-      'badge': '🍷 와인·다이닝',
+      'badge': '와인·다이닝',
       'title': '성수 소소스팟 비스트로 와인 모임',
       'sub': '성수와인_초연 · 금 저녁 7:30 · 6/8명',
       'cover': 'assets/images/cover_wine.jpg',
       'avatar': 'assets/images/초연.png',
     },
     {
-      'badge': '🎭 공연·전시',
+      'badge': '공연·전시',
       'title': '성수 디올 & 미디어아트 전시 동행',
       'sub': '전시메이트_시연 · 일 오후 2:00 · 5/6명',
       'cover': 'assets/images/cover_cafe.jpg',
@@ -313,7 +314,7 @@ class _OomuSplashLiveMeetupPreviewState
       ),
       decoration: BoxDecoration(
         color: const Color(0xFF2D231B).withValues(alpha: isPrimary ? 0.96 : 0.78),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(OomuTokens.r16),
         border: Border.all(
           color: isPrimary
               ? const Color(0xFFFF7A55).withValues(alpha: 0.42)
@@ -358,7 +359,7 @@ class _OomuSplashLiveMeetupPreviewState
                         item['badge']!,
                         style: const TextStyle(
                           fontSize: 9.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: Colors.white,
                         ),
                       ),
@@ -383,7 +384,7 @@ class _OomuSplashLiveMeetupPreviewState
                   item['title']!,
                   style: TextStyle(
                     fontSize: isPrimary ? 12.5 : 11.5,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w700,
                     color: const Color(0xFFFFF9F2),
                   ),
                   maxLines: 1,
@@ -427,18 +428,18 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
   int _activeIndex = 0;
 
   static const List<String> _categories = [
-    '🔥 전체',
-    '🏃 러닝·운동',
-    '🍷 와인·다이닝',
-    '⚡ 오늘 번개',
+    '전체',
+    '러닝·운동',
+    '와인·다이닝',
+    '오늘 번개',
   ];
 
   static const List<Map<String, dynamic>> _featuredMeetups = [
     {
       'chipIndex': 1,
       'badge': '라이프 메이트',
-      'distance': '📍 도보 8분 · 망원한강공원',
-      'title': '주말 아침 망원 한강공원 5km 러닝 크루 🏃',
+      'distance': '도보 8분 · 망원한강공원',
+      'title': '주말 아침 망원 한강공원 5km 러닝 크루',
       'schedule': '이번 주 토요일 오전 9:00 · 망원나들목 집결',
       'cover': 'assets/images/cover_running_hangang.jpg',
       'hostName': '망원러너_지안',
@@ -454,8 +455,8 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
     {
       'chipIndex': 2,
       'badge': '와인·다이닝',
-      'distance': '📍 도보 5분 · 성수 연무장길',
-      'title': '성수 소소스팟 비스트로 내추럴 와인 모임 🍷',
+      'distance': '도보 5분 · 성수 연무장길',
+      'title': '성수 소소스팟 비스트로 내추럴 와인 모임',
       'schedule': '이번 주 금요일 저녁 7:30 · 성수동 비스트로',
       'cover': 'assets/images/cover_wine.jpg',
       'hostName': '성수와인_초연',
@@ -470,9 +471,9 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
     },
     {
       'chipIndex': 3,
-      'badge': '⚡ 오늘 번개',
-      'distance': '📍 도보 6분 · 서울숲 카페거리',
-      'title': '서울숲 잔디마당 플랫화이트 & 산책 번개 ☕',
+      'badge': '오늘 번개',
+      'distance': '도보 6분 · 서울숲 카페거리',
+      'title': '서울숲 잔디마당 플랫화이트 & 산책 번개',
       'schedule': '오늘 오후 2:00 · 서울숲역 3번 출구 앞',
       'cover': 'assets/images/cover_cafe.jpg',
       'hostName': '숲길산책_시연',
@@ -521,7 +522,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF9F2),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -558,8 +559,8 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           Text(
                             '성수동 · 망원동',
                             style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w800,
+                              fontSize: OomuTokens.fs12,
+                              fontWeight: FontWeight.w700,
                               color: Color(0xFF2B2118),
                             ),
                           ),
@@ -581,10 +582,10 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
-                        '✓ 동네인증 완료',
+                        '동네인증 완료',
                         style: TextStyle(
                           fontSize: 10.5,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: Color(0xFF1F8A70),
                         ),
                       ),
@@ -651,7 +652,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                     key: ValueKey<int>(_activeIndex),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(18),
+                      borderRadius: BorderRadius.circular(OomuTokens.r18),
                       border: Border.all(color: const Color(0xFFF0E6D4)),
                       boxShadow: [
                         BoxShadow(
@@ -705,7 +706,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                     item['badge'] as String,
                                     style: const TextStyle(
                                       fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
+                                      fontWeight: FontWeight.w700,
                                       color: Color(0xFF2B2118),
                                     ),
                                   ),
@@ -746,7 +747,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                 item['title'] as String,
                                 style: const TextStyle(
                                   fontSize: 13.5,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: Color(0xFF2B2118),
                                   height: 1.25,
                                 ),
@@ -766,7 +767,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                     child: Text(
                                       item['schedule'] as String,
                                       style: const TextStyle(
-                                        fontSize: 11,
+                                        fontSize: OomuTokens.fs11,
                                         fontWeight: FontWeight.w600,
                                         color: Color(0xFF7D6F5E),
                                       ),
@@ -815,7 +816,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                               item['temp'] as String,
                                               style: const TextStyle(
                                                 fontSize: 10,
-                                                fontWeight: FontWeight.w800,
+                                                fontWeight: FontWeight.w700,
                                                 color: Color(0xFFE8542F),
                                               ),
                                             ),
@@ -835,7 +836,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                                         item['members'] as String,
                                         style: const TextStyle(
                                           fontSize: 10.5,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: Colors.white,
                                         ),
                                       ),
@@ -858,13 +859,13 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                     border: Border.all(color: const Color(0xFFF0E6D4)),
                   ),
                   child: Row(
                     children: [
                       ClipRRect(
-                        borderRadius: BorderRadius.circular(9),
+                        borderRadius: BorderRadius.circular(OomuTokens.r9),
                         child: Image(
                           image: appImg('assets/images/cover_salt_bread.jpg'),
                           width: 38,
@@ -878,10 +879,10 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '성수 겉바속촉 수제 소금빵 오픈런 🥐',
+                              '성수 겉바속촉 수제 소금빵 오픈런',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Color(0xFF2B2118),
                               ),
                               maxLines: 1,
@@ -889,7 +890,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              '⚡ 오늘 오후 1시 · 성수동 카페거리',
+                              '오늘 오후 1시 · 성수동 카페거리',
                               style: TextStyle(
                                 fontSize: 10,
                                 fontWeight: FontWeight.w600,
@@ -912,7 +913,7 @@ class _OomuSlide1MapState extends State<OomuSlide1Map> {
                           '마감임박',
                           style: TextStyle(
                             fontSize: 10,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: Color(0xFFFF5C39),
                           ),
                         ),
@@ -978,7 +979,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
 
   static const List<String> _filters = [
     '전체 46',
-    '📍 우리동네 8',
+    '우리동네 8',
     '공연·전시 19',
     'SNS 맛집 12',
     '러닝·액티비티 7',
@@ -1014,7 +1015,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFFFF9F2),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -1036,14 +1037,14 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                       '공연·전시와 동네 핫플 발견',
                       style: TextStyle(
                         fontSize: 13.5,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF2B2118),
                       ),
                     ),
                     Text(
                       '전체보기 >',
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: OomuTokens.fs11,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFFFF5C39),
                       ),
@@ -1099,8 +1100,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_cafe.jpg',
                         badge: '공연·전시',
                         badgeColor: const Color(0xFF2FA98C),
-                        title: '성수 디올 팝업 &\n미디어아트 전시 🎨',
-                        placeAndMembers: '📍 성수동 · 4/6명',
+                        title: '성수 디올 팝업 &\n미디어아트 전시',
+                        placeAndMembers: '성수동 · 4/6명',
                         hostAvatar: 'assets/images/시연.png',
                         hostName: '시연',
                         isHighlighted:
@@ -1113,8 +1114,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_salt_bread.jpg',
                         badge: 'SNS 맛집',
                         badgeColor: const Color(0xFFFF5C39),
-                        title: '성수 비건 베이커리\n& 소금빵 투어 🥐',
-                        placeAndMembers: '📍 서울숲 · 3/4명',
+                        title: '성수 비건 베이커리\n& 소금빵 투어',
+                        placeAndMembers: '서울숲 · 3/4명',
                         hostAvatar: 'assets/images/민지.png',
                         hostName: '민지',
                         isHighlighted:
@@ -1131,8 +1132,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_food.jpg',
                         badge: '뮤지컬·콘서트',
                         badgeColor: const Color(0xFF2FA98C),
-                        title: '샤롯데씨어터 뮤지컬\n관람 & 뒷풀이 🎭',
-                        placeAndMembers: '📍 잠실역 · 5/6명',
+                        title: '샤롯데씨어터 뮤지컬\n관람 & 뒷풀이',
+                        placeAndMembers: '잠실역 · 5/6명',
                         hostAvatar: 'assets/images/주아.png',
                         hostName: '주아',
                         isHighlighted: _selectedFilter == 2,
@@ -1144,8 +1145,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                         coverPath: 'assets/images/cover_running.jpg',
                         badge: '러닝 크루',
                         badgeColor: const Color(0xFFFF5C39),
-                        title: '반포 한강 야경\n5km 시티런 모임 🏃',
-                        placeAndMembers: '📍 반포한강 · 6/8명',
+                        title: '반포 한강 야경\n5km 시티런 모임',
+                        placeAndMembers: '반포한강 · 6/8명',
                         hostAvatar: 'assets/images/정재.png',
                         hostName: '정재',
                         isHighlighted: _selectedFilter == 4,
@@ -1175,7 +1176,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
       duration: const Duration(milliseconds: 260),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(OomuTokens.r14),
         border: Border.all(
           color: isHighlighted
               ? badgeColor.withValues(alpha: 0.65)
@@ -1223,7 +1224,7 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                       badge,
                       style: const TextStyle(
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w700,
                         color: Colors.white,
                       ),
                     ),
@@ -1240,8 +1241,8 @@ class _OomuSlide2FriendsState extends State<OomuSlide2Friends> {
                 Text(
                   title,
                   style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w800,
+                    fontSize: OomuTokens.fs11,
+                    fontWeight: FontWeight.w700,
                     color: Color(0xFF2B2118),
                     height: 1.25,
                   ),
@@ -1310,7 +1311,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
             width: 328,
             decoration: BoxDecoration(
               color: const Color(0xFFFBF6EC),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(OomuTokens.r24),
               border: Border.all(color: const Color(0xFFEADBC8), width: 1.2),
               boxShadow: [
                 BoxShadow(
@@ -1359,7 +1360,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                               '성수 소소스팟 비스트로 와인 모임',
                               style: TextStyle(
                                 fontSize: 12.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Color(0xFF2B2118),
                               ),
                               maxLines: 1,
@@ -1408,7 +1409,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                     gradient: const LinearGradient(
                       colors: [Color(0xFFFF7A55), Color(0xFFFF5C39)],
                     ),
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(OomuTokens.r14),
                     boxShadow: [
                       BoxShadow(
                         color: const Color(0xFFFF5C39).withValues(alpha: 0.25),
@@ -1424,7 +1425,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                         height: 28,
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(9),
+                          borderRadius: BorderRadius.circular(OomuTokens.r9),
                         ),
                         child: const Icon(
                           Icons.wine_bar_rounded,
@@ -1441,7 +1442,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                               '이번 주 와인 모임',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
                             ),
@@ -1485,7 +1486,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                       _buildRealChatMsgLeft(
                         avatarPath: 'assets/images/초연.png',
                         sender: '초연',
-                        text: '이번 주 금요일 저녁 7시에 성수동 비스트로에서 모임 진행해요 🍷',
+                        text: '이번 주 금요일 저녁 7시에 성수동 비스트로에서 모임 진행해요',
                         photoAttachment: 'assets/images/cover_wine.jpg',
                         photoCaption: '이번 주 갈집 비스트로 내부',
                       ),
@@ -1493,7 +1494,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                       _buildRealChatMsgLeft(
                         avatarPath: 'assets/images/민지.png',
                         sender: '민지',
-                        text: '분위기 너무 좋네요! 와인 모임 처음인데 기대돼요 🙌',
+                        text: '분위기 너무 좋네요! 와인 모임 처음인데 기대돼요',
                       ),
                       const SizedBox(height: 7),
                       Align(
@@ -1504,16 +1505,16 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                           decoration: const BoxDecoration(
                             color: Color(0xFFFF5C39),
                             borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(14),
-                              topRight: Radius.circular(4),
-                              bottomLeft: Radius.circular(14),
-                              bottomRight: Radius.circular(14),
+                              topLeft: Radius.circular(OomuTokens.r14),
+                              topRight: Radius.circular(OomuTokens.r4),
+                              bottomLeft: Radius.circular(OomuTokens.r14),
+                              bottomRight: Radius.circular(OomuTokens.r14),
                             ),
                           ),
                           child: const Text(
-                            '저도 참여 완료했어요! 금요일에 봬요 😊',
+                            '저도 참여 완료했어요! 금요일에 봬요',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               fontWeight: FontWeight.w600,
                               color: Colors.white,
                             ),
@@ -1562,7 +1563,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                           child: const Text(
                             '메시지 보내기…',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: OomuTokens.fs11,
                               color: Color(0xFFA99A87),
                             ),
                           ),
@@ -1631,17 +1632,17 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(4),
-                    topRight: Radius.circular(14),
-                    bottomLeft: Radius.circular(14),
-                    bottomRight: Radius.circular(14),
+                    topLeft: Radius.circular(OomuTokens.r4),
+                    topRight: Radius.circular(OomuTokens.r14),
+                    bottomLeft: Radius.circular(OomuTokens.r14),
+                    bottomRight: Radius.circular(OomuTokens.r14),
                   ),
                   border: Border.all(color: const Color(0xFFF0E6D4)),
                 ),
                 child: Text(
                   text,
                   style: const TextStyle(
-                    fontSize: 11,
+                    fontSize: OomuTokens.fs11,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF2B2118),
                     height: 1.35,
@@ -1651,7 +1652,7 @@ class _OomuSlide3MeetupState extends State<OomuSlide3Meetup> {
               if (photoAttachment != null) ...[
                 const SizedBox(height: 4),
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(OomuTokens.r10),
                   child: SizedBox(
                     width: 170,
                     height: 54,

@@ -2,11 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_meetup_card.dart';
+import '../../ui/oomu_login_prompt.dart';
 import '../../ui/oomu_skeleton.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/global_data.dart';
 import '../../utils/meetup_member_helper.dart';
+import '../../utils/meetup_schedule.dart';
 import '../../utils/oomu_ui_helpers.dart';
+import '../oomu_host_screen.dart';
 
 /// 홈 화면 메인 모임 피드 섹션 컴포넌트
 class HomeMeetupSection extends StatelessWidget {
@@ -40,6 +43,32 @@ class HomeMeetupSection extends StatelessWidget {
     required this.onMeetupTap,
     required this.onResetFilters,
   });
+
+  /// 홈 카드 하트(#31): 상세의 찜과 같은 `globalData.toggleFavorite` 를 쓴다.
+  /// 비로그인이면 찜하지 않고 로그인 안내를 띄우고, 저장이 거절되면 되돌리고 알린다.
+  Future<void> _onHeartTap(
+      BuildContext context, Map<String, dynamic> data) async {
+    if (globalData.isGuest) {
+      await promptLogin(context, message: '모임을 찜하려면 먼저 로그인해 주세요.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await globalData.toggleFavorite(data);
+    final saved =
+        globalData.isFavorite((data['id'] ?? data['title'])?.toString());
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(!ok
+              ? '저장하지 못했어요. 잠시 후 다시 해 주세요.'
+              : saved
+                  ? '찜한 모임에 추가됐어요'
+                  : '찜한 모임에서 제거됐어요'),
+          duration: const Duration(seconds: 1),
+        ),
+      );
+  }
 
   String _getSectionTitle() {
     switch (selectedCategoryIndex) {
@@ -105,15 +134,15 @@ class HomeMeetupSection extends StatelessWidget {
             top: OomuTokens.spacingMd,
             bottom: OomuTokens.spacingSm,
           ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+          // 제목과 '일정순'은 한 줄, 소제목은 전체 폭 아래로(글자 크게 때 잘림 방지, 체크리스트 #83).
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Text(
                       _getSectionTitle(),
                       style: const TextStyle(
                         fontSize: OomuTokens.fs20,
@@ -125,25 +154,13 @@ class HomeMeetupSection extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      _getSectionSubtitle(),
-                      style: const TextStyle(
-                        fontSize: OomuTokens.fontSm,
-                        color: OomuTokens.textSecondary,
-                        fontFamily: OomuTokens.fontFamily,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: OomuTokens.spacingSm),
-              const Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '최신순',
+                  ),
+                  const SizedBox(width: OomuTokens.spacingSm),
+                  // 정렬은 '일정순' 하나뿐이라 고를 메뉴가 없다. 누르는 것처럼 보이는
+                  // ⌄ 화살표를 빼고 지금 정렬 기준을 알리는 글자만 둔다(체크리스트 86번).
+                  const Text(
+                    // 목록은 같은 동네 안에서 가까운 일정부터 (체크리스트 82번)
+                    '일정순',
                     style: TextStyle(
                       fontSize: OomuTokens.fs13,
                       color: OomuTokens.textMuted,
@@ -151,13 +168,18 @@ class HomeMeetupSection extends StatelessWidget {
                       fontWeight: OomuTokens.w500,
                     ),
                   ),
-                  SizedBox(width: 2),
-                  Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 16,
-                    color: OomuTokens.textMuted,
-                  ),
                 ],
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _getSectionSubtitle(),
+                style: const TextStyle(
+                  fontSize: OomuTokens.fontSm,
+                  color: OomuTokens.textSecondary,
+                  fontFamily: OomuTokens.fontFamily,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -211,7 +233,20 @@ class HomeMeetupSection extends StatelessWidget {
                       (selectedSubCategory == '전체' ||
                           selectedSubCategory.isEmpty) &&
                       (selectedVibe == null || selectedVibe == '전체')) {
-                    Navigator.pushNamed(context, '/host');
+                    // 체크리스트 C3: 앱에 이름 라우트('/host')가 등록돼 있지 않아
+                    // pushNamed 는 예외만 내고 화면이 그대로였다. 홈 '+' 버튼
+                    // (oomu_home_screen.dart _buildCreateMeetupButton)과 같은 방식으로 연다.
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => OOMUHostScreen(
+                          initialLocation:
+                              globalData.userLocation.value.trim().isNotEmpty
+                                  ? globalData.userLocation.value.trim()
+                                  : currentLocation,
+                        ),
+                      ),
+                    );
                   } else {
                     onResetFilters();
                   }
@@ -270,6 +305,14 @@ class HomeMeetupSection extends StatelessWidget {
                       OomuUiHelpers.parseMannerTemp(data);
                   final String? ageLimit = data['ageLimit']?.toString();
 
+                  // 참여자 사진(시안 D: 겹쳐 보이는 얼굴)
+                  final List<String> memberAvatars = data['memberAvatars'] is List
+                      ? (data['memberAvatars'] as List)
+                          .map((e) => e.toString())
+                          .where((e) => e.trim().isNotEmpty)
+                          .toList()
+                      : const <String>[];
+
                   String? infoBadge;
                   final distance = data['distance']?.toString();
                   if (distance != null && distance.isNotEmpty) {
@@ -280,35 +323,55 @@ class HomeMeetupSection extends StatelessWidget {
                     padding:
                         const EdgeInsets.only(bottom: OomuTokens.spacingMd),
                     child: isBlock
-                        ? OomuMeetupCard(
-                            title: title,
-                            imageUrl: imageUrl,
-                            date: date,
-                            location: location,
-                            category: category,
-                            hostName: hostName,
-                            hostAvatar: hostAvatar,
-                            mannerTemp: mannerTemp,
-                            ageLimit: ageLimit,
-                            members: members,
-                            statusBadge: statusBadge,
-                            infoBadge: infoBadge,
-                            onTap: () => onMeetupTap(data),
+                        ? ValueListenableBuilder<List<Map<String, dynamic>>>(
+                            valueListenable: globalData.savedMeetups,
+                            builder: (context, _, __) =>
+                            OomuMeetupCard(
+                                title: title,
+                                imageUrl: imageUrl,
+                                date: date,
+                                location: location,
+                                category: category,
+                                hostName: hostName,
+                                hostAvatar: hostAvatar,
+                                mannerTemp: mannerTemp,
+                                ageLimit: ageLimit,
+                                members: members,
+                                statusBadge: statusBadge,
+                                infoBadge: infoBadge,
+                                memberAvatars: memberAvatars,
+                                startsAt: MeetupSchedule.startOf(data),
+                                onTap: () => onMeetupTap(data),
+                                isFavorite: globalData.isFavorite(
+                                    (data['id'] ?? data['title'])?.toString()),
+                                onFavoriteTap: () =>
+                                    _onHeartTap(context, data),
+                              ),
                           )
-                        : OomuMeetupCard.list(
-                            title: title,
-                            imageUrl: imageUrl,
-                            date: date,
-                            location: location,
-                            category: category,
-                            hostName: hostName,
-                            hostAvatar: hostAvatar,
-                            mannerTemp: mannerTemp,
-                            ageLimit: ageLimit,
-                            members: members,
-                            statusBadge: statusBadge,
-                            infoBadge: infoBadge,
-                            onTap: () => onMeetupTap(data),
+                        : ValueListenableBuilder<List<Map<String, dynamic>>>(
+                            valueListenable: globalData.savedMeetups,
+                            builder: (context, _, __) =>
+                            OomuMeetupCard.list(
+                                title: title,
+                                imageUrl: imageUrl,
+                                date: date,
+                                location: location,
+                                category: category,
+                                hostName: hostName,
+                                hostAvatar: hostAvatar,
+                                mannerTemp: mannerTemp,
+                                ageLimit: ageLimit,
+                                members: members,
+                                statusBadge: statusBadge,
+                                infoBadge: infoBadge,
+                                memberAvatars: memberAvatars,
+                                startsAt: MeetupSchedule.startOf(data),
+                                onTap: () => onMeetupTap(data),
+                                isFavorite: globalData.isFavorite(
+                                    (data['id'] ?? data['title'])?.toString()),
+                                onFavoriteTap: () =>
+                                    _onHeartTap(context, data),
+                              ),
                           ),
                   );
                 },
@@ -325,7 +388,7 @@ class HomeMeetupSection extends StatelessWidget {
                   ),
                   child: InkWell(
                     onTap: onToggleShowAll,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: BorderRadius.circular(OomuTokens.r12),
                     child: Container(
                       width: double.infinity,
                       constraints: const BoxConstraints(
@@ -337,16 +400,9 @@ class HomeMeetupSection extends StatelessWidget {
                       ),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(OomuTokens.r12),
                         border: Border.all(
-                            color: const Color(0xFFE5E7EB), width: 1),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.03),
-                            blurRadius: 4,
-                            offset: const Offset(0, 1),
-                          ),
-                        ],
+                            color: OomuTokens.border, width: 1),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -356,9 +412,9 @@ class HomeMeetupSection extends StatelessWidget {
                                 ? '모임 목록 접기'
                                 : '동네 모임 더보기 (+${visibleMeetups.length - initialCount}개)',
                             style: const TextStyle(
-                              fontSize: 14,
+                              fontSize: OomuTokens.fs14,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF262626),
+                              color: OomuTokens.textPrimary,
                               fontFamily: 'Pretendard',
                             ),
                           ),
@@ -368,7 +424,7 @@ class HomeMeetupSection extends StatelessWidget {
                                 ? Icons.keyboard_arrow_up_rounded
                                 : Icons.keyboard_arrow_down_rounded,
                             size: 18,
-                            color: const Color(0xFF8E8E93),
+                            color: OomuTokens.textMuted,
                           ),
                         ],
                       ),
