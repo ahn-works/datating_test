@@ -799,6 +799,13 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           .listen(
         (snapshot) {
           if (!mounted) return;
+          // 서버에 못 닿은 채 온 빈 캐시 응답은 '모임 없음'이 아니다(#152).
+          // 타이머를 살려 두면 12초 뒤 '다시 시도하기'가 뜬다.
+          if (isFailedEmptyRead(
+              empty: snapshot.docs.isEmpty,
+              fromCache: snapshot.metadata.isFromCache)) {
+            return;
+          }
           _meetupsTimeout?.cancel();
           final List<Map<String, dynamic>> items = [];
           for (final doc in snapshot.docs) {
