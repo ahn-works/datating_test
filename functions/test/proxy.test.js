@@ -229,6 +229,52 @@ async function runTests() {
     }
   });
 
+  // ── 공유누리(eshare.go.kr) #165 ──
+  await test('eshare: 로그인 토큰이 없으면 목록을 주지 않는다(401)', async () => {
+    const r = await request('/api/eshare/spaces/meeting/11440');
+    assert.strictEqual(r.status, 401);
+  });
+
+  await test('eshare: 키는 주소 경로에 한 번만 인코딩해 붙이고 JSON 본문 POST 로 부른다', async () => {
+    const seen = [];
+    const fakeFetch = async (url, opts) => {
+      seen.push({ url: String(url), opts });
+      return { ok: true, status: 200, text: async () => '{"resultCode":"200","data":[]}' };
+    };
+    await app.fetchEshare('rsrc/list/010100', { pageNo: 1 }, 'ab/c==', fakeFetch);
+    assert.strictEqual(seen[0].url, 'https://www.eshare.go.kr/eshare-openapi/rsrc/list/010100/ab%2Fc%3D%3D');
+    assert.strictEqual(seen[0].opts.method, 'POST');
+    assert.deepStrictEqual(JSON.parse(seen[0].opts.body), { pageNo: 1 });
+  });
+
+  await test('eshare: 실패해도 키·주소가 결과에 섞이지 않는다', async () => {
+    const denied = await app.fetchEshare('rsrc/list/010100', {}, 'topSecret', async () => (
+      { ok: false, status: 401, text: async () => 'bad key topSecret' }));
+    assert.strictEqual(denied.ok, false);
+    assert.strictEqual(denied.status, 401);
+    const broken = await app.fetchEshare('rsrc/list/010100', {}, 'topSecret', async (url) => {
+      throw new Error('connect failed ' + url);
+    });
+    assert.strictEqual(broken.status, 0);
+    assert.ok(!JSON.stringify([denied, broken]).includes('topSecret'));
+  });
+
+  await test('eshare: 장소 정보를 앱 형식으로 바꾼다(위도 이름 lat·latl, 좌표 뒤바뀜, 빈 값)', async () => {
+    const a = app.normalizeEshareSpace({ rsrcNo: 'BA1', rsrcNm: ' 회의실 ', addr: '서울 마포구', daddr: '2층', lot: '126.92', lat: '37.55', instUrlAddr: 'https://ex.go.kr/a', imgFileUrlAddr: '' });
+    assert.deepStrictEqual(a, { id: 'BA1', name: '회의실', address: '서울 마포구 2층', lat: 37.55, lng: 126.92, reserveUrl: 'https://ex.go.kr/a', imageUrl: '' });
+    const swapped = app.normalizeEshareSpace({ rsrcNo: 'BA2', rsrcNm: 'x', lot: 37.55, latl: 126.92 });
+    assert.deepStrictEqual([swapped.lat, swapped.lng], [37.55, 126.92]);
+    const none = app.normalizeEshareSpace({ rsrcNo: 'BA3', rsrcNm: 'x', lot: null, lat: '0', instUrlAddr: 'javascript:alert(1)' });
+    assert.deepStrictEqual([none.lat, none.lng, none.reserveUrl], [null, null, '']);
+    assert.strictEqual(app.normalizeEshareSpace({ rsrcNo: 'BA4' }), null, '이름이 없으면 버린다');
+  });
+
+  await test('eshare: 상태 확인은 키 없이도 열리고 키가 없으면 configured=false', async () => {
+    const r = await request('/api/eshare/status');
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.body.configured, false);
+  });
+
   await test('data.go.kr: 응답 본문에 키가 되돌아와도 가려서 보낸다', async () => {
     const out = app.maskDataGoKrKey('<msg>bad key topSecret%2Fx in url</msg>', 'topSecret%2Fx');
     assert.ok(!out.includes('topSecret'));

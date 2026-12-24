@@ -1167,8 +1167,136 @@ async function proxyDataGoKr(req, res, fetchImpl = fetch) {
 
 app.get(/^\/api\/gov\/(.+)$/, (req, res) => proxyDataGoKr(req, res));
 
+// ── 공유누리(eshare.go.kr) 공공 공간 #165 ─────────────────────────────────────
+// 인증키가 주소 경로에 들어가는 API 라, 주소와 오류 메시지를 로그·응답에 절대 남기지 않는다.
+// 키: 환경변수 ESHARE_API_KEY → Firestore config/api_keys.eshareApiKey
+const ESHARE_HOST = 'https://www.eshare.go.kr/eshare-openapi';
+const ESHARE_TYPES = { meeting: '010100', culture: '010000', parking: '010700' };
+const ESHARE_TTL_MS = 60 * 60 * 1000;
+let eshareKeyCache = { at: 0, key: '' };
+let eshareStatusCache = { until: 0, body: null };
+const eshareListCache = new Map();
+
+async function eshareKey() {
+  if (eshareKeyCache.key && Date.now() - eshareKeyCache.at < 5 * 60 * 1000) return eshareKeyCache.key;
+  let key = String(process.env.ESHARE_API_KEY || '').trim();
+  if (!key) {
+    try {
+      const doc = await getDb().collection('config').doc('api_keys').get();
+      key = String((doc.exists && (doc.data() || {}).eshareApiKey) || '').trim();
+    } catch (e) {
+      console.warn('[eshare] api_keys read notice:', String(e.name || 'error'));
+    }
+  }
+  eshareKeyCache = key ? { at: Date.now(), key } : { at: 0, key: '' };
+  return key;
+}
+
+// 결과: { ok, status, code, json }. 실패 원인은 상태 번호와 오류 이름만 남긴다.
+async function fetchEshare(path, body, key, fetchImpl = fetch) {
+  let upstream;
+  try {
+    upstream = await fetchImpl(`${ESHARE_HOST}/${path}/${dataGoKrKeyParam(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json; charset=utf-8', Accept: 'application/json' },
+      body: JSON.stringify(body || {}),
+      signal: AbortSignal.timeout(8000),
+    });
+    const text = maskDataGoKrKey(await upstream.text(), key);
+    if (!upstream.ok) return { ok: false, status: upstream.status, code: 'UPSTREAM', json: null };
+    return { ok: true, status: upstream.status, code: '', json: JSON.parse(text) };
+  } catch (e) {
+    const code = String((e && e.cause && e.cause.code) || (e && e.name) || 'error');
+    return { ok: false, status: upstream ? upstream.status : 0, code, json: null };
+  }
+}
+
+function eshareRows(json) {
+  if (Array.isArray(json)) return json;
+  return json && Array.isArray(json.data) ? json.data : [];
+}
+
+function normalizeEshareSpace(row) {
+  const text = (v) => String(v === null || v === undefined ? '' : v).trim();
+  const link = (v) => (/^https?:\/\//i.test(text(v)) ? text(v) : '');
+  const id = text(row && row.rsrcNo);
+  const name = text(row && row.rsrcNm);
+  if (!id || !name) return null;
+  let lat = Number(row.lat !== undefined ? row.lat : row.latl);
+  let lng = Number(row.lot);
+  // 공식 안내서의 위도·경도 설명이 뒤바뀌어 있어 값의 범위로 확인한다.
+  if (lat > 120 && lng < 45) [lat, lng] = [lng, lat];
+  const valid = lat > 32 && lat < 40 && lng > 123 && lng < 133;
+  return {
+    id,
+    name,
+    address: [text(row.addr), text(row.daddr)].filter(Boolean).join(' '),
+    lat: valid ? lat : null,
+    lng: valid ? lng : null,
+    reserveUrl: link(row.instUrlAddr),
+    imageUrl: link(row.imgFileUrlAddr),
+  };
+}
+
+// GET /api/eshare/status — 연결 상태와 응답 모양만 알려 준다(키 값 없음). 성공하면 한 시간 동안 다시 묻지 않는다.
+app.get('/api/eshare/status', async (req, res) => {
+  if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
+  const key = await eshareKey();
+  if (!key) return res.json({ configured: false });
+  const region = { ctpvCd: '11', sggCd: '440' };
+  const checks = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
+    const r = await fetchEshare(`rsrc/list/${cls}`, { pageNo: 1, numOfRows: 100, ...region }, key);
+    const rows = eshareRows(r.json);
+    const meta = Object.fromEntries(Object.entries((!Array.isArray(r.json) && r.json) || {})
+      .filter(([, v]) => v === null || typeof v !== 'object'));
+    const spaces = rows.map(normalizeEshareSpace).filter(Boolean);
+    return [type, {
+      ok: r.ok,
+      status: r.status,
+      code: r.code,
+      meta,
+      rows: rows.length,
+      withCoords: spaces.filter((s) => s.lat !== null).length,
+      withReserveUrl: spaces.filter((s) => s.reserveUrl).length,
+      withImage: spaces.filter((s) => s.imageUrl).length,
+      inRegion: rows.filter((x) => String((x && x.addr) || '').includes('마포')).length,
+      sample: rows[0] || null,
+    }];
+  }));
+  const body = { configured: true, checkedAt: new Date().toISOString(), checks: Object.fromEntries(checks) };
+  // 실패는 짧게만 기억해 고친 뒤 바로 다시 확인할 수 있게 한다.
+  const allOk = checks.every(([, c]) => c.ok);
+  eshareStatusCache = { until: Date.now() + (allOk ? ESHARE_TTL_MS : 5 * 60 * 1000), body };
+  return res.json(body);
+});
+
+// GET /api/eshare/spaces/<meeting|culture|parking>/<시군구 5자리 코드>  (로그인 필요)
+app.get('/api/eshare/spaces/:type/:region', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const { type, region } = req.params;
+  if (!Object.hasOwn(ESHARE_TYPES, type) || !/^\d{5}$/.test(region)) {
+    return res.status(400).json({ error: '요청 주소가 올바르지 않아요.', code: 'ESHARE_BAD_PATH' });
+  }
+  const cacheKey = `${type}/${region}`;
+  const cached = eshareListCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < ESHARE_TTL_MS) return res.json({ spaces: cached.spaces });
+  const key = await eshareKey();
+  if (!key) return res.status(503).json({ error: '공공 공간 연결이 설정되지 않았어요.', code: 'ESHARE_NOT_CONFIGURED' });
+  const r = await fetchEshare(`rsrc/list/${ESHARE_TYPES[type]}`,
+    { pageNo: 1, numOfRows: 100, ctpvCd: region.slice(0, 2), sggCd: region.slice(2) }, key);
+  if (!r.ok) {
+    console.error('[eshare] upstream', type, r.status, r.code);
+    return res.status(502).json({ error: '공공 공간을 불러오지 못했어요.', code: 'ESHARE_UPSTREAM', upstreamStatus: r.status });
+  }
+  const spaces = eshareRows(r.json).map(normalizeEshareSpace).filter(Boolean);
+  eshareListCache.set(cacheKey, { at: Date.now(), spaces });
+  return res.json({ spaces });
+});
+
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
+module.exports.fetchEshare = fetchEshare;
+module.exports.normalizeEshareSpace = normalizeEshareSpace;
 module.exports.buildDataGoKrUrl = buildDataGoKrUrl;
 module.exports.dataGoKrKeyParam = dataGoKrKeyParam;
 module.exports.maskDataGoKrKey = maskDataGoKrKey;
