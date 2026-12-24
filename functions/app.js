@@ -1173,22 +1173,31 @@ app.get(/^\/api\/gov\/(.+)$/, (req, res) => proxyDataGoKr(req, res));
 const ESHARE_HOST = 'https://www.eshare.go.kr/eshare-openapi';
 const ESHARE_TYPES = { meeting: '010100', culture: '010000', parking: '010700' };
 const ESHARE_TTL_MS = 60 * 60 * 1000;
-let eshareKeyCache = { at: 0, key: '' };
+let eshareKeyCache = { at: 0, key: '', reason: '' };
 let eshareStatusCache = { until: 0, body: null };
 const eshareListCache = new Map();
+
+// 콘솔에서 손으로 적은 이름이라 대소문자·띄어쓰기·밑줄이 달라도 찾는다('eshareApiKey', 'eshare_api_key ').
+function eshareKeyFrom(cfg) {
+  const name = Object.keys(cfg || {}).find((k) => /eshare|공유누리/i.test(k.replace(/[\s_-]/g, '')));
+  return name && typeof cfg[name] === 'string' ? cfg[name].trim() : '';
+}
 
 async function eshareKey() {
   if (eshareKeyCache.key && Date.now() - eshareKeyCache.at < 5 * 60 * 1000) return eshareKeyCache.key;
   let key = String(process.env.ESHARE_API_KEY || '').trim();
+  let reason = '';
   if (!key) {
     try {
       const doc = await getDb().collection('config').doc('api_keys').get();
-      key = String((doc.exists && (doc.data() || {}).eshareApiKey) || '').trim();
+      key = eshareKeyFrom(doc.exists ? doc.data() : null);
+      if (!key) reason = doc.exists ? 'FIELD_NOT_FOUND' : 'DOC_NOT_FOUND';
     } catch (e) {
+      reason = 'READ_FAILED';
       console.warn('[eshare] api_keys read notice:', String(e.name || 'error'));
     }
   }
-  eshareKeyCache = key ? { at: Date.now(), key } : { at: 0, key: '' };
+  eshareKeyCache = key ? { at: Date.now(), key, reason: '' } : { at: 0, key: '', reason };
   return key;
 }
 
@@ -1242,7 +1251,7 @@ function normalizeEshareSpace(row) {
 app.get('/api/eshare/status', async (req, res) => {
   if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
   const key = await eshareKey();
-  if (!key) return res.json({ configured: false });
+  if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
   const region = { ctpvCd: '11', sggCd: '440' };
   const checks = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
     const r = await fetchEshare(`rsrc/list/${cls}`, { pageNo: 1, numOfRows: 100, ...region }, key);
@@ -1296,6 +1305,7 @@ app.get('/api/eshare/spaces/:type/:region', async (req, res) => {
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.fetchEshare = fetchEshare;
+module.exports.eshareKeyFrom = eshareKeyFrom;
 module.exports.normalizeEshareSpace = normalizeEshareSpace;
 module.exports.buildDataGoKrUrl = buildDataGoKrUrl;
 module.exports.dataGoKrKeyParam = dataGoKrKeyParam;

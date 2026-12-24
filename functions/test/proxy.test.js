@@ -269,6 +269,13 @@ async function runTests() {
     assert.strictEqual(app.normalizeEshareSpace({ rsrcNo: 'BA4' }), null, '이름이 없으면 버린다');
   });
 
+  await test('eshare: 키 이름의 대소문자·밑줄·띄어쓰기가 달라도 찾고, 다른 키는 집지 않는다', async () => {
+    assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x', eshareApiKey: ' k1 ' }), 'k1');
+    assert.strictEqual(app.eshareKeyFrom({ 'Eshare_API_key ': 'k2' }), 'k2');
+    assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x' }), '');
+    assert.strictEqual(app.eshareKeyFrom(null), '');
+  });
+
   await test('eshare: 상태 확인은 키 없이도 열리고 키가 없으면 configured=false', async () => {
     const r = await request('/api/eshare/status');
     assert.strictEqual(r.status, 200);
