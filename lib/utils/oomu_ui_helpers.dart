@@ -428,10 +428,26 @@ class OomuUiHelpers {
     if (matchesRegionFilter(currentLocation, location)) return true;
     final lat = meetup['lat'];
     final lng = meetup['lng'];
-    if (lat is! num || lng is! num) return false;
+    if (lat is! num || lng is! num) {
+      final hostRegion = (meetup['hostRegion'] ?? '').toString().trim();
+      final namesOtherArea =
+          _districtOf(_bracketAddress(location) ?? location.trim()) != null;
+      return hostRegion.isNotEmpty &&
+          !namesOtherArea &&
+          matchesRegionFilter(currentLocation, hostRegion);
+    }
     final dong =
         LocationHelper.nearestDongName(lat.toDouble(), lng.toDouble());
     return dong != null && matchesRegionFilter(currentLocation, dong);
+  }
+
+  /// 새 모임에 함께 저장할 만든 사람의 동네. 장소 검색 없이 가게 이름만 적어
+  /// 좌표가 없을 때만 저장한다 — 없으면 만든 사람의 홈에서도 빠진다(#151).
+  static Map<String, String> meetupHostRegion(
+      double? lat, double? lng, String userLocation) {
+    final region = userLocation.trim();
+    if ((lat != null && lng != null) || region.isEmpty) return const {};
+    return {'hostRegion': region};
   }
 
   /// 12. OOMU 공통 ThemeData (정의는 lib/ui/oomu_theme.dart 단일 원천)
