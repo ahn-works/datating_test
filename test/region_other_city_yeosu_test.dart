@@ -65,6 +65,13 @@ void main() {
     expect(match('화장동', '웅천항구'), isTrue);
   });
 
+  test('괄호 속 안내글은 주소가 아니다', () {
+    expect(match('화장동', '선소공원 (우천시 실내)'), isTrue);
+    expect(match('화장동', '해양공원 (만차시 골목)'), isTrue);
+    expect(match('화장동', '선소공원 (우천시 실내로 이동)'), isTrue);
+    expect(match('여수시 화장동', '성산국밥 (성남시 분당구 정자동)'), isFalse);
+  });
+
   test('여수 사용자에게 다른 지역 장소가 섞이지 않는다', () {
     for (final item in ['창원시 성산구 상남동', '마포구 성산동 카페', '서울 중구 학동빌딩']) {
       expect(match('여수시 화장동', item), isFalse, reason: item);

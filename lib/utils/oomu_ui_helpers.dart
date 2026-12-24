@@ -357,7 +357,13 @@ class OomuUiHelpers {
   static String? _bracketAddress(String text) {
     for (final match in RegExp(r'\(([^()]+)\)').allMatches(text)) {
       final inner = match.group(1)!.trim();
-      if (_districtOf(inner) != null) return inner;
+      final words = inner.split(RegExp(r'\s+'));
+      // 안내글('우천시 실내')이 아니라 주소일 때만: 도·광역시로 시작하거나
+      // 시·군·구 다음 낱말이 동·읍·면·구.
+      final looksLikeAddress = _provinceWords.contains(words.first) ||
+          _provinceName.hasMatch(words.first) ||
+          (words.length > 1 && RegExp(r'[동읍면구]$').hasMatch(words[1]));
+      if (looksLikeAddress && _districtOf(inner) != null) return inner;
     }
     return null;
   }
