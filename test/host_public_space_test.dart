@@ -83,6 +83,12 @@ void main() {
       await close(tester);
     });
 
+    testWidgets('장소 칸이 비어 있고 좌표만 있으면(지도 현재 위치) 공공 공간을 권한다', (tester) async {
+      await open(tester, '', '토익 스터디');
+      expect(find.byType(PublicSpacePicker), findsOneWidget);
+      await close(tester);
+    });
+
     testWidgets('실제 가게를 골라 들어왔으면 권하지 않는다', (tester) async {
       await open(tester, '여수 이순신공원', '토익 스터디');
       expect(find.byType(PublicSpacePicker), findsNothing);
