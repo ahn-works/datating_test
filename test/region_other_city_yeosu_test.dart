@@ -1,0 +1,55 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:oomu_app/utils/oomu_ui_helpers.dart';
+
+// #160 — 여수 생활권 낱말('성산'·'학동'…)을 글자 포함으로만 봐서, '창원시 성산구'·
+// '마포구 성산동' 사용자가 여수로 판정됐다.
+void main() {
+  bool match(String current, String item) =>
+      OomuUiHelpers.matchesRegionFilter(current, item);
+
+  test('다른 지역 사용자에게 여수 장소가 섞이지 않는다', () {
+    for (final current in ['창원시 성산구 상남동', '마포구 성산동', '강릉시 교동']) {
+      for (final item in [
+        '전남 여수시 교동 카페',
+        '여수 해양공원',
+        '화장동 조선다방',
+        '여수 성산공원',
+      ]) {
+        expect(match(current, item), isFalse, reason: '$current ← $item');
+      }
+    }
+  });
+
+  test('다른 지역 사용자는 자기 동네 장소를 본다', () {
+    expect(match('마포구 성산동', '서울 마포구 망원동 카페'), isTrue);
+    expect(match('창원시 성산구 상남동', '창원시 성산구 용호동'), isTrue);
+    expect(match('창원시 성산구 상남동', '창원 성산아트홀'), isTrue);
+    expect(match('성남시 수정구', '성남 여수동 카페'), isTrue);
+  });
+
+  test('여수 사용자에게 보이던 장소는 그대로 보인다', () {
+    for (final current in ['여수시 화장동', '전남 여수시 학동', '화장동']) {
+      for (final item in [
+        '여수 예울마루',
+        '전남 여수시 교동 카페',
+        '학동 시청 앞',
+        '웅천 해변',
+        '무선지구 카페',
+        '성산공원',
+        '화장동 축구장 입구',
+        '여수 바다낚시',
+        '웅천 선상낚시',
+        '학동 알파문구',
+        '학동 주차장 입구',
+      ]) {
+        expect(match(current, item), isTrue, reason: '$current ← $item');
+      }
+    }
+  });
+
+  test('여수 사용자에게 다른 지역 장소가 섞이지 않는다', () {
+    for (final item in ['창원시 성산구 상남동', '마포구 성산동 카페', '서울 중구 학동빌딩']) {
+      expect(match('여수시 화장동', item), isFalse, reason: item);
+    }
+  });
+}
