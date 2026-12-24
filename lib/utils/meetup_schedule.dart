@@ -24,6 +24,12 @@ class MeetupSchedule {
   /// 지금 시각의 KST 벽시계 값.
   static DateTime kstNow() => toKstWall(DateTime.now());
 
+  /// [toKstWall] 의 반대. 화면에서 고른 한국 시각(벽시계 값)을 저장할 실제 순간(UTC)으로 바꾼다.
+  /// 기기 시간대의 DateTime 을 그대로 저장하면 해외 기기에서 시각이 어긋난다(#91).
+  static DateTime fromKstWall(DateTime wall) => DateTime.utc(wall.year,
+          wall.month, wall.day, wall.hour, wall.minute, wall.second)
+      .subtract(const Duration(hours: 9));
+
   /// 모임 열기에서 고른 날짜·시각([date] 의 연월일 + [hour]:[minute])이 지금(KST)보다 이전인지(#58 OA2).
   /// 같은 분이면 지난 것으로 보지 않는다(지금 시각 그대로 고르는 건 허용).
   static bool isBeforeNow(DateTime date, int hour, int minute, {DateTime? now}) {
@@ -48,10 +54,14 @@ class MeetupSchedule {
   /// 모임 시작 시각을 마감으로 쓴다(이슈 #25). 일시가 없으면(일정 협의) 6일 뒤.
   static DateTime applicationDeadline(DateTime? start, {DateTime? now}) {
     final base = now ?? kstNow();
-    if (start == null) return base.add(const Duration(days: 6));
-    final dayBefore = start.subtract(const Duration(days: 1));
+    // 벽시계 값이라 '달력으로' 더하고 뺀다. Duration 으로 하면 서머타임 기기에서 1시간 밀린다(#91).
+    if (start == null) return _addDays(base, 6);
+    final dayBefore = _addDays(start, -1);
     return dayBefore.isAfter(base) ? dayBefore : start;
   }
+
+  static DateTime _addDays(DateTime d, int days) => DateTime(
+      d.year, d.month, d.day + days, d.hour, d.minute, d.second, d.millisecond);
 
   /// 화면에 보일 분류 이름. 대분류 '오늘 번개'를 오늘이 아닌 모임에 그대로 쓰면
   /// 일정과 어긋나므로(지적 5번) 시작 시각이 오늘이 아니면 '번개'로 보여 준다.

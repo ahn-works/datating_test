@@ -259,26 +259,31 @@ class MeetupMemberHelper {
     return '$diff자리 남음';
   }
 
-  /// 내가 모임장이 아닌 모임의 참여자인가. '내 모임 > 참여 예정' 탭과 MY '참여한 모임' 숫자가
-  /// 같은 기준을 쓰도록 한 곳에 둔다(이슈 #30).
+  /// 내가 모임장인가(uid, 옛 문서는 방장 닉네임). '내 모임 > 내가 연 모임' 탭과 같은 기준.
+  static bool isHostedByMe(Map<String, dynamic> data,
+      {required String uid, String nick = ''}) {
+    final hostUid = (data['hostUid'] ?? data['creatorId'] ?? '').toString();
+    final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
+    return (uid.isNotEmpty && hostUid == uid) ||
+        (nick.isNotEmpty && hostName == nick);
+  }
+
+  /// 내가 모임장이 아닌 모임의 참여자인가. '내 모임 > 참여 예정' 탭의 기준(이슈 #30).
   static bool isGuestMember(Map<String, dynamic> data,
       {required String uid, String nick = ''}) {
     List<String> asList(dynamic v) =>
         v is List ? v.map((e) => e.toString()).toList() : const <String>[];
-    final hostUid = (data['hostUid'] ?? data['creatorId'] ?? '').toString();
-    final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
     final members = asList(data['members']);
     final participantIds = asList(data['participantIds']);
     final isMember = (uid.isNotEmpty &&
             (members.contains(uid) || participantIds.contains(uid))) ||
         (nick.isNotEmpty && members.contains(nick));
-    final isHost = (uid.isNotEmpty && hostUid == uid) ||
-        (nick.isNotEmpty && hostName == nick);
-    return isMember && !isHost;
+    return isMember && !isHostedByMe(data, uid: uid, nick: nick);
   }
 
-  /// MY '참여한 모임' 숫자: 내가 모임장이 아닌 모임 중 참여자이고 나가지 않은 것(같은 모임은 1번).
-  static int countJoinedAsGuest(
+  /// MY '참여한 모임' 숫자: 참여 중인 남의 모임 + 내가 연 모임(대표님 결정 2026-12-24).
+  /// 나간 방은 빼고, 같은 모임은 1번만 센다.
+  static int countJoinedMeetups(
     Iterable<Map<String, dynamic>> meetups, {
     required String uid,
     String nick = '',
@@ -289,7 +294,10 @@ class MeetupMemberHelper {
       final id = (m['id'] ?? '').toString();
       if (id.isEmpty || seen.contains(id)) continue;
       if (isLeft != null && isLeft(id)) continue;
-      if (isGuestMember(m, uid: uid, nick: nick)) seen.add(id);
+      if (isHostedByMe(m, uid: uid, nick: nick) ||
+          isGuestMember(m, uid: uid, nick: nick)) {
+        seen.add(id);
+      }
     }
     return seen.length;
   }
