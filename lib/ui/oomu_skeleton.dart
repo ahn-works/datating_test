@@ -8,11 +8,15 @@ class OomuSkeleton extends StatelessWidget {
   final double height;
   final double radius;
 
+  /// 회색 카드 위에서는 묻히지 않게 [OomuTokens.surface] 를 준다.
+  final Color color;
+
   const OomuSkeleton({
     super.key,
     this.width,
     required this.height,
     this.radius = OomuTokens.r8,
+    this.color = OomuTokens.surfaceMuted,
   });
 
   const OomuSkeleton.circle({
@@ -20,7 +24,8 @@ class OomuSkeleton extends StatelessWidget {
     required double size,
   })  : width = size,
         height = size,
-        radius = OomuTokens.rPill;
+        radius = OomuTokens.rPill,
+        color = OomuTokens.surfaceMuted;
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +33,7 @@ class OomuSkeleton extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: OomuTokens.surfaceMuted,
+        color: color,
         borderRadius: BorderRadius.circular(radius),
       ),
     );
