@@ -1252,36 +1252,26 @@ app.get('/api/eshare/status', async (req, res) => {
   if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
   const key = await eshareKey();
   if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
-  const mapo = { ctpvCd: '11', sggCd: '440' };
-  const yeosu = { ctpvCd: '46', sggCd: '130' };
-  const probes = {
-    meetingMapo: ['meeting', { numOfRows: 100, ...mapo }],
-    meetingYeosu: ['meeting', { numOfRows: 100, ...yeosu }],
-    parkingYeosu: ['parking', { numOfRows: 100, ...yeosu }],
-    parkingAll: ['parking', { numOfRows: 1000 }],
-    cultureAll: ['culture', { numOfRows: 1000 }],
-    cultureAll2: ['culture', { numOfRows: 1000, pageNo: 2 }],
-  };
-  const checks = await Promise.all(Object.entries(probes).map(async ([name, [type, query]]) => {
-    const r = await fetchEshare(`rsrc/list/${ESHARE_TYPES[type]}`, { pageNo: 1, ...query }, key);
-    const rows = eshareRows(r.json);
-    const spaces = rows.map(normalizeEshareSpace).filter(Boolean);
-    const byArea = {};
-    for (const s of spaces) {
-      const area = s.address.split(/\s+/).slice(0, 2).join(' ');
-      byArea[area] = (byArea[area] || 0) + 1;
+  const checks = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
+    const started = Date.now();
+    const pages = [];
+    // 1000건씩 끝까지. 한 번에 5쪽씩, 최대 30쪽.
+    for (let first = 1; first <= 26; first += 5) {
+      const got = await Promise.all([0, 1, 2, 3, 4].map((i) => fetchEshare(`rsrc/list/${cls}`, { pageNo: first + i, numOfRows: 1000 }, key)));
+      pages.push(...got);
+      if (got.some((r) => !r.ok || eshareRows(r.json).length < 1000)) break;
     }
-    return [name, {
-      ok: r.ok,
-      status: r.status,
-      code: r.code,
-      rows: rows.length,
+    const spaces = pages.flatMap((r) => eshareRows(r.json)).map(normalizeEshareSpace).filter(Boolean);
+    const count = (word) => spaces.filter((s) => s.address.includes(word)).length;
+    return [type, {
+      ok: pages.every((r) => r.ok),
+      failed: pages.filter((r) => !r.ok).map((r) => [r.status, r.code]),
+      ms: Date.now() - started,
+      rows: spaces.length,
+      unique: new Set(spaces.map((s) => s.id)).size,
       withCoords: spaces.filter((s) => s.lat !== null).length,
-      withReserveUrl: spaces.filter((s) => s.reserveUrl).length,
-      withImage: spaces.filter((s) => s.imageUrl).length,
-      areas: Object.keys(byArea).length,
-      topAreas: Object.entries(byArea).sort((x, y) => y[1] - x[1]).slice(0, 6),
-      sample: spaces.slice(0, 3).map((s) => [s.name, s.address]),
+      areas: Object.fromEntries(['여수', '순천', '광양', '마포구', '영등포구', '강남구', '창원', '해운대구'].map((w) => [w, count(w)])),
+      yeosu: spaces.filter((s) => s.address.includes('여수')).slice(0, 6).map((s) => [s.name, s.address]),
     }];
   }));
   const body = { configured: true, checkedAt: new Date().toISOString(), checks: Object.fromEntries(checks) };
