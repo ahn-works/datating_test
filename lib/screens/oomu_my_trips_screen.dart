@@ -5,6 +5,7 @@ import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/meetup_member_helper.dart';
 import '../utils/my_meetups.dart';
+import '../widgets/my_meetup_meta.dart';
 import '../widgets/my_past_meetups.dart';
 import 'oomu_home_screen.dart';
 import 'my_page_screen.dart';
@@ -404,38 +405,11 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
                           ],
                         ),
                         const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Icon(Icons.location_on_outlined,
-                                size: 16, color: textSecondary),
-                            const SizedBox(width: 4),
-                            Text((meetup['location'] ?? '').toString(),
-                                style: TextStyle(
-                                    fontSize: OomuTokens.fs13, color: textSecondary)),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.access_time,
-                                    size: 16, color: textSecondary),
-                                const SizedBox(width: 4),
-                                Text((meetup['date'] ?? '').toString(),
-                                    style: TextStyle(
-                                        fontSize: OomuTokens.fs13,
-                                        color: textSecondary)),
-                              ],
-                            ),
-                            Text(
-                                '${MeetupMemberHelper.formatMembersLabel(meetup)} 참여중',
-                                style: TextStyle(
-                                    fontSize: OomuTokens.fs13,
-                                    color: textSecondary,
-                                    fontWeight: FontWeight.bold)),
-                          ],
+                        MyMeetupMeta(
+                          location: (meetup['location'] ?? '').toString(),
+                          date: (meetup['date'] ?? '').toString(),
+                          members:
+                              '${MeetupMemberHelper.formatMembersLabel(meetup)} 참여중',
                         ),
                       ],
                     ),
