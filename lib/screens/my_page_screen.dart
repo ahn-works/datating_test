@@ -46,7 +46,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
   final Color accentColor = OomuTokens.coral;
   final Color coralAccent = OomuTokens.coral;
 
-  // '참여한 모임' 숫자(내 모임 > 참여 예정 탭과 같은 기준). users 문서의 joinedMeetupsCount 는
+  // '참여한 모임' 숫자(참여 중인 남의 모임 + 내가 연 모임). users 문서의 joinedMeetupsCount 는
   // 아무도 갱신하지 않아 항상 0 이었다(이슈 #30). 모임 문서에서 직접 센다.
   int? _joinedLive;
 
@@ -75,9 +75,15 @@ class _MyPageScreenState extends State<MyPageScreen> {
     }
     try {
       final col = FirebaseFirestore.instance.collection('meetups');
+      final nick = globalData.userNickname.value.trim();
       final results = await Future.wait([
         col.where('participantIds', arrayContains: uid).get(),
         col.where('members', arrayContains: uid).get(),
+        // 내가 연 모임: 참여자 목록에 방장이 없는 옛 문서까지 센다.
+        col.where('hostUid', isEqualTo: uid).get(),
+        col.where('creatorId', isEqualTo: uid).get(),
+        if (nick.isNotEmpty) col.where('hostName', isEqualTo: nick).get(),
+        if (nick.isNotEmpty) col.where('host', isEqualTo: nick).get(),
       ]);
       final meetups = <Map<String, dynamic>>[];
       for (final snap in results) {
@@ -85,10 +91,10 @@ class _MyPageScreenState extends State<MyPageScreen> {
           meetups.add({...d.data(), 'id': d.id});
         }
       }
-      final count = MeetupMemberHelper.countJoinedAsGuest(
+      final count = MeetupMemberHelper.countJoinedMeetups(
         meetups,
         uid: uid,
-        nick: globalData.userNickname.value.trim(),
+        nick: nick,
         isLeft: oomuChatStore.isRoomLeft,
       );
       if (mounted && uid == globalData.activeUserId.trim()) {

@@ -5,7 +5,7 @@ import 'package:oomu_app/utils/meetup_member_helper.dart';
 
 // 이슈 #30: MY '참여한 모임' 숫자가 항상 0 / '내 모임' 뒤로가기 없음 + 하단 탭이 '동네모임'으로 표시
 void main() {
-  group('참여한 모임 개수(내 모임 > 참여 예정 탭과 같은 기준)', () {
+  group('MY 참여한 모임 개수(남의 모임 참여 + 내가 연 모임)', () {
     Map<String, dynamic> m(String id,
             {String host = 'h', List<String> members = const [],
             List<String> participantIds = const [], String? hostName}) =>
@@ -23,29 +23,46 @@ void main() {
         m('b', participantIds: ['me', 'h']),
         m('c', members: ['x']),
       ];
-      expect(MeetupMemberHelper.countJoinedAsGuest(list, uid: 'me'), 2);
+      expect(MeetupMemberHelper.countJoinedMeetups(list, uid: 'me'), 2);
     });
 
-    test('내가 연 모임(호스트)은 참여한 모임에 넣지 않는다', () {
-      final list = [m('a', host: 'me', members: ['me'], participantIds: ['me'])];
-      expect(MeetupMemberHelper.countJoinedAsGuest(list, uid: 'me'), 0);
+    // 대표님 결정 2026-12-24: 직접 연 모임도 '참여한 모임' 숫자에 합산한다.
+    test('내가 연 모임(호스트)도 합산하고, 참여와 겹치면 한 번만 센다', () {
+      final list = [
+        m('a', host: 'me', members: ['me'], participantIds: ['me']),
+        m('b', host: 'me'), // 참여자 목록에 호스트가 없는 옛 문서
+        m('c', participantIds: ['me', 'h']),
+        m('a', host: 'me'),
+      ];
+      expect(MeetupMemberHelper.countJoinedMeetups(list, uid: 'me'), 3);
+    });
+
+    test('uid 가 없는 옛 문서는 방장 닉네임으로 내 모임을 알아본다', () {
+      final list = [m('a', host: '', hostName: '나')];
+      expect(
+          MeetupMemberHelper.countJoinedMeetups(list, uid: 'me', nick: '나'), 1);
+    });
+
+    test('참여 예정 탭 기준(isGuestMember)은 그대로 내가 연 모임을 뺀다', () {
+      final mine = m('a', host: 'me', participantIds: ['me']);
+      expect(MeetupMemberHelper.isGuestMember(mine, uid: 'me'), isFalse);
     });
 
     test('나간 방은 센다고 하지 않는다', () {
       final list = [m('a', participantIds: ['me']), m('b', participantIds: ['me'])];
       expect(
-          MeetupMemberHelper.countJoinedAsGuest(list,
+          MeetupMemberHelper.countJoinedMeetups(list,
               uid: 'me', isLeft: (id) => id == 'b'),
           1);
     });
 
     test('같은 모임이 두 번 들어와도 한 번만 센다', () {
       final list = [m('a', participantIds: ['me']), m('a', members: ['me'])];
-      expect(MeetupMemberHelper.countJoinedAsGuest(list, uid: 'me'), 1);
+      expect(MeetupMemberHelper.countJoinedMeetups(list, uid: 'me'), 1);
     });
 
     test('로그인 전(uid 비어 있음)은 0', () {
-      expect(MeetupMemberHelper.countJoinedAsGuest([m('a', participantIds: ['x'])], uid: ''), 0);
+      expect(MeetupMemberHelper.countJoinedMeetups([m('a', participantIds: ['x'])], uid: ''), 0);
     });
   });
 
