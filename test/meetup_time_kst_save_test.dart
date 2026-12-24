@@ -26,4 +26,14 @@ void main() {
     expect(saved, DateTime.utc(2026, 12, 31, 15, 10));
     expect(MeetupSchedule.toKstWall(saved), dawn);
   });
+
+  // 서머타임 전환일(LA 2027-03-14)에 걸쳐도 마감은 '하루 전 같은 시각'이다.
+  test('마감은 서머타임 기기에서도 하루 전 같은 벽시계 시각', () {
+    final deadline = MeetupSchedule.applicationDeadline(
+        DateTime(2027, 3, 14, 19),
+        now: DateTime(2027, 3, 1));
+    expect(deadline, DateTime(2027, 3, 13, 19));
+    expect(MeetupSchedule.fromKstWall(deadline),
+        DateTime.utc(2027, 3, 13, 10));
+  });
 }

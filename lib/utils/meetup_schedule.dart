@@ -54,10 +54,14 @@ class MeetupSchedule {
   /// 모임 시작 시각을 마감으로 쓴다(이슈 #25). 일시가 없으면(일정 협의) 6일 뒤.
   static DateTime applicationDeadline(DateTime? start, {DateTime? now}) {
     final base = now ?? kstNow();
-    if (start == null) return base.add(const Duration(days: 6));
-    final dayBefore = start.subtract(const Duration(days: 1));
+    // 벽시계 값이라 '달력으로' 더하고 뺀다. Duration 으로 하면 서머타임 기기에서 1시간 밀린다(#91).
+    if (start == null) return _addDays(base, 6);
+    final dayBefore = _addDays(start, -1);
     return dayBefore.isAfter(base) ? dayBefore : start;
   }
+
+  static DateTime _addDays(DateTime d, int days) => DateTime(
+      d.year, d.month, d.day + days, d.hour, d.minute, d.second, d.millisecond);
 
   /// 화면에 보일 분류 이름. 대분류 '오늘 번개'를 오늘이 아닌 모임에 그대로 쓰면
   /// 일정과 어긋나므로(지적 5번) 시작 시각이 오늘이 아니면 '번개'로 보여 준다.
