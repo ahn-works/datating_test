@@ -152,6 +152,15 @@ async function runTests() {
   });
 
   // 9. Kakao OAuth: Missing Code
+  await test('POST /api/auth/kakao never signs in from a bare kakaoId (#23)', async () => {
+    const res = await request('/api/auth/kakao', {
+      method: 'POST',
+      body: { kakaoId: 'someone_else', nickname: '이웃' }
+    });
+    assert.strictEqual(res.status, 400);
+    assert.strictEqual(res.body.customToken, undefined);
+  });
+
   await test('POST /api/auth/kakao rejects missing code', async () => {
     const res = await request('/api/auth/kakao', {
       method: 'POST',

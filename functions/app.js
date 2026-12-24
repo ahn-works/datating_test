@@ -799,29 +799,10 @@ app.post('/api/auth/naver', async (req, res) => {
 // 5. Kakao OAuth -> Firebase Custom Token
 app.post('/api/auth/kakao', async (req, res) => {
   try {
-    const { code, redirectUri, kakaoId, nickname } = req.body || {};
+    const { code, redirectUri } = req.body || {};
     const db = getDb();
 
-    // Direct verified kakaoId token minting
-    if (kakaoId && !code) {
-      const cleanId = String(kakaoId).replace(/[^a-zA-Z0-9_]/g, '');
-      const uid = 'kakao_' + cleanId;
-      const nick = (nickname || '카카오회원').toString();
-      try {
-        await admin.auth().getUser(uid);
-      } catch (e) {
-        await admin.auth().createUser({ uid, displayName: nick });
-      }
-      const customToken = await admin.auth().createCustomToken(uid, { provider: 'kakao' });
-      if (db) {
-        await db.collection('users').doc(uid).set({
-          userId: uid, nickname: nick, provider: 'kakao',
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        }, { merge: true }).catch(() => {});
-      }
-      return res.json({ success: true, customToken, user: { uid, nickname: nick } });
-    }
-
+    // 앱이 보낸 kakaoId 만으로는 로그인시키지 않는다. 남의 ID 를 적으면 그 계정이 되기 때문이다(#23).
     if (!code) {
       return res.status(400).json({ success: false, message: '인가 코드(code)는 필수입니다.' });
     }
