@@ -1252,28 +1252,26 @@ app.get('/api/eshare/status', async (req, res) => {
   if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
   const key = await eshareKey();
   if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
-  const checks = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
-    const started = Date.now();
+  const scan = async (cls) => {
     const pages = [];
-    // 1000건씩 끝까지. 한 번에 5쪽씩, 최대 30쪽.
-    for (let first = 1; first <= 26; first += 5) {
-      const got = await Promise.all([0, 1, 2, 3, 4].map((i) => fetchEshare(`rsrc/list/${cls}`, { pageNo: first + i, numOfRows: 1000 }, key)));
+    for (let first = 1; first <= 25; first += 8) {
+      const got = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map((i) => fetchEshare(`rsrc/list/${cls}`, { pageNo: first + i, numOfRows: 1000 }, key)));
       pages.push(...got);
       if (got.some((r) => !r.ok || eshareRows(r.json).length < 1000)) break;
     }
-    const spaces = pages.flatMap((r) => eshareRows(r.json)).map(normalizeEshareSpace).filter(Boolean);
-    const count = (word) => spaces.filter((s) => s.address.includes(word)).length;
-    return [type, {
-      ok: pages.every((r) => r.ok),
-      failed: pages.filter((r) => !r.ok).map((r) => [r.status, r.code]),
-      ms: Date.now() - started,
-      rows: spaces.length,
-      unique: new Set(spaces.map((s) => s.id)).size,
-      withCoords: spaces.filter((s) => s.lat !== null).length,
-      areas: Object.fromEntries(['여수', '순천', '광양', '마포구', '영등포구', '강남구', '창원', '해운대구'].map((w) => [w, count(w)])),
-      yeosu: spaces.filter((s) => s.address.includes('여수')).slice(0, 6).map((s) => [s.name, s.address]),
-    }];
+    return { ok: pages.every((r) => r.ok), spaces: pages.flatMap((r) => eshareRows(r.json)).map(normalizeEshareSpace).filter(Boolean) };
+  };
+  const km = (s) => Math.hypot((s.lat - 34.775) * 111, (s.lng - 127.645) * 91);
+  const lists = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
+    const { ok, spaces } = await scan(cls);
+    const near = spaces.filter((s) => s.lat !== null).map((s) => [Math.round(km(s) * 10) / 10, s.name, s.address]).sort((x, y) => x[0] - y[0]);
+    return [type, { ok, rows: spaces.length, yeosuSi: spaces.filter((s) => s.address.includes('여수시')).length, within10km: near.filter((n) => n[0] <= 10).length, within30km: near.filter((n) => n[0] <= 30).length, nearest: near.slice(0, 25) }];
   }));
+  const cls = await fetchEshare('rsrc/class/list', { pageNo: 1, numOfRows: 1000 }, key);
+  const detail = await fetchEshare('rsrc/detail', { rsrcNoList: ['HI14N0532120'] }, key);
+  const checks = [...lists,
+    ['classes', { ok: cls.ok, status: cls.status, rows: eshareRows(cls.json).filter((c) => /^01/.test(String(c.rsrcClsCd))).map((c) => [c.rsrcClsCd, c.rsrcClscNm || c.rsrcClsNm, c.useYn]) }],
+    ['detail', { ok: detail.ok, status: detail.status, fields: Object.keys(eshareRows(detail.json)[0] || {}), cls: (eshareRows(detail.json)[0] || {}).rsrcClsNm }]];
   const body = { configured: true, checkedAt: new Date().toISOString(), checks: Object.fromEntries(checks) };
   // 실패는 짧게만 기억해 고친 뒤 바로 다시 확인할 수 있게 한다.
   const allOk = checks.every(([, c]) => c.ok);
