@@ -10,7 +10,7 @@ const Set<String> koreaDistricts = {
   '서구', '동구', '남구', '북구', '영도구', '부산진구', '동래구', '해운대구', '사하구',
   '금정구', '연제구', '수영구', '사상구', '기장군', '수성구', '달서구', '달성군', '군위군',
   '미추홀구', '연수구', '남동구', '부평구', '계양구', '제물포구', '영종구', '검단구',
-  '강화군', '옹진군', '광산구', '유성구', '대덕구', '울주군', '세종시',
+  '서해구',  '강화군', '옹진군', '광산구', '유성구', '대덕구', '울주군', '세종시',
   // 경기
   '수원시', '장안구', '권선구', '팔달구', '영통구', '성남시', '수정구', '중원구', '분당구',
   '의정부시', '안양시', '만안구', '동안구', '부천시', '원미구', '소사구', '오정구', '광명시',
@@ -44,6 +44,48 @@ const Set<String> koreaDistricts = {
   '제주시', '서귀포시',
 };
 
-/// 글자 안에 낱말로 적힌 시·군·구 이름들.
-Set<String> districtsIn(String text) =>
-    text.split(RegExp(r'[^가-힣]+')).where(koreaDistricts.contains).toSet();
+/// 두 곳 이상의 시·도에 있는 이름. 이름만 같다고 같은 동네가 아니다.
+const Set<String> _sharedDistricts = {
+  '중구', '동구', '서구', '남구', '북구', '강서구', '고성군',
+};
+
+/// 글자에 적힌 시·군·구 이름들. '서울마포구'·'순천시청'처럼 붙여 쓴 것도 찾되,
+/// '마포구이'·'수영구장'은 가게·시설 이름으로 본다. 두 글자 이름은 낱말일 때만.
+Set<String> districtsIn(String text) {
+  final normalized = text.replaceAll('세종특별자치시', '세종시');
+  final words = normalized.split(RegExp(r'[^가-힣]+')).toSet();
+  final found = koreaDistricts
+      .where((name) => name.length < 3
+          ? words.contains(name)
+          : RegExp('$name(?![이장])').hasMatch(normalized))
+      .toSet();
+  // '남양주시' 안의 '양주시'처럼 다른 이름에 들어 있는 것은 뺀다.
+  return found
+      .where((a) => !found.any((b) => b != a && b.contains(a)))
+      .toSet();
+}
+
+/// 동네 이름 두 개가 같은 시·군·구인지. 어느 쪽이든 시·군·구가 없으면 null.
+bool? sameDistrict(String a, String b) {
+  final inA = districtsIn(a);
+  final inB = districtsIn(b);
+  if (inA.isEmpty || inB.isEmpty) return null;
+  final shared = inA.intersection(inB);
+  if (shared.isEmpty) return false;
+  if (!shared.every(_sharedDistricts.contains)) return true;
+  // GPS 로 잡은 이름에는 시·도가 없다('서구 둔산동'). 그때는 동까지 같아야 한다.
+  final wordsA = a.trim().split(RegExp(r'\s+'));
+  final wordsB = b.trim().split(RegExp(r'\s+'));
+  final bothHaveProvince =
+      !inA.contains(wordsA.first) && !inB.contains(wordsB.first);
+  return bothHaveProvince
+      ? _province(wordsA.first) == _province(wordsB.first)
+      : wordsA.last == wordsB.last;
+}
+
+/// '경상남도'·'경남', '전남광주통합특별시'·'광주'처럼 다르게 적은 시·도를 한 이름으로.
+String _province(String word) {
+  final name =
+      word.replaceFirst('경상남도', '경남').replaceFirst('전남광주', '광주');
+  return name.length > 2 ? name.substring(0, 2) : name;
+}

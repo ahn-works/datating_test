@@ -437,13 +437,8 @@ class OomuUiHelpers {
       if (districtsIn(location).any((d) => !hostDistricts.contains(d))) {
         return false;
       }
-      // 동 이름만 같은 다른 도시('강릉시 교동'·'여수시 교동')로 섞이지 않게 한다.
-      final myDistricts = districtsIn(currentLocation);
-      if (hostDistricts.isNotEmpty &&
-          myDistricts.isNotEmpty &&
-          hostDistricts.intersection(myDistricts).isEmpty) {
-        return false;
-      }
+      // 동·구 이름만 같은 다른 도시로 섞이지 않게 한다.
+      if (sameDistrict(currentLocation, hostRegion) == false) return false;
       return matchesRegionFilter(currentLocation, hostRegion);
     }
     final dong =
