@@ -410,6 +410,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             return OomuSheet(
+              scrollable: true,
               title: '참여 신청 메시지',
               subtitle: '모임장에게 간단한 자기소개나 인사말을 남겨주세요!',
               trailing: IconButton(
@@ -614,6 +615,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
       context: context,
       builder: (ctx) {
         return OomuSheet(
+          scrollable: true,
           title: '모임 신고 및 안심 센터',
           subtitle: '부적절한 목적이나 스팸성 모임을 신고합니다',
           child: Material(
@@ -695,6 +697,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     OomuSheet.show(
       context: context,
       builder: (ctx) => OomuSheet(
+        scrollable: true,
         title: '신고 사유를 선택해 주세요',
         child: Padding(
           padding: const EdgeInsets.only(bottom: OomuTokens.s8),

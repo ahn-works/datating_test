@@ -303,6 +303,7 @@ class UgcActionSheets {
     OomuSheet.show(
       context: context,
       builder: (ctx) => OomuSheet(
+        scrollable: true,
         title: '$targetType 신고 사유 선택',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(

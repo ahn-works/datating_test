@@ -14,6 +14,10 @@ class OomuSheet extends StatelessWidget {
   final Widget? trailing;
   final bool showHandle;
 
+  /// true 면 키보드가 뜰 때 시트가 그 위로 올라오고, 내용이 화면보다 길면 안에서 스크롤된다(#190).
+  /// 입력칸이 있거나 긴 시트에 켠다. 기본 false = 기존 시트 동작 그대로.
+  final bool scrollable;
+
   const OomuSheet({
     super.key,
     this.title,
@@ -21,6 +25,7 @@ class OomuSheet extends StatelessWidget {
     required this.child,
     this.trailing,
     this.showHandle = true,
+    this.scrollable = false,
   });
 
   static Future<T?> show<T>({
@@ -159,7 +164,7 @@ class OomuSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final sheet = Container(
       decoration: BoxDecoration(
         color: OomuTokens.surface,
         borderRadius: const BorderRadius.vertical(
@@ -242,10 +247,23 @@ class OomuSheet extends StatelessWidget {
               const Divider(color: OomuTokens.border, height: 1, thickness: 1),
             ],
             // ListTile·InkWell 등이 잉크/배경을 그릴 Material 조상을 보장(배경은 투명)
-            Material(type: MaterialType.transparency, child: child),
+            if (scrollable)
+              Flexible(
+                child: SingleChildScrollView(
+                  child:
+                      Material(type: MaterialType.transparency, child: child),
+                ),
+              )
+            else
+              Material(type: MaterialType.transparency, child: child),
           ],
         ),
       ),
+    );
+    if (!scrollable) return sheet;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: sheet,
     );
   }
 }

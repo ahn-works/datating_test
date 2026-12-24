@@ -341,6 +341,7 @@ class _LoginScreenState extends State<LoginScreen>
     OomuSheet.show(
       context: context,
       builder: (ctx) => OomuSheet(
+        scrollable: true,
         title: '비밀번호 재설정',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
