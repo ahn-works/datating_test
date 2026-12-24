@@ -418,7 +418,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                 onPressed: () => Navigator.pop(ctx),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: OomuTokens.s20),
+                padding: const EdgeInsets.fromLTRB(
+                    OomuTokens.s20, OomuTokens.s16, OomuTokens.s20, 0),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,

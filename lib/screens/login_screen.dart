@@ -344,7 +344,7 @@ class _LoginScreenState extends State<LoginScreen>
         title: '비밀번호 재설정',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-              OomuTokens.s20, 0, OomuTokens.s20, OomuTokens.s20),
+              OomuTokens.s20, OomuTokens.s16, OomuTokens.s20, OomuTokens.s20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

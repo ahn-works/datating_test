@@ -306,7 +306,7 @@ class UgcActionSheets {
         title: '$targetType 신고 사유 선택',
         child: Padding(
           padding: const EdgeInsets.fromLTRB(
-              OomuTokens.s20, 0, OomuTokens.s20, OomuTokens.s8),
+              OomuTokens.s20, OomuTokens.s16, OomuTokens.s20, OomuTokens.s8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,

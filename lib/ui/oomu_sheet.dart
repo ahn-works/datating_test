@@ -91,8 +91,8 @@ class OomuSheet extends StatelessWidget {
       builder: (ctx) => OomuSheet(
         title: title,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
-              OomuTokens.pagePadding, OomuTokens.s20),
+          padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding,
+              OomuTokens.s16, OomuTokens.pagePadding, OomuTokens.s20),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
