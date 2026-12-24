@@ -1326,10 +1326,13 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _titleController,
       builder: (context, title, _) {
-        final picked =
-            _pickedPublicSpace?.placeLabel == _locationController.text.trim()
-                ? _pickedPublicSpace
-                : null;
+        // 글자를 고치면 좌표가 지워지므로, 저장될 좌표가 그 공간의 것일 때만 고른 상태다.
+        final space = _pickedPublicSpace;
+        final picked = space != null &&
+                space.lat == _selectedPlaceLat &&
+                space.lng == _selectedPlaceLng
+            ? space
+            : null;
         final show = picked != null ||
             (_selectedPlaceLat == null &&
                 suggestsMeetingRoom(
