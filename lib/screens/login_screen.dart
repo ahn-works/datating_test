@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
+import '../utils/login_options.dart';
 import '../utils/web_redirect_helper.dart';
 import '../widgets/bouncy_tap.dart';
 import '../widgets/oomu_intro_illustrations.dart';
@@ -193,7 +194,9 @@ class _LoginScreenState extends State<LoginScreen>
       } catch (e) {
         if (mounted) {
           _hideLoading();
-          _showToast(e is NaverLoginException ? e.message : '간편 인증 처리 실패: $e');
+          _showToast(e is NaverLoginException || e is KakaoLoginException
+              ? '$e'
+              : '간편 인증 처리 실패: $e');
         }
       }
     });
@@ -722,9 +725,15 @@ class _LoginScreenState extends State<LoginScreen>
       if (!mounted) return;
       if (credential != null) await _navigateHome();
     } on FirebaseAuthException catch (e) {
-      if (mounted &&
-          e.code != 'popup-closed-by-user' &&
-          e.code != 'cancelled-popup-request') {
+      // 사용자가 스스로 닫은 것은 실패로 알리지 않는다(웹 팝업 · 안드로이드/아이폰 로그인 창).
+      const canceled = {
+        'popup-closed-by-user',
+        'cancelled-popup-request',
+        'web-context-canceled',
+        'web-context-cancelled',
+        'canceled',
+      };
+      if (mounted && !canceled.contains(e.code)) {
         _showToast('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.');
       }
     } catch (_) {
@@ -1286,8 +1295,8 @@ class _LoginScreenState extends State<LoginScreen>
               Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 카카오로 시작하기
-                  BouncyTap(
+                  // 카카오로 시작하기 (kakaoLoginEnabled 가 꺼져 있으면 숨긴다, #23)
+                  if (kakaoLoginEnabled) BouncyTap(
                     onTap: _handleKakaoLogin,
                     child: Container(
                       width: double.infinity,
@@ -1316,7 +1325,7 @@ class _LoginScreenState extends State<LoginScreen>
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  if (kakaoLoginEnabled) const SizedBox(height: 8),
 
                   // Google로 시작하기
                   BouncyTap(
@@ -1672,8 +1681,8 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
 
-              // 1. 카카오톡으로 시작하기
-              BouncyTap(
+              // 1. 카카오톡으로 시작하기 (kakaoLoginEnabled 가 꺼져 있으면 숨긴다, #23)
+              if (kakaoLoginEnabled) BouncyTap(
                 onTap: _handleKakaoLogin,
                 child: Container(
                   width: double.infinity,
@@ -1708,7 +1717,7 @@ class _LoginScreenState extends State<LoginScreen>
                   ),
                 ),
               ),
-              const SizedBox(height: OomuTokens.s8),
+              if (kakaoLoginEnabled) const SizedBox(height: OomuTokens.s8),
 
               // 2. 네이버로 시작하기
               BouncyTap(
