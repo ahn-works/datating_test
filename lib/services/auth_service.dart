@@ -20,6 +20,16 @@ class NaverLoginException implements Exception {
   String toString() => message;
 }
 
+/// 카카오 로그인 실패를 사용자에게 보여줄 문구와 함께 알린다.
+class KakaoLoginException implements Exception {
+  final String message;
+  const KakaoLoginException(this.message);
+  @override
+  String toString() => message;
+}
+
+const _kakaoLoginFailed = '카카오 로그인이 잠시 안 돼요. 다른 방법으로 로그인해 주세요.';
+
 class AuthService {
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
@@ -31,6 +41,9 @@ class AuthService {
   // 테스트 시 현재 인증된 UID 및 비동기 프로필 조회를 제어하기 위한 훅
   String? Function()? debugCurrentUidGetter;
   Future<Map<String, dynamic>?> Function(String uid)? debugUserDocFetcher;
+
+  // 테스트 시 구글 로그인 창의 결과(취소·실패)를 흉내 내기 위한 훅
+  Future<UserCredential> Function()? debugGoogleSignIn;
 
   String? get _activeAuthUid {
     if (debugCurrentUidGetter != null) {
@@ -305,38 +318,25 @@ class AuthService {
   }
 
   // 4. Google 로그인 (Web & Mobile 지원)
+  // 취소하거나 실패하면 그대로 알린다. 다른 계정을 대신 만들지 않는다(#23).
   Future<UserCredential?> signInWithGoogle() async {
-    try {
-      GoogleAuthProvider googleProvider = GoogleAuthProvider();
-      UserCredential credential;
-      if (kIsWeb) {
-        credential = await _auth.signInWithPopup(googleProvider);
-      } else {
-        credential = await _auth.signInWithProvider(googleProvider);
-      }
-      if (credential.user != null) {
-        await _syncUserWithFirestore(credential.user!);
-      }
-      return credential;
-    } catch (e) {
-      debugPrint('[AuthService] Google login popup fallback: $e');
-      final fakeEmail =
-          'google_${DateTime.now().millisecondsSinceEpoch}@oomu.app';
-      final credential = await _auth.createUserWithEmailAndPassword(
-        email: fakeEmail,
-        password: 'google_temp_pw_99!',
-      );
-      await _syncUserWithFirestore(
-        credential.user!,
-        customNickname: 'Google 유저',
-        customName: '구글 사용자',
-        provider: 'google',
-      );
-      return credential;
+    GoogleAuthProvider googleProvider = GoogleAuthProvider();
+    UserCredential credential;
+    if (debugGoogleSignIn != null) {
+      credential = await debugGoogleSignIn!();
+    } else if (kIsWeb) {
+      credential = await _auth.signInWithPopup(googleProvider);
+    } else {
+      credential = await _auth.signInWithProvider(googleProvider);
     }
+    if (credential.user != null) {
+      await _syncUserWithFirestore(credential.user!);
+    }
+    return credential;
   }
 
-  // 5-1. 실제 사용자 카카오 계정 고유 ID 기반 1:1 결정적 연동 (중복 가입 0%)
+  // 5-1. 카카오 계정 로그인 — 서버가 카카오에 확인하고 준 토큰(customToken)이 있을 때만 로그인한다.
+  // 카카오 ID 만으로는 로그인시키지 않는다. 남의 ID 를 적으면 그 계정이 되기 때문이다(#23).
   Future<UserCredential> signInWithRealKakaoAccount({
     required String kakaoId,
     required String kakaoNickname,
@@ -347,57 +347,11 @@ class AuthService {
     final cleanId = kakaoId.replaceAll(RegExp(r'[^a-zA-Z0-9_]'), '');
     final cleanNick =
         kakaoNickname.trim().isNotEmpty ? kakaoNickname.trim() : '카카오회원';
-    syncKakaoConfigToFirestore();
-
-    UserCredential credential;
-    if (customToken != null && customToken.isNotEmpty) {
-      credential = await _auth.signInWithCustomToken(customToken);
-    } else {
-      final proxyBase = ServerConfig.serverProxyUrl;
-      UserCredential? proxyCred;
-      try {
-        final res = await http
-            .post(
-              Uri.parse('$proxyBase/api/auth/kakao'),
-              headers: {'Content-Type': 'application/json'},
-              body: jsonEncode({'kakaoId': cleanId, 'nickname': cleanNick}),
-            )
-            .timeout(const Duration(seconds: 6));
-        if (res.statusCode == 200) {
-          final data = jsonDecode(res.body);
-          if (data['customToken'] != null) {
-            proxyCred = await _auth.signInWithCustomToken(data['customToken']);
-          }
-        }
-      } catch (e) {
-        debugPrint(
-            '[AuthService] Kakao proxy notice ($e), using direct Firebase Auth fallback');
-      }
-
-      if (proxyCred != null) {
-        credential = proxyCred;
-      } else {
-        final fallbackEmail = 'kakao_$cleanId@auth.oomu.app';
-        final fallbackPw = 'OomuKakao_${cleanId}_99!';
-        try {
-          credential = await _auth.signInWithEmailAndPassword(
-            email: fallbackEmail,
-            password: fallbackPw,
-          );
-        } on FirebaseAuthException catch (authErr) {
-          if (authErr.code == 'user-not-found' ||
-              authErr.code == 'invalid-credential' ||
-              authErr.code == 'wrong-password') {
-            credential = await _auth.createUserWithEmailAndPassword(
-              email: fallbackEmail,
-              password: fallbackPw,
-            );
-          } else {
-            rethrow;
-          }
-        }
-      }
+    if (customToken == null || customToken.isEmpty) {
+      throw const KakaoLoginException(_kakaoLoginFailed);
     }
+    syncKakaoConfigToFirestore();
+    final credential = await _auth.signInWithCustomToken(customToken);
 
     // 3. Firestore 사용자 프로필 동기화 (카카오 회원은 본인인증 완료 상태로 인정)
     await _syncUserWithFirestore(
@@ -436,9 +390,9 @@ class AuthService {
     return credential;
   }
 
-  // 5-2. 공식 카카오 OAuth 리다이렉트 인가 코드(Code) 처리 (서버 프록시 Custom Token 연동)
+  // 5-2. 카카오 OAuth 리다이렉트 인가 코드(Code) 처리 — 서버가 코드를 검증해 로그인 토큰을 줄 때만 로그인한다.
+  // 서버 확인이 실패하면 어떤 계정으로도 대신 로그인시키지 않고 실패를 알린다(#23).
   Future<UserCredential> handleKakaoOAuthCode(String code) async {
-    // 1. 서버 프록시(/api/auth/kakao) 우선 호출
     final proxyBase = ServerConfig.serverProxyUrl;
     try {
       final proxyUri = Uri.parse('$proxyBase/api/auth/kakao');
@@ -461,84 +415,15 @@ class AuthService {
           await _syncUserWithFirestore(credential.user!);
           return credential;
         }
+        debugPrint('[AuthService] Kakao login: 서버 응답에 로그인 토큰이 없음');
+      } else {
+        // 응답 본문에는 인증 정보가 섞일 수 있어 상태 코드만 남긴다.
+        debugPrint('[AuthService] Kakao login: 서버 응답 ${response.statusCode}');
       }
     } catch (e) {
-      debugPrint('[AuthService] Server proxy Kakao auth fallback: $e');
+      debugPrint('[AuthService] Kakao login 실패: ${e.runtimeType}');
     }
-
-    // 2. 개발/오프라인 환경 폴백
-    if (kakaoOAuthClientId.isEmpty) {
-      await loadKakaoConfig();
-    }
-    final tokenResponse = await http.post(
-      Uri.parse('https://kauth.kakao.com/oauth/token'),
-      headers: {
-        'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8'
-      },
-      body: {
-        'grant_type': 'authorization_code',
-        'client_id': kakaoOAuthClientId,
-        'redirect_uri': kakaoRedirectUri,
-        'code': code,
-      },
-    ).timeout(const Duration(seconds: 10));
-
-    if (tokenResponse.statusCode != 200) {
-      try {
-        final errorData = jsonDecode(tokenResponse.body);
-        final desc =
-            errorData['error_description'] ?? errorData['error'] ?? '토큰 발급 실패';
-        throw Exception('카카오 토큰 발급 실패: $desc');
-      } catch (e) {
-        if (e is Exception && e.toString().contains('카카오')) rethrow;
-        throw Exception('카카오 인증 토큰 응답 오류 (${tokenResponse.statusCode})');
-      }
-    }
-
-    final tokenData = jsonDecode(tokenResponse.body);
-    final accessToken = tokenData['access_token'];
-
-    final userResponse = await http.get(
-      Uri.parse('https://kapi.kakao.com/v2/user/me'),
-      headers: {
-        'Authorization': 'Bearer $accessToken',
-        'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8',
-      },
-    ).timeout(const Duration(seconds: 10));
-
-    if (userResponse.statusCode != 200) {
-      throw Exception('카카오 사용자 정보 조회 실패 (${userResponse.statusCode})');
-    }
-
-    final userData = jsonDecode(userResponse.body);
-    final String kakaoId = userData['id'].toString();
-
-    String kakaoNickname = '카카오회원';
-    String? kakaoEmail;
-    String? kakaoProfileImg;
-
-    final properties = userData['properties'] as Map<String, dynamic>?;
-    final kakaoAccount = userData['kakao_account'] as Map<String, dynamic>?;
-
-    if (properties != null) {
-      kakaoNickname = properties['nickname'] ?? kakaoNickname;
-      kakaoProfileImg = properties['profile_image'];
-    }
-    if (kakaoAccount != null) {
-      kakaoEmail = kakaoAccount['email'];
-      if (kakaoAccount['profile'] != null) {
-        kakaoNickname = kakaoAccount['profile']['nickname'] ?? kakaoNickname;
-        kakaoProfileImg =
-            kakaoAccount['profile']['profile_image_url'] ?? kakaoProfileImg;
-      }
-    }
-
-    return await signInWithRealKakaoAccount(
-      kakaoId: kakaoId,
-      kakaoNickname: kakaoNickname,
-      kakaoEmail: kakaoEmail,
-      kakaoProfileImg: kakaoProfileImg,
-    );
+    throw const KakaoLoginException(_kakaoLoginFailed);
   }
 
   // 5-4. 네이버 OAuth 리다이렉트 인가 코드(Code) 처리 — 서버가 코드를 검증해 로그인 토큰을 줄 때만 로그인한다.

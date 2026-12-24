@@ -18,6 +18,11 @@ on:
       - 'docs/**'
       - 'backup/**'
       - '**.md'
+  # main 보호 규칙이 PR 의 build 통과를 요구한다. PR 에서 돌지 않으면 규칙을 정상 통과할 수 없다.
+  # 문서만 바꾼 PR 도 같은 규칙을 받으므로 paths-ignore 를 두지 않는다.
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 jobs:
@@ -49,7 +54,8 @@ jobs:
       - name: Decide build mode (release needs all 3 secrets)
         id: mode
         run: |
-          if [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEY_PROPERTIES_B64" ] && [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+          # PR 은 빌드되는지만 본다. 서명키는 main 과 수동 실행에서만 쓴다.
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] && [ -n "$ANDROID_KEYSTORE_B64" ] && [ -n "$ANDROID_KEY_PROPERTIES_B64" ] && [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
             echo "release=false" >> "$GITHUB_OUTPUT"
