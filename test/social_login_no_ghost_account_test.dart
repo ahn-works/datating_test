@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:oomu_app/screens/login_screen.dart';
 import 'package:oomu_app/services/auth_service.dart';
+import 'package:oomu_app/utils/login_options.dart';
 
 // #23: 카카오·구글 로그인이 실패하거나 취소돼도 앱이 몰래 다른 계정을 만들던 문제.
 // 카카오는 카카오가 확인해 준 코드를 서버가 받아 준 토큰으로만, 구글은 구글이 확인해 줬을 때만 로그인한다.
@@ -72,6 +74,32 @@ void main() {
         );
       });
     }
+  });
+
+  // 몰래 계정을 만든 뒤 같은 오류를 다시 던지면 위 테스트로는 못 잡는다. 만드는 곳이 하나뿐인지 직접 센다.
+  test('계정을 새로 만드는 곳은 이메일 가입 한 곳뿐이다', () {
+    final src = File('lib/services/auth_service.dart').readAsStringSync();
+    expect('createUserWithEmailAndPassword('.allMatches(src).length, 1);
+    final signUp = src.substring(src.indexOf('signUpWithEmail('));
+    expect(signUp.contains('createUserWithEmailAndPassword('), isTrue);
+  });
+
+  group('이메일 찾기에서 소셜로 가입한 번호 안내', () {
+    test('버튼이 있는 로그인만 그 버튼으로 하라고 안내한다', () {
+      expect(socialAccountGuide({'naver'}),
+          '네이버 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.');
+      expect(socialAccountGuide({'kakao', 'naver'}),
+          '네이버 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.');
+    });
+    test('카카오로만 가입했으면 없는 버튼을 찾게 하지 않는다', () {
+      final guide = socialAccountGuide({'kakao'});
+      expect(guide, contains('지금은 쓸 수 없어요'));
+      expect(guide, isNot(contains('해당 버튼')));
+    });
+    test('카카오를 다시 켜면 전처럼 카카오 버튼으로 안내한다', () {
+      expect(socialAccountGuide({'kakao'}, kakaoEnabled: true),
+          '카카오 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.');
+    });
   });
 
   group('로그인 화면', () {

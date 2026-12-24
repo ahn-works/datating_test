@@ -2452,7 +2452,7 @@ class _LoginScreenState extends State<LoginScreen>
                         ? '고객님의 OOMU 계정 이메일이에요\n(개인정보 보호를 위해 일부를 가렸어요)'
                         : (_feNoAccount
                             ? '이 번호로 가입한 계정을 찾지 못했어요.\n다른 번호로 시도하거나 새로 가입해 주세요.'
-                            : '${_feSocialProviders.map((p) => p == 'kakao' ? '카카오' : p == 'naver' ? '네이버' : '소셜').join('·')} 로그인으로 가입한 번호예요.\n해당 버튼으로 로그인해 주세요.'),
+                            : socialAccountGuide(_feSocialProviders)),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontSize: OomuTokens.fs14, color: colorTextMuted),
