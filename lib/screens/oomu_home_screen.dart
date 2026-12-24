@@ -1413,8 +1413,7 @@ Expanded(
       return false;
     }
 
-    final itemLoc = (item['location'] ?? '').toString();
-    if (!OomuUiHelpers.matchesRegionFilter(_currentLocation, itemLoc)) {
+    if (!OomuUiHelpers.matchesMeetupRegion(_currentLocation, item)) {
       return false;
     }
 
