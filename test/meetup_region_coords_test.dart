@@ -4,7 +4,7 @@ import 'package:oomu_app/screens/home/home_meetup_section.dart';
 import 'package:oomu_app/utils/oomu_ui_helpers.dart';
 
 /// #151 — 검색으로 고른 장소 이름에 동네 글자가 없으면('조선다방') 그 동네
-/// 모임인데도 홈 목록에서 빠졌다. 저장된 좌표가 동네 중심 3km 안이면 보여 준다.
+/// 모임인데도 홈 목록에서 빠졌다. 저장된 좌표가 가리키는 동네에도 같은 지역 규칙을 적용한다.
 const _me = '전남 여수시 화장동'; // 동네 중심 34.7750, 127.6450
 
 Map<String, dynamic> _meetup(String title, String location,
@@ -53,6 +53,31 @@ void main() {
     test('글자가 맞으면 좌표와 상관없이 그대로 보인다', () {
       expect(
           match(_meetup('a', '화장동 카페', lat: 37.5113, lng: 126.9214)), isTrue);
+    });
+  });
+
+  group('동 이름은 낱말 첫머리에서만 일치한다', () {
+    bool match(String me, String place) =>
+        OomuUiHelpers.matchesRegionFilter(me, place);
+
+    test('교동은 서교동·동교동·매교동이 아니다', () {
+      expect(match('전남 여수시 교동', '서울 마포구 서교동'), isFalse);
+      expect(match('전남 여수시 교동', '동교동 보드게임 카페'), isFalse);
+      expect(match('강원 강릉시 교동', '마포구 서교동'), isFalse);
+      expect(match('강원 강릉시 교동', '수원시 매교동'), isFalse);
+    });
+
+    test('같은 동 이름은 그대로 일치한다', () {
+      expect(match('전남 여수시 교동', '교동 시장 골목'), isTrue);
+      expect(match('강원 강릉시 교동', '(교동)짬뽕집'), isTrue);
+      expect(match('전남 여수시 화장동', '여수화장동'), isTrue);
+    });
+
+    test('좌표로 구한 서교동 모임도 교동에는 안 보인다', () {
+      expect(
+          OomuUiHelpers.matchesMeetupRegion('전남 여수시 교동',
+              _meetup('a', '보드게임 카페', lat: 37.5550, lng: 126.9210)),
+          isFalse);
     });
   });
 
