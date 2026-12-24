@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../../ui/oomu_badge.dart';
 import '../../ui/oomu_chip.dart';
+import '../../ui/oomu_empty_state.dart';
 import '../../ui/oomu_tokens.dart';
 import '../../utils/app_image.dart';
 import '../../utils/discovery_load.dart';
@@ -324,7 +325,20 @@ class _HomeDiscoverySectionState extends State<HomeDiscoverySection> {
         ),
 
         // 3. 카드 목록 (기본: PageView 2열 카드 / 펼침: 2열 그리드)
-        if (!_isExpanded) ...[
+        // 고른 분류에 맞는 것이 없으면 빈 칸 대신 안내와 버튼(#57).
+        if (filteredItems.isEmpty)
+          OomuEmptyState(
+            icon: Icons.event_busy_outlined,
+            title: '$_selectedCategory 소식이 아직 없어요',
+            buttonLabel: '전체 보기',
+            // 빈 상태는 분류 칩을 누른 뒤라 카드 페이지는 이미 첫 장이다.
+            onButtonPressed: () => setState(() {
+              _selectedCategory = '전체';
+              _currentPageIndex = 0;
+              _isExpanded = false;
+            }),
+          )
+        else if (!_isExpanded) ...[
           SizedBox(
             height: 290,
             child: PageView.builder(
