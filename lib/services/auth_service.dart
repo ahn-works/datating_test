@@ -215,6 +215,7 @@ class AuthService {
       return;
     }
     if (token == null || token.isEmpty) throw StateError('로그인이 필요해요.');
+    _deletionUnansweredUid = null; // 토큰을 새로 받았으니 계정이 살아 있다
 
     final http.Response response;
     try {
@@ -497,6 +498,7 @@ class AuthService {
   Future<void> signOut() async {
     // 로그아웃 시작 즉시 세션을 무효화하여 진행 중인 이전 비동기 응답이 통과하지 못하도록 차단
     _hasVerifiedAdminClaim = false;
+    _deletionUnansweredUid = null;
     globalData.resetSession();
     if (Firebase.apps.isNotEmpty) {
       await _auth.signOut();

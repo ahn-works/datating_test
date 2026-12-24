@@ -36,14 +36,14 @@ async function wipe() {
 async function seed() {
   const w = {
     [`users/${ME}`]: { nickname: '나', avatarUrl: 'a/me.png', bookmarkedUsers: [PAL], savedMeetupIds: ['m_host'] },
-    [`users/${ME}/private/contact`]: { phone: '01000000001' },
+    [`users/${ME}/private/contact`]: { phone: '01000000000' },
     [`users/${ME}/notifications/n1`]: { title: 't' },
     [`user_states/${ME}`]: { blockedUids: [] },
     [`users/${PAL}`]: { nickname: '이웃', bookmarkedUsers: [ME] },
-    [`users/${PAL}/private/contact`]: { phone: '01000000002' },
+    [`users/${PAL}/private/contact`]: { phone: '01012345678' },
     [`user_states/${PAL}`]: { blockedUids: ['x'] },
-    'phone_verifications/01000000001': { verified: true, dayStart: 1700000000000, lastSentAt: 1700000000000 },
-    'phone_verifications/01000000002': { verified: true, dayStart: 1700000000000, lastSentAt: 1700000000000 },
+    'phone_verifications/01000000000': { verified: true, dayStart: 1700000000000, lastSentAt: 1700000000000 },
+    'phone_verifications/01012345678': { verified: true, dayStart: 1700000000000, lastSentAt: 1700000000000 },
 
     // 내가 연 모임과 채팅방
     'meetups/m_mine': { hostUid: ME, title: '내 모임', participantIds: [ME, PAL], members: [ME, PAL] },
@@ -184,7 +184,7 @@ test('안내한 범위의 내 자료가 모두 지워지고 계정은 마지막�
   assert.deepStrictEqual(deleted, [ME]);
   for (const path of [
     `users/${ME}`, `users/${ME}/private/contact`, `users/${ME}/notifications/n1`, `user_states/${ME}`,
-    'phone_verifications/01000000001',
+    'phone_verifications/01000000000',
     'meetups/m_mine', `meetups/m_mine/applications/${PAL}`, 'chatRooms/m_mine', 'chatRooms/m_mine/messages/1',
     `meetups/m_host/applications/${ME}`, `meetups/m_old/applications/${ME}`, `meetups/m_wait/applications/${ME}`,
     'chatRooms/m_host/messages/2', 'chatRooms/m_host/messages/3', 'chatRooms/r_left/messages/1',
@@ -203,7 +203,7 @@ test('안내한 범위의 내 자료가 모두 지워지고 계정은 마지막�
 test('다른 회원의 자료는 그대로다', async () => {
   await run();
   for (const path of [
-    `users/${PAL}`, `users/${PAL}/private/contact`, `user_states/${PAL}`, 'phone_verifications/01000000002',
+    `users/${PAL}`, `users/${PAL}/private/contact`, `user_states/${PAL}`, 'phone_verifications/01012345678',
     'meetups/m_host', `meetups/m_host/applications/${PAL}`, 'chatRooms/m_host/messages/1', 'chatRooms/r_left/messages/2',
     'community_posts/p_pal', 'community_posts/p_pal/comments/c2', 'notifications/2', 'inquiries/2', 'reports/1',
     `contact_lookup_limits/${PAL}`, `crowd_tags/t1/votes/${PAL}`,
@@ -341,12 +341,33 @@ test('자료가 500건을 넘어도 모두 지운다', async () => {
 // ── 내가 적을 수 있는 값으로 남의 자료를 건드릴 수 없어야 한다(독립 검수 12/24) ──
 
 test('내 연락처에 남의 번호를 적고 탈퇴해도 그 번호의 문자 한도는 풀리지 않는다', async () => {
+  const hour = 3600000;
   const now = Date.now();
-  const victim = { sendsToday: 10, dayStart: now - 3600000, lastSentAt: now - 1000 };
-  await db.doc('phone_verifications/01000000002').set(victim);
-  await db.doc(`users/${ME}/private/contact`).set({ phone: '010-0000-0002' });
+  await db.doc(`users/${ME}/private/contact`).set({ phone: '010-1234-5678' });
+  for (const victim of [
+    { verified: false, sendsToday: 10, dayStart: now - 23 * hour, lastSentAt: now - 22 * hour },
+    { verified: false, sendsToday: 10, dayStart: now - 25 * hour, lastSentAt: now - 2 * hour },
+  ]) {
+    await db.doc('phone_verifications/01012345678').set(victim);
+    await run();
+    assert.deepStrictEqual(await get('phone_verifications/01012345678'), victim);
+    await db.doc(`users/${ME}/private/contact`).set({ phone: '010-1234-5678' });
+  }
+});
+
+test('방금 인증을 마친 내 번호는 가입한 날 탈퇴해도 남지 않는다', async () => {
+  const now = Date.now();
+  await db.doc('phone_verifications/01000000000').set({ verified: true, verifiedAt: now, dayStart: now, lastSentAt: now, sendsToday: 1 });
   await run();
-  assert.deepStrictEqual(await get('phone_verifications/01000000002'), victim);
+  assert.strictEqual(await exists('phone_verifications/01000000000'), false);
+});
+
+test('승인을 기다리던 모임의 이웃 합류 안내는 이름이 같아도 그대로다', async () => {
+  const notice = '🎉 이웃님이 모임장 승인으로 단톡방에 합류했어요!';
+  await db.doc(`meetups/m_wait/applications/${ME}`).update({ nickname: '이웃' });
+  await db.doc('chatRooms/m_wait').set({ hostUid: HOST, participants: [HOST, PAL], lastMessage: notice });
+  await run();
+  assert.strictEqual((await get('chatRooms/m_wait')).lastMessage, notice);
 });
 
 test('방장이 이웃인 채팅방은 같은 id 로 내 모임을 만들어도 지워지지 않는다', async () => {

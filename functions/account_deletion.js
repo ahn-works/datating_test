@@ -9,7 +9,7 @@
 //  - reports: 신고 기록(분쟁 확인용, web/delete_account.html 4번)
 //  - 다른 회원의 문서에 있는 북마크·차단 목록(그 회원의 자료)
 //
-//  - phone_verifications: 최근 24시간 안에 문자를 받은 번호의 발송 횟수(문자 한도가 풀리지 않게)
+//  - phone_verifications: 24시간 안에 문자를 보냈지만 인증을 마치지 않은 번호의 발송 횟수(문자 한도가 풀리지 않게)
 //
 // 내 연락처·신청서·모임 문서의 값은 회원이 직접 적을 수 있다. 그 값만 믿고 남의 문서를 지우지 않는다.
 //
@@ -141,7 +141,7 @@ async function leaveMeetup(db, meetupRef, uid, me) {
       if (typeof (room.data() || {}).members === 'number') roomChange.members = left(room.data().members);
     }
     // 합류할 때의 닉네임은 신청서에만 있어, 신청서를 지우기 전에 안내를 비운다. 빈 미리보기는 leaveRoom 이 채운다.
-    if (isJoinNotice((room.data() || {}).lastMessage, app.nickname)) roomChange.lastMessage = '';
+    if (app.status === 'approved' && isJoinNotice((room.data() || {}).lastMessage, app.nickname)) roomChange.lastMessage = '';
     if (Object.keys(roomChange).length) tx.update(roomRef, roomChange);
     if (application.exists) tx.delete(appRef);
   });
@@ -183,8 +183,9 @@ async function leaveRoom(db, roomRef, uid, me) {
   });
 }
 
-// 연락처의 번호는 회원이 직접 적은 값이라 남의 번호일 수 있다.
-// 문자 한도 기간이 지난 기록만 지운다. 그때는 누구의 번호든 지워도 달라지는 것이 없다.
+// 연락처의 번호는 회원이 직접 적은 값이라 남의 번호일 수 있다. 두 경우에만 지운다.
+//  - verified: 마지막 인증번호를 번호 주인이 맞게 넣었다(문자를 새로 보내면 false 로 돌아간다)
+//  - 문자 한도 기간이 지났다: 누구의 번호든 지워도 달라지는 것이 없다
 async function forgetPhone(db, phone) {
   if (!phone) return;
   const ref = db.collection('phone_verifications').doc(phone);
@@ -192,7 +193,7 @@ async function forgetPhone(db, phone) {
     const data = (await tx.get(ref)).data();
     if (!data) return;
     const last = Math.max(Number(data.dayStart) || 0, Number(data.lastSentAt) || 0);
-    if (Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
+    if (data.verified === true || Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
   });
 }
 

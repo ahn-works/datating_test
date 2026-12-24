@@ -594,15 +594,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (_) => const PopScope(
         canPop: false,
         child: OomuSheet(
-          title: '탈퇴를 처리하고 있어요',
           showHandle: false,
           child: Padding(
-            padding: EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
-                OomuTokens.pagePadding, OomuTokens.s20),
+            padding: EdgeInsets.fromLTRB(OomuTokens.pagePadding, OomuTokens.s24,
+                OomuTokens.pagePadding, OomuTokens.s24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  '탈퇴를 처리하고 있어요',
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs18,
+                    fontWeight: OomuTokens.w700,
+                    color: OomuTokens.textPrimary,
+                  ),
+                ),
+                SizedBox(height: OomuTokens.s8),
                 Text(
                   '사진과 글, 채팅을 지우는 중이에요. 잠시만 기다려 주세요.',
                   style: TextStyle(

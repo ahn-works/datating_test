@@ -107,6 +107,32 @@ void main() {
     expect(globalData.currentUserId.value, 'u_refused');
   });
 
+  // 요청이 끊긴 뒤 계정이 살아 있는 것을 확인했거나 로그아웃했으면, 그 뒤의 만료는 탈퇴와 상관없다.
+  final afterUnanswered = <String, Future<void> Function()>{
+    '서버가 다시 답했으면': () => withServer(() async {
+          await expectLater(authService.deleteAccount(), throwsStateError);
+        }, () async => http.Response('{}', 503)),
+    '로그아웃했다가 다시 들어왔으면': () async {
+      await authService.signOut();
+      globalData.currentUserId.value = 'u1';
+    },
+  };
+  afterUnanswered.forEach((name, step) {
+    test('답을 못 받은 뒤라도 $name 만료를 탈퇴 완료로 보지 않는다', () async {
+      await withServer(() async {
+        await expectLater(authService.deleteAccount(), throwsA(anything));
+      }, () async => throw http.ClientException('끊김'));
+      await step();
+      authService.debugIdToken =
+          () async => throw FirebaseAuthException(code: 'user-token-expired');
+      await withServer(() async {
+        await expectLater(authService.deleteAccount(),
+            throwsA(isA<FirebaseAuthException>()));
+      }, () async => http.Response('{}', 200));
+      expect(globalData.currentUserId.value, 'u1');
+    });
+  });
+
   test('다른 계정이 보냈던 요청으로 이 계정이 지워졌다고 하지 않는다', () async {
     await withServer(() async {
       await expectLater(authService.deleteAccount(), throwsA(anything));
