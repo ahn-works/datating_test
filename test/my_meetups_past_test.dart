@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/utils/my_meetups.dart';
@@ -59,6 +61,17 @@ void main() {
         return {'a': 'pending', 'b': 'approved', 'd': 'pending'}[id];
       });
       expect(found, {'a', 'd'});
+    });
+
+    testWidgets('응답이 없는 한 건 때문에 계속 기다리지 않는다', (tester) async {
+      Set<String>? found;
+      findPending(
+          ['멈춤', 'a'],
+          (id) => id == 'a'
+              ? Future.value('pending')
+              : Completer<String?>().future).then((v) => found = v);
+      await tester.pump(const Duration(seconds: 10));
+      expect(found, {'a'});
     });
   });
 

@@ -50,7 +50,9 @@ Future<Set<String>> findPending(
     Iterable<String> ids, Future<String?> Function(String id) statusOf) async {
   final found = await Future.wait(ids.map((id) async {
     try {
-      return await statusOf(id) == 'pending' ? id : null;
+      // 응답이 없는 한 건 때문에 목록 전체가 로딩에 멈추지 않게 한다.
+      final status = await statusOf(id).timeout(const Duration(seconds: 8));
+      return status == 'pending' ? id : null;
     } catch (e) {
       debugPrint('[my_meetups] 신청 상태 읽기 실패($id): $e');
       return null;
