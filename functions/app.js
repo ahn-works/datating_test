@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
 const admin = require('firebase-admin');
+const { deleteAccount } = require('./account_deletion');
 
 // Initialize Firebase Admin SDK if not already initialized.
 // - Firebase Functions / GCP: 인자 없이 기본 자격으로(기존 동작 그대로).
@@ -917,7 +918,7 @@ async function recordCrowdTag(db, uid, tag, pillar, today = kstDay()) {
     const used = ld.date === today ? (ld.count || 0) : 0;
     if (used >= CROWD_TAG_DAILY_LIMIT) throw Object.assign(new Error('daily limit'), { code: 'limit' });
     const now = Date.now();
-    tx.set(voteRef, { at: now });
+    tx.set(voteRef, { at: now, uid }); // uid: 탈퇴할 때 내 기록을 찾아 지우기 위해(#174)
     tx.set(tagRef, { tag, pillar, count: before + 1, updatedAt: now }, { merge: true });
     tx.set(limitRef, { date: today, count: used + 1 }, { merge: true });
     return { counted: true, count: before + 1 };
@@ -1346,6 +1347,41 @@ app.get('/api/eshare/near/:type', async (req, res) => {
     return res.status(missing ? 503 : 502).json({ error: '공공 공간을 불러오지 못했어요.', code: missing ? 'ESHARE_NOT_CONFIGURED' : 'ESHARE_UPSTREAM' });
   }
   return res.json({ spaces });
+});
+
+// -------------------------------------------------------------
+// 회원탈퇴 (#174)
+// 지울 계정은 로그인 토큰에서만 정한다. 요청 본문의 uid 는 읽지 않는다.
+// 앱에서 직접 지우면 로그인한 지 오래된 계정은 Firebase 가 막아(requires-recent-login)
+// 자료만 사라지고 계정이 남았다. 서버(Admin)는 이 제한을 받지 않는다.
+// -------------------------------------------------------------
+const PHOTO_SERVER_URL = (process.env.OOMU_R2_UPLOAD_URL || 'https://oomu-upload.ansimhyang60.workers.dev').replace(/\/$/, '');
+
+async function deletePhotosOf(authorization) {
+  const response = await fetch(`${PHOTO_SERVER_URL}/api/r2/delete-mine`, {
+    method: 'POST',
+    headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+    body: '{}',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error(`photo server ${response.status}`);
+}
+
+app.post('/api/account/delete', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  try {
+    await deleteAccount({
+      db: getDb(),
+      auth: admin.auth(),
+      uid: req.authUid,
+      deletePhotos: () => deletePhotosOf(req.get('authorization')),
+    });
+    return res.json({ ok: true });
+  } catch (error) {
+    // 문서 경로에 전화번호가 들어 있어 오류 전문은 남기지 않는다.
+    console.error('[Account Delete]', error.code || error.name || 'error');
+    return res.status(503).json({ error: '탈퇴를 끝내지 못했어요. 잠시 후 다시 시도해 주세요.' });
+  }
 });
 
 module.exports = app;
