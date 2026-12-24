@@ -1333,8 +1333,11 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 space.lng == _selectedPlaceLng
             ? space
             : null;
+        // 홈 [+] 는 내 동네 이름을 좌표와 함께 미리 채운다. 그것만으로는 장소를 고른 게 아니다.
+        final onlyNeighborhood = _locationController.text.trim() ==
+            globalData.userLocation.value.trim();
         final show = picked != null ||
-            (_selectedPlaceLat == null &&
+            ((_selectedPlaceLat == null || onlyNeighborhood) &&
                 suggestsMeetingRoom(
                   subCategory: _selectedSubCategory,
                   title: title.text,
