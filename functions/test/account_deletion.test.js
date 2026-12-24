@@ -366,9 +366,24 @@ test('다른 회원이 쓰는 번호면 그 회원이 인증을 마쳤어도 문
   const now = Date.now();
   const victim = { verified: true, sendsToday: 10, dayStart: now - 1000, lastSentAt: now - 1000 };
   await db.doc('phone_verifications/01012345678').set(victim);
-  await db.doc(`users/${ME}/private/contact`).set({ phone: '010-1234-5678' });
-  await run();
-  assert.deepStrictEqual(await get('phone_verifications/01012345678'), victim);
+  for (const mine of [{ contact: '010-1234-5678' }, { contact: '01012345678', x1: '01012345678', x2: '01012345678' }]) {
+    for (const [id, phone] of Object.entries(mine)) await db.doc(`users/${ME}/private/${id}`).set({ phone });
+    await run();
+    assert.deepStrictEqual(await get('phone_verifications/01012345678'), victim);
+  }
+});
+
+test('번호 색인이 없으면 아무것도 지우기 전에 멈춘다', async () => {
+  const before = await snapshot();
+  const noPhoneIndex = new Proxy(db, {
+    get(target, key) {
+      if (key === 'collectionGroup') return (id) => { if (id === 'private') throw new Error('index missing'); return target.collectionGroup(id); };
+      const v = target[key];
+      return typeof v === 'function' ? v.bind(target) : v;
+    },
+  });
+  await assert.rejects(run({ db: noPhoneIndex }));
+  assert.strictEqual(await snapshot(), before);
 });
 
 test('승인을 기다리던 모임의 이웃 합류 안내는 이름이 같아도 그대로다', async () => {

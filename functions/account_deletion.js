@@ -31,6 +31,9 @@ const ownerOf = (data, fields) => fields.map((f) => data[f]).find(Boolean);
 const isJoinNotice = (text, nickname) => Boolean(nickname)
   && String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').startsWith(`${nickname}님이`);
 
+// limit(2): 내 연락처 말고 한 건만 더 있어도 충분하다.
+const contactsWith = (db, phone) => db.collectionGroup('private').where('phone', '==', phone).limit(2);
+
 const uniqueRefs = (refs) => [...new Map(refs.map((r) => [r.path, r])).values()];
 
 async function collect(db, uid) {
@@ -73,6 +76,9 @@ async function collect(db, uid) {
   const gone = new Set(whole.map((r) => r.path));
   const outside = (r) => !gone.has(r.path.split('/').slice(0, 2).join('/'));
 
+  const phone = String((contact.data() || {}).phone || '').replace(/[^0-9]/g, '');
+  if (phone) await contactsWith(db, phone).get(); // forgetPhone 이 쓸 색인이 있는지 지우기 전에 확인한다
+
   return {
     whole,
     joined: uniqueRefs([...joined, ...applications.map((a) => a.parent.parent)]).filter(outside),
@@ -80,7 +86,7 @@ async function collect(db, uid) {
     rooms: uniqueRefs([...memberRooms, ...messages.map((m) => m.parent.parent)]).filter(outside),
     messages: messages.filter(outside),
     single: [...comments.filter(outside), ...notifications, ...inquiries, ...votes],
-    phone: String((contact.data() || {}).phone || '').replace(/[^0-9]/g, ''),
+    phone,
     nickname: String((user.data() || {}).nickname || '').trim(),
     avatar: String((user.data() || {}).avatarUrl || '').trim(),
   };
@@ -192,8 +198,9 @@ async function forgetPhone(db, phone, uid) {
   await db.runTransaction(async (tx) => {
     const data = (await tx.get(ref)).data();
     if (!data) return;
-    const users = await tx.get(db.collectionGroup('private').where('phone', '==', phone).limit(2));
-    const usedByOther = users.docs.some((d) => d.ref.parent.parent.id !== uid);
+    // 회원은 자기 private 아래에 문서를 여러 개 만들 수 있다. 내 contact 한 건이 아니면 모두 다른 회원으로 본다.
+    const contacts = await tx.get(contactsWith(db, phone));
+    const usedByOther = contacts.docs.some((d) => d.ref.path !== `users/${uid}/private/contact`);
     const last = Math.max(Number(data.dayStart) || 0, Number(data.lastSentAt) || 0);
     if ((data.verified === true && !usedByOther) || Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
   });
