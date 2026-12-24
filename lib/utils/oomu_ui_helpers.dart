@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../ui/oomu_theme.dart';
 import '../ui/oomu_tokens.dart';
 import 'global_data.dart';
+import 'location_helper.dart';
 
 /// OOMU 공통 UI/데이터 정규화 헬퍼 및 테마 토큰 (docs/OOMU_UI_GUIDE.md 60-30-10 단일 기준)
 class OomuUiHelpers {
@@ -228,7 +229,8 @@ class OomuUiHelpers {
           p.endsWith('면') ||
           p.endsWith('가')) {
         final stem = p.length > 2 ? p.substring(0, p.length - 1) : p;
-        if (item.contains(p) || (stem.length >= 2 && item.contains(stem))) {
+        if (_containsRegionName(item, p) ||
+            (stem.length >= 2 && item.contains(stem) && stem != p)) {
           return 3;
         }
       }
@@ -315,17 +317,29 @@ class OomuUiHelpers {
           .replaceAll('구', '')
           .replaceAll('군', '')
           .trim();
-      if (item.contains(p) || (clean.length >= 2 && item.contains(clean))) {
+      if (_containsRegionName(item, p) ||
+          (clean.length >= 2 && _containsRegionName(item, clean))) {
         return 2;
       }
     }
 
     for (final p in parts) {
-      if (p.length >= 2 && item.contains(p)) {
+      if (p.length >= 2 && _containsRegionName(item, p)) {
         return 1;
       }
     }
     return 0;
+  }
+
+  /// 동·읍·면·가 이름은 낱말 첫머리에서만 일치시킨다 — '교동'은 '서교동'·'매교동'이
+  /// 아니다(#151). 시·구 이름은 전처럼 어디에 있어도 일치로 본다.
+  static bool _containsRegionName(String text, String name) {
+    final isDong = name.endsWith('동') ||
+        name.endsWith('읍') ||
+        name.endsWith('면') ||
+        name.endsWith('가');
+    if (!isDong) return text.contains(name);
+    return RegExp('(^|[^가-힣])${RegExp.escape(name)}').hasMatch(text);
   }
 
   /// 현재 설정 지역과 아이템 지역이 같은 지역권인지 판정 (지역 미기재 문서는 유지, 타 지역은 제외)
@@ -334,6 +348,21 @@ class OomuUiHelpers {
     final item = itemLocation.trim();
     if (current.isEmpty || item.isEmpty) return true;
     return calculateLocationRelevanceScore(current, item) > 0;
+  }
+
+  /// 모임용 지역 판정. 장소 글자에 동네가 없어도('조선다방') 저장된 좌표가
+  /// 가리키는 동네(3km 안의 가장 가까운 곳)에 글자와 같은 규칙을 적용한다(#151).
+  /// 거리만 보면 옆 구 모임까지 섞이므로 지역 규칙은 하나만 둔다.
+  static bool matchesMeetupRegion(
+      String currentLocation, Map<String, dynamic> meetup) {
+    final location = (meetup['location'] ?? '').toString();
+    if (matchesRegionFilter(currentLocation, location)) return true;
+    final lat = meetup['lat'];
+    final lng = meetup['lng'];
+    if (lat is! num || lng is! num) return false;
+    final dong =
+        LocationHelper.nearestDongName(lat.toDouble(), lng.toDouble());
+    return dong != null && matchesRegionFilter(currentLocation, dong);
   }
 
   /// 12. OOMU 공통 ThemeData (정의는 lib/ui/oomu_theme.dart 단일 원천)

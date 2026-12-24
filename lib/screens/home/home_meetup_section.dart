@@ -119,8 +119,7 @@ class HomeMeetupSection extends StatelessWidget {
       if (globalData.isTargetBlocked(uid: hostUid, nickname: hostName)) {
         return false;
       }
-      final loc = (m['location'] ?? '').toString();
-      return OomuUiHelpers.matchesRegionFilter(currentLocation, loc);
+      return OomuUiHelpers.matchesMeetupRegion(currentLocation, m);
     }).toList();
 
     return Column(
