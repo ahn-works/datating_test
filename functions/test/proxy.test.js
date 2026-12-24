@@ -231,7 +231,7 @@ async function runTests() {
 
   // ── 공유누리(eshare.go.kr) #165 ──
   await test('eshare: 로그인 토큰이 없으면 목록을 주지 않는다(401)', async () => {
-    const r = await request('/api/eshare/spaces/meeting/11440');
+    const r = await request('/api/eshare/near/meeting?lat=34.77&lng=127.64');
     assert.strictEqual(r.status, 401);
   });
 
@@ -267,6 +267,28 @@ async function runTests() {
     const none = app.normalizeEshareSpace({ rsrcNo: 'BA3', rsrcNm: 'x', lot: null, lat: '0', instUrlAddr: 'javascript:alert(1)' });
     assert.deepStrictEqual([none.lat, none.lng, none.reserveUrl], [null, null, '']);
     assert.strictEqual(app.normalizeEshareSpace({ rsrcNo: 'BA4' }), null, '이름이 없으면 버린다');
+  });
+
+  await test('eshare: 전국 목록을 끝 쪽까지 받고, 한 쪽이라도 실패하면 반쪽 목록을 쓰지 않는다', async () => {
+    const page = (n) => ({ ok: true, status: 200, text: async () => JSON.stringify({ data: Array.from({ length: n }, (_, i) => ({ rsrcNo: `A${i}`, rsrcNm: 'x', lat: 37.5, lot: 127 })) }) });
+    const asked = [];
+    const full = await app.scanEshare('010100', 2, 'k', async (_, o) => {
+      const { pageNo } = JSON.parse(o.body); asked.push(pageNo); return page(pageNo <= 2 ? 1000 : 5);
+    });
+    assert.deepStrictEqual(asked, [1, 2, 3, 4]);
+    assert.strictEqual(full.spaces.length, 2010);
+    const half = await app.scanEshare('010100', 2, 'k', async (_, o) => (
+      JSON.parse(o.body).pageNo === 2 ? { ok: false, status: 500, text: async () => '' } : page(1000)));
+    assert.strictEqual(half.spaces, null);
+    assert.strictEqual(half.status, 500);
+  });
+
+  await test('eshare: 가까운 순으로 정렬하고 반경 밖은 뺀다', async () => {
+    const at = (id, lat, lng) => ({ id, name: id, lat, lng });
+    const r = app.nearestEshare([at('far', 34.95, 127.52), at('b', 34.79, 127.65), at('a', 34.776, 127.646)], 34.775, 127.645, 10, 20);
+    assert.deepStrictEqual(r.map((s) => s.id), ['a', 'b']);
+    assert.ok(r[0].distance > 100 && r[0].distance < 200, String(r[0].distance));
+    assert.strictEqual(app.nearestEshare([at('a', 34.776, 127.646), at('b', 34.79, 127.65)], 34.775, 127.645, 10, 1).length, 1);
   });
 
   await test('eshare: 키 이름의 대소문자·밑줄·띄어쓰기가 달라도 찾고, 다른 키는 집지 않는다', async () => {

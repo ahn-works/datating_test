@@ -1171,11 +1171,18 @@ app.get(/^\/api\/gov\/(.+)$/, (req, res) => proxyDataGoKr(req, res));
 // 인증키가 주소 경로에 들어가는 API 라, 주소와 오류 메시지를 로그·응답에 절대 남기지 않는다.
 // 키: 환경변수 ESHARE_API_KEY → Firestore config/api_keys.eshareApiKey
 const ESHARE_HOST = 'https://www.eshare.go.kr/eshare-openapi';
-const ESHARE_TYPES = { meeting: '010100', culture: '010000', parking: '010700' };
-const ESHARE_TTL_MS = 60 * 60 * 1000;
+// 분류코드와 한 번에 부를 쪽수(1000건씩). 2026-12-24 실측: 회의실 5,240건 · 주차장 1,271건.
+// 010000 전체에는 사무실 좌석까지 섞여 있어 공연장·전시장(010400)과 숙박시설(010600)만 쓴다.
+const ESHARE_TYPES = {
+  meeting: { codes: ['010100'], pages: 6 },
+  culture: { codes: ['010400', '010600'], pages: 2 },
+  parking: { codes: ['010700'], pages: 2 },
+};
+const ESHARE_TTL_MS = 12 * 60 * 60 * 1000;
 let eshareKeyCache = { at: 0, key: '', reason: '' };
-let eshareStatusCache = { until: 0, body: null };
-const eshareListCache = new Map();
+const eshareListCache = new Map(); // type → { at, spaces }
+const eshareFailures = new Map(); // type → { at, result }
+const eshareLoading = new Map(); // type → 진행 중인 요청(동시에 여러 번 부르지 않게)
 
 // 콘솔에서 손으로 적은 이름이라 대소문자·띄어쓰기·밑줄이 달라도 찾는다('eshareApiKey', 'eshare_api_key ').
 function eshareKeyFrom(cfg) {
@@ -1247,64 +1254,96 @@ function normalizeEshareSpace(row) {
   };
 }
 
-// GET /api/eshare/status — 연결 상태와 응답 모양만 알려 준다(키 값 없음). 성공하면 한 시간 동안 다시 묻지 않는다.
+// 한 분류의 전국 목록을 끝까지 받는다. 지역 코드 조건은 쓰지 않는다 — 행정구역이 바뀐
+// 여수(전남광주통합특별시)가 0건으로 나왔다(2026-12-24). 한 쪽이라도 실패하면 null.
+async function scanEshare(code, pages, key, fetchImpl = fetch) {
+  const rows = [];
+  for (let first = 1; first <= 30; first += pages) {
+    const got = await Promise.all(Array.from({ length: pages }, (_, i) => (
+      fetchEshare(`rsrc/list/${code}`, { pageNo: first + i, numOfRows: 1000 }, key, fetchImpl))));
+    const failed = got.find((r) => !r.ok);
+    if (failed) return { spaces: null, status: failed.status, code: failed.code };
+    got.forEach((r) => rows.push(...eshareRows(r.json)));
+    if (eshareRows(got[got.length - 1].json).length < 1000) break;
+  }
+  const spaces = rows.map(normalizeEshareSpace).filter((s) => s && s.lat !== null);
+  return { spaces, status: 200, code: '' };
+}
+
+async function loadEshare(type) {
+  const cached = eshareListCache.get(type);
+  if (cached && Date.now() - cached.at < ESHARE_TTL_MS) return { spaces: cached.spaces };
+  // 실패 직후에는 다시 부르지 않는다(하루 호출 한도를 오류로 쓰지 않게).
+  const failure = eshareFailures.get(type);
+  if (failure && Date.now() - failure.at < 5 * 60 * 1000) return cached ? { spaces: cached.spaces } : failure.result;
+  if (!eshareLoading.has(type)) {
+    eshareLoading.set(type, (async () => {
+      const key = await eshareKey();
+      if (!key) return { spaces: null, status: 0, code: 'NOT_CONFIGURED' };
+      const { codes, pages } = ESHARE_TYPES[type];
+      const parts = await Promise.all(codes.map((code) => scanEshare(code, pages, key)));
+      const failed = parts.find((p) => !p.spaces);
+      if (failed) {
+        console.error('[eshare] upstream', type, failed.status, failed.code);
+        eshareFailures.set(type, { at: Date.now(), result: failed });
+        return failed;
+      }
+      const spaces = parts.flatMap((p) => p.spaces);
+      eshareListCache.set(type, { at: Date.now(), spaces });
+      return { spaces };
+    })().finally(() => eshareLoading.delete(type)));
+  }
+  const fresh = await eshareLoading.get(type);
+  // 새로 받기에 실패하면 전에 받아 둔 목록이라도 보여 준다.
+  return fresh.spaces || !cached ? fresh : { spaces: cached.spaces };
+}
+
+function nearestEshare(spaces, lat, lng, maxKm, limit) {
+  const rad = Math.PI / 180;
+  const meters = (s) => {
+    const h = Math.sin((s.lat - lat) * rad / 2) ** 2
+      + Math.cos(lat * rad) * Math.cos(s.lat * rad) * Math.sin((s.lng - lng) * rad / 2) ** 2;
+    return Math.round(12742000 * Math.asin(Math.sqrt(h)));
+  };
+  return spaces.map((s) => ({ ...s, distance: meters(s) }))
+    .filter((s) => s.distance <= maxKm * 1000)
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
+}
+
+// GET /api/eshare/status — 키를 찾았는지와 분류별 건수만 알려 준다(키 값 없음).
 app.get('/api/eshare/status', async (req, res) => {
-  if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
   const key = await eshareKey();
   if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
-  const scan = async (cls) => {
-    const pages = [];
-    for (let first = 1; first <= 25; first += 8) {
-      const got = await Promise.all([0, 1, 2, 3, 4, 5, 6, 7].map((i) => fetchEshare(`rsrc/list/${cls}`, { pageNo: first + i, numOfRows: 1000 }, key)));
-      pages.push(...got);
-      if (got.some((r) => !r.ok || eshareRows(r.json).length < 1000)) break;
-    }
-    return { ok: pages.every((r) => r.ok), spaces: pages.flatMap((r) => eshareRows(r.json)).map(normalizeEshareSpace).filter(Boolean) };
-  };
-  const km = (s) => Math.hypot((s.lat - 34.775) * 111, (s.lng - 127.645) * 91);
-  const lists = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
-    const { ok, spaces } = await scan(cls);
-    const near = spaces.filter((s) => s.lat !== null).map((s) => [Math.round(km(s) * 10) / 10, s.name, s.address]).sort((x, y) => x[0] - y[0]);
-    return [type, { ok, rows: spaces.length, yeosuSi: spaces.filter((s) => s.address.includes('여수시')).length, within10km: near.filter((n) => n[0] <= 10).length, within30km: near.filter((n) => n[0] <= 30).length, nearest: near.slice(0, 25) }];
+  const lists = await Promise.all(Object.keys(ESHARE_TYPES).map(async (type) => {
+    const { spaces, status } = await loadEshare(type);
+    return [type, spaces ? spaces.length : { failed: status }];
   }));
-  const cls = await fetchEshare('rsrc/class/list', { pageNo: 1, numOfRows: 1000 }, key);
-  const detail = await fetchEshare('rsrc/detail', { rsrcNoList: ['HI14N0532120'] }, key);
-  const checks = [...lists,
-    ['classes', { ok: cls.ok, status: cls.status, rows: eshareRows(cls.json).filter((c) => /^01/.test(String(c.rsrcClsCd))).map((c) => [c.rsrcClsCd, c.rsrcClscNm || c.rsrcClsNm, c.useYn]) }],
-    ['detail', { ok: detail.ok, status: detail.status, fields: Object.keys(eshareRows(detail.json)[0] || {}), cls: (eshareRows(detail.json)[0] || {}).rsrcClsNm }]];
-  const body = { configured: true, checkedAt: new Date().toISOString(), checks: Object.fromEntries(checks) };
-  // 실패는 짧게만 기억해 고친 뒤 바로 다시 확인할 수 있게 한다.
-  const allOk = checks.every(([, c]) => c.ok);
-  eshareStatusCache = { until: Date.now() + (allOk ? ESHARE_TTL_MS : 5 * 60 * 1000), body };
-  return res.json(body);
+  return res.json({ configured: true, counts: Object.fromEntries(lists) });
 });
 
-// GET /api/eshare/spaces/<meeting|culture|parking>/<시군구 5자리 코드>  (로그인 필요)
-app.get('/api/eshare/spaces/:type/:region', async (req, res) => {
+// GET /api/eshare/near/<meeting|culture|parking>?lat=&lng=  (로그인 필요) — 10km 안, 가까운 순 20곳
+app.get('/api/eshare/near/:type', async (req, res) => {
   if (!(await requireUser(req, res))) return;
-  const { type, region } = req.params;
-  if (!Object.hasOwn(ESHARE_TYPES, type) || !/^\d{5}$/.test(region)) {
-    return res.status(400).json({ error: '요청 주소가 올바르지 않아요.', code: 'ESHARE_BAD_PATH' });
+  const { type } = req.params;
+  const lat = coordinate(req.query.lat, 32, 40);
+  const lng = coordinate(req.query.lng, 123, 133);
+  if (!Object.hasOwn(ESHARE_TYPES, type) || lat === null || lng === null) {
+    return res.status(400).json({ error: '요청 주소가 올바르지 않아요.', code: 'ESHARE_BAD_REQUEST' });
   }
-  const cacheKey = `${type}/${region}`;
-  const cached = eshareListCache.get(cacheKey);
-  if (cached && Date.now() - cached.at < ESHARE_TTL_MS) return res.json({ spaces: cached.spaces });
-  const key = await eshareKey();
-  if (!key) return res.status(503).json({ error: '공공 공간 연결이 설정되지 않았어요.', code: 'ESHARE_NOT_CONFIGURED' });
-  const r = await fetchEshare(`rsrc/list/${ESHARE_TYPES[type]}`,
-    { pageNo: 1, numOfRows: 100, ctpvCd: region.slice(0, 2), sggCd: region.slice(2) }, key);
-  if (!r.ok) {
-    console.error('[eshare] upstream', type, r.status, r.code);
-    return res.status(502).json({ error: '공공 공간을 불러오지 못했어요.', code: 'ESHARE_UPSTREAM', upstreamStatus: r.status });
+  const { spaces, code } = await loadEshare(type);
+  if (!spaces) {
+    const missing = code === 'NOT_CONFIGURED';
+    return res.status(missing ? 503 : 502).json({ error: '공공 공간을 불러오지 못했어요.', code: missing ? 'ESHARE_NOT_CONFIGURED' : 'ESHARE_UPSTREAM' });
   }
-  const spaces = eshareRows(r.json).map(normalizeEshareSpace).filter(Boolean);
-  eshareListCache.set(cacheKey, { at: Date.now(), spaces });
-  return res.json({ spaces });
+  return res.json({ spaces: nearestEshare(spaces, lat, lng, 10, 20) });
 });
 
 module.exports = app;
 // 테스트용(서버 동작에는 쓰이지 않는다)
 module.exports.fetchEshare = fetchEshare;
+module.exports.scanEshare = scanEshare;
+module.exports.nearestEshare = nearestEshare;
 module.exports.eshareKeyFrom = eshareKeyFrom;
 module.exports.normalizeEshareSpace = normalizeEshareSpace;
 module.exports.buildDataGoKrUrl = buildDataGoKrUrl;
