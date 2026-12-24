@@ -549,31 +549,38 @@ class _ChatScreenState extends State<ChatScreen> {
                                         children: [
                                           Row(
                                             children: [
-                                              Flexible(
-                                                child: Text(
-                                                  title,
-                                                  maxLines: 1,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: const TextStyle(
-                                                    fontSize: OomuTokens.fs16,
-                                                    fontWeight: OomuTokens.w600,
-                                                    color: OomuTokens.textPrimary,
-                                                  ),
+                                              // 제목+인원이 시간 앞까지 쓴다. Spacer 는 남는 폭을 반씩 가져갔다(#149).
+                                              Expanded(
+                                                child: Row(
+                                                  children: [
+                                                    Flexible(
+                                                      child: Text(
+                                                        title,
+                                                        maxLines: 1,
+                                                        overflow:
+                                                            TextOverflow.ellipsis,
+                                                        style: const TextStyle(
+                                                          fontSize: OomuTokens.fs16,
+                                                          fontWeight: OomuTokens.w600,
+                                                          color: OomuTokens.textPrimary,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    if (memberCount > 0) ...[
+                                                      const SizedBox(width: OomuTokens.s4),
+                                                      Text(
+                                                        '$memberCount',
+                                                        style: const TextStyle(
+                                                          fontSize: OomuTokens.fs12,
+                                                          fontWeight: OomuTokens.w600,
+                                                          color: OomuTokens.textMuted,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ],
                                                 ),
                                               ),
-                                              if (memberCount > 0) ...[
-                                                const SizedBox(width: OomuTokens.s4),
-                                                Text(
-                                                  '$memberCount',
-                                                  style: const TextStyle(
-                                                    fontSize: OomuTokens.fs12,
-                                                    fontWeight: OomuTokens.w600,
-                                                    color: OomuTokens.textMuted,
-                                                  ),
-                                                ),
-                                              ],
-                                              const Spacer(),
+                                              const SizedBox(width: OomuTokens.s8),
                                               Text(
                                                 timeText,
                                                 style: const TextStyle(
