@@ -222,6 +222,22 @@ class OomuUiHelpers {
         .where((s) => s.isNotEmpty)
         .toList();
 
+    // 여수 생활권 판정. 다른 시·군·구가 앞에 적혀 있으면('창원시 성산구',
+    // '마포구 성산동') 낱말이 들어 있어도 여수가 아니다(#160).
+    final currentIsYeosu = _isYeosuArea(current);
+    final city = _cityName(current);
+    final itemAddress = _bracketAddress(item) ?? item;
+    final itemIsYeosu = _isYeosuArea(item) &&
+        (currentIsYeosu || city == null || !itemAddress.contains(city));
+    // 동 이름이 같아도('교동') 다른 지역 사용자에게 여수 장소는 보이지 않는다.
+    // 상호의 '여수'('여수밤바다')가 아니라 주소가 여수라고 말할 때만이다.
+    if (!currentIsYeosu &&
+        itemIsYeosu &&
+        itemAddress.split(RegExp(r'\s+')).take(2).any(
+            (word) => word == '여수' || word == '여수시')) {
+      return 0;
+    }
+
     // 1. Exact dong/eup/myeon/ga match -> Score 3
     for (final p in parts.reversed) {
       if (p.endsWith('동') ||
@@ -237,22 +253,8 @@ class OomuUiHelpers {
     }
 
     // 2. City / District / Cluster match -> Score 2
-    const yeosuCluster = [
-      '여수',
-      '화장',
-      '학동',
-      '웅천',
-      '여서',
-      '선소',
-      '무선',
-      '성산',
-      '해양공원',
-      '신기동'
-    ];
     const mapoCluster = ['마포', '서교', '연남', '망원', '합정', '상수', '홍대'];
 
-    final bool currentIsYeosu = yeosuCluster.any((k) => current.contains(k));
-    final bool itemIsYeosu = yeosuCluster.any((k) => item.contains(k));
     if (currentIsYeosu) {
       return itemIsYeosu ? 2 : 0;
     }
@@ -329,6 +331,73 @@ class OomuUiHelpers {
       }
     }
     return 0;
+  }
+
+  static const _yeosuCluster = [
+    '여수',
+    '화장',
+    '학동',
+    '웅천',
+    '여서',
+    '선소',
+    '무선',
+    '성산',
+    '해양공원',
+    '신기동'
+  ];
+
+  static bool _isYeosuArea(String text) {
+    final address = _bracketAddress(text) ?? text;
+    final district = _districtOf(address);
+    if (district != null && district != '여수시') return false;
+    return _yeosuCluster.any(address.contains);
+  }
+
+  /// 저장 형식 "상호 (시도 시군구 동)" 의 괄호 안 주소. 주소가 없으면 null.
+  static String? _bracketAddress(String text) {
+    for (final match in RegExp(r'\(([^()]+)\)').allMatches(text)) {
+      final inner = match.group(1)!.trim();
+      final words = inner.split(RegExp(r'\s+'));
+      // 안내글('우천시 실내')이 아니라 주소일 때만: 도·광역시로 시작하거나
+      // 시·군·구 다음 낱말이 동·읍·면·구.
+      final looksLikeAddress = _provinceWords.contains(words.first) ||
+          _provinceName.hasMatch(words.first) ||
+          (words.length > 1 && RegExp(r'[동읍면구]$').hasMatch(words[1]));
+      if (looksLikeAddress && _districtOf(inner) != null) return inner;
+    }
+    return null;
+  }
+
+  static const _provinceWords = {
+    '서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기',
+    '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주',
+  };
+  static final _provinceName = RegExp(
+      r'^(경기도|강원도|제주도|(충청|전라|경상)[남북]도|.+(특별시|광역시|특별자치시|특별자치도))$');
+
+  /// 주소 앞자리의 시·군·구 낱말('성산구', '창원시'). 도·광역시 이름은 건너뛴다.
+  /// 장소 이름('바다낚시')을 행정구역으로 보지 않도록 앞자리 하나만 본다.
+  static String? _districtOf(String location) {
+    final words = location.split(RegExp(r'\s+'));
+    final i = _provinceWords.contains(words.first) ||
+            _provinceName.hasMatch(words.first)
+        ? 1
+        : 0;
+    if (words.length <= i) return null;
+    final word = words[i];
+    if (const {'중구', '동구', '서구', '남구', '북구'}.contains(word)) return word;
+    final isDistrict = word.length >= 3 &&
+        RegExp(r'^[가-힣]+[시군구]$').hasMatch(word) &&
+        !RegExp(r'(입구|출구|지구|항구|축구|농구|야구|당구|탁구|낚시|문구|장군|친구|도시|전시)$')
+            .hasMatch(word);
+    return isDistrict ? word : null;
+  }
+
+  /// '창원시' → '창원'. 시가 아니면 null.
+  static String? _cityName(String location) {
+    final district = _districtOf(location);
+    if (district == null || !district.endsWith('시')) return null;
+    return district.substring(0, district.length - 1);
   }
 
   /// 동·읍·면·가 이름은 낱말 첫머리에서만 일치시킨다 — '교동'은 '서교동'·'매교동'이
