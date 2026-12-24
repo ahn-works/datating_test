@@ -306,6 +306,24 @@ async function runTests() {
     assert.strictEqual(failed, null);
   });
 
+  await test('eshare: 상세 분류는 20곳씩 나눠 묻고, 일부만 실패하면 받은 곳은 보여 준다', async () => {
+    const spaces = Array.from({ length: 45 }, (_, i) => ({ id: `split${i}` }));
+    const sizes = [];
+    const kept = await app.keepEshareClasses(spaces, /^010[46]/, 'k', async (_, o) => {
+      const ids = JSON.parse(o.body).rsrcNoList;
+      sizes.push(ids.length);
+      if (ids.includes('split20')) return { ok: false, status: 500, text: async () => '' };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: ids.map((id) => ({ rsrcNo: id, rsrcClsCd: '010401' })) }) };
+    });
+    assert.deepStrictEqual(sizes, [20, 20, 5]);
+    assert.strictEqual(kept.length, 25);
+    // 실패한 20곳은 '분류 없음'으로 굳히지 않고 다음에 다시 묻는다.
+    const again = await app.keepEshareClasses(spaces, /^010[46]/, 'k', async (_, o) => ({
+      ok: true, status: 200, text: async () => JSON.stringify({ data: JSON.parse(o.body).rsrcNoList.map((id) => ({ rsrcNo: id, rsrcClsCd: '010601' })) }),
+    }));
+    assert.strictEqual(again.length, 45);
+  });
+
   await test('eshare: 키 이름의 대소문자·밑줄·띄어쓰기가 달라도 찾고, 다른 키는 집지 않는다', async () => {
     assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x', eshareApiKey: ' k1 ' }), 'k1');
     assert.strictEqual(app.eshareKeyFrom({ 'Eshare_API_key ': 'k2' }), 'k2');

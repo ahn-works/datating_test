@@ -1311,14 +1311,22 @@ function nearestEshare(spaces, lat, lng, maxKm, limit) {
     .slice(0, limit);
 }
 
-// 분류코드가 맞는 곳만 남긴다. 아직 모르는 분류만 상세 API 에 한 번(최대 100곳) 묻는다.
+// 분류코드가 맞는 곳만 남긴다. 아직 모르는 곳만 상세 API 에 묻는다. 100곳을 한 번에 물으면
+// 8초를 넘겨(2026-12-24 마포) 20곳씩 나눠 동시에 묻는다. 전부 실패하면 null.
 async function keepEshareClasses(spaces, classes, key, fetchImpl = fetch) {
-  const unknown = spaces.map((s) => s.id).filter((id) => !eshareClassCache.has(id)).slice(0, 100);
-  if (unknown.length) {
-    const r = await fetchEshare('rsrc/detail', { rsrcNoList: unknown }, key, fetchImpl);
-    if (!r.ok) return null;
-    unknown.forEach((id) => eshareClassCache.set(id, ''));
+  const unknown = spaces.map((s) => s.id).filter((id) => !eshareClassCache.has(id));
+  const groups = [];
+  for (let i = 0; i < unknown.length; i += 20) groups.push(unknown.slice(i, i + 20));
+  const failed = (await Promise.all(groups.map(async (ids) => {
+    const r = await fetchEshare('rsrc/detail', { rsrcNoList: ids }, key, fetchImpl);
+    if (!r.ok) return r;
+    ids.forEach((id) => eshareClassCache.set(id, ''));
     eshareRows(r.json).forEach((d) => eshareClassCache.set(String(d.rsrcNo), String(d.rsrcClsCd || '')));
+    return null;
+  }))).filter(Boolean);
+  if (failed.length) {
+    console.error('[eshare] detail', `${failed.length}/${groups.length}`, failed[0].status, failed[0].code);
+    if (failed.length === groups.length) return null;
   }
   return spaces.filter((s) => classes.test(eshareClassCache.get(s.id) || ''));
 }
