@@ -17,6 +17,7 @@ import '../services/r2_storage_service.dart';
 import '../utils/global_data.dart';
 import '../utils/meetup_schedule.dart';
 import '../utils/meetup_member_options.dart';
+import '../utils/oomu_ui_helpers.dart';
 import '../utils/public_spaces.dart';
 import 'login_screen.dart';
 import 'oomu_chat_room_screen.dart';
@@ -598,6 +599,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'location': locText,
         'lat': saveLat,
         'lng': saveLng,
+        ...OomuUiHelpers.meetupHostRegion(
+            saveLat, saveLng, globalData.userLocation.value),
         'category': _selectedSubCategory,
         'mainCategory': _selectedMainCategory,
         'vibe': _selectedVibe,

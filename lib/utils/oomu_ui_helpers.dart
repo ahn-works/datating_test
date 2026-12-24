@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
+import '../data/korea_districts.dart';
 import '../ui/oomu_theme.dart';
 import '../ui/oomu_tokens.dart';
 import 'global_data.dart';
@@ -428,10 +429,30 @@ class OomuUiHelpers {
     if (matchesRegionFilter(currentLocation, location)) return true;
     final lat = meetup['lat'];
     final lng = meetup['lng'];
-    if (lat is! num || lng is! num) return false;
+    if (lat is! num || lng is! num) {
+      final hostRegion = (meetup['hostRegion'] ?? '').toString().trim();
+      if (hostRegion.isEmpty) return false;
+      final hostDistricts = districtsIn(hostRegion);
+      // 장소에 다른 시·군·구를 적었으면 만든 사람의 동네가 아니다.
+      if (districtsIn(location).any((d) => !hostDistricts.contains(d))) {
+        return false;
+      }
+      // 동·구 이름만 같은 다른 도시로 섞이지 않게 한다.
+      if (sameDistrict(currentLocation, hostRegion) == false) return false;
+      return matchesRegionFilter(currentLocation, hostRegion);
+    }
     final dong =
         LocationHelper.nearestDongName(lat.toDouble(), lng.toDouble());
     return dong != null && matchesRegionFilter(currentLocation, dong);
+  }
+
+  /// 새 모임에 함께 저장할 만든 사람의 동네. 장소 검색 없이 가게 이름만 적어
+  /// 좌표가 없을 때만 저장한다 — 없으면 만든 사람의 홈에서도 빠진다(#151).
+  static Map<String, String> meetupHostRegion(
+      double? lat, double? lng, String userLocation) {
+    final region = userLocation.trim();
+    if ((lat != null && lng != null) || region.isEmpty) return const {};
+    return {'hostRegion': region};
   }
 
   /// 12. OOMU 공통 ThemeData (정의는 lib/ui/oomu_theme.dart 단일 원천)
