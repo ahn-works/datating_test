@@ -4,6 +4,8 @@ import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
 import '../utils/global_data.dart';
 import '../utils/meetup_member_helper.dart';
+import '../utils/my_meetups.dart';
+import '../widgets/my_past_meetups.dart';
 import 'oomu_home_screen.dart';
 import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
@@ -33,6 +35,10 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
   final Color destructiveColor = OomuTokens.error;
 
   late TabController _tabController;
+
+  // 승인 대기 신청(#132). 확인할 모임이 바뀔 때만 다시 읽는다(다시 그릴 때마다 읽지 않게).
+  Future<Set<String>>? _pending;
+  String _pendingKey = '';
 
   @override
   void initState() {
@@ -114,6 +120,24 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
     };
   }
 
+  Future<Set<String>> _pendingAmong(String uid, List<String> ids) {
+    final key = '$uid ${([...ids]..sort()).join(',')}';
+    if (_pending == null || key != _pendingKey) {
+      _pendingKey = key;
+      _pending = findPending(
+          ids,
+          (id) async => (await FirebaseFirestore.instance
+                  .collection('meetups')
+                  .doc(id)
+                  .collection('applications')
+                  .doc(uid)
+                  .get())
+              .data()?['status']
+              ?.toString());
+    }
+    return _pending!;
+  }
+
   Widget _buildMyMeetupList({required bool isHosting}) {
     final currentUid = globalData.currentUserId.value.trim();
     final currentNick = globalData.userNickname.value.trim();
@@ -133,6 +157,7 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
             ? const <QueryDocumentSnapshot>[]
             : (snapshot.data?.docs ?? const <QueryDocumentSnapshot>[]);
         final List<Map<String, dynamic>> meetups = [];
+        final List<Map<String, dynamic>> others = [];
         // 새로 만든 모임이 맨 아래로 밀려 안 보이는 문제: 최근 생성순으로 정렬
         final sortedDocs = [...docs]..sort((a, b) => compareMeetupCreatedAtDesc(
             (a.data() as Map)['createdAt'], (b.data() as Map)['createdAt']));
@@ -158,214 +183,266 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
             if (MeetupMemberHelper.isGuestMember(data,
                     uid: currentUid, nick: currentNick) &&
                 !oomuChatStore.isRoomLeft(doc.id)) {
-              meetups.add(_formatMeetup(data));
+              // 날짜로 나누기 전이라 화면용 기본값('이번 주말 저녁')을 아직 채우지 않는다.
+              meetups.add(data);
+            } else {
+              others.add(data);
             }
           }
         }
 
-        if (meetups.isEmpty) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.event_available_outlined,
-                      size: 56, color: textSecondary.withValues(alpha: 0.4)),
-                  const SizedBox(height: 16),
-                  Text(
-                    isHosting ? '개설한 모임이 없습니다.' : '참여 중인 모임이 없습니다.',
+        if (isHosting) return _buildMeetupCards(meetups, isHosting: true);
+
+        final candidates =
+            pendingCandidates(others, uid: currentUid, nick: currentNick);
+        return FutureBuilder<Set<String>>(
+          future: _pendingAmong(
+              currentUid, [for (final m in candidates) m['id'].toString()]),
+          builder: (context, pending) {
+            final waiting = pending.data ?? const <String>{};
+            final groups = splitMyMeetups(
+                [...meetups, ...candidates.where((m) => waiting.contains(m['id']))]);
+            if (groups.upcoming.isEmpty &&
+                groups.past.isEmpty &&
+                pending.connectionState != ConnectionState.done) {
+              return const Center(
+                  child: CircularProgressIndicator(color: OomuTokens.coral));
+            }
+            return _buildMeetupCards(
+              groups.upcoming.map(_formatMeetup).toList(),
+              isHosting: false,
+              past: groups.past.map(_formatMeetup).toList(),
+              pendingIds: waiting,
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildMeetupCards(
+    List<Map<String, dynamic>> meetups, {
+    required bool isHosting,
+    List<Map<String, dynamic>> past = const [],
+    Set<String> pendingIds = const {},
+  }) {
+    if (meetups.isEmpty && past.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.event_available_outlined,
+                  size: 56, color: textSecondary.withValues(alpha: 0.4)),
+              const SizedBox(height: 16),
+              Text(
+                isHosting ? '개설한 모임이 없습니다.' : '참여 중인 모임이 없습니다.',
+                style: TextStyle(
+                    fontSize: OomuTokens.fs16,
+                    fontWeight: FontWeight.bold,
+                    color: textPrimary),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '동네 이웃들과 함께할 새로운 모임을 찾아보세요!',
+                style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              const OOMUHomeScreen(initialTab: 0)));
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: OomuTokens.coral,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 20, vertical: 12),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(OomuTokens.r12)),
+                ),
+                child: const Text('모임 둘러보기',
                     style: TextStyle(
-                        fontSize: OomuTokens.fs16,
+                        color: Colors.white,
                         fontWeight: FontWeight.bold,
-                        color: textPrimary),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '동네 이웃들과 함께할 새로운 모임을 찾아보세요!',
-                    style: TextStyle(fontSize: OomuTokens.fs13, color: textSecondary),
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton(
-                    onPressed: () {
-                      Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) =>
-                                  const OOMUHomeScreen(initialTab: 0)));
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: OomuTokens.coral,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 20, vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(OomuTokens.r12)),
+                        fontSize: OomuTokens.fs13)),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(
+          24, 24, 24, OomuTokens.listBottomWithTabs),
+      itemCount: meetups.length + (past.isEmpty ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (index == meetups.length) {
+          return MyPastMeetups(
+            meetups: past,
+            onTap: (meetup) => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => OOMUDetailScreen(meetup: meetup))),
+          );
+        }
+        final meetup = meetups[index];
+        final isPending = pendingIds.contains(meetup['id']);
+        return GestureDetector(
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => OOMUDetailScreen(meetup: meetup))),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 24),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(OomuTokens.r24),
+                border: Border.all(color: OomuTokens.border),
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.02),
+                      blurRadius: 20,
+                      offset: const Offset(0, 10))
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 120,
+                    decoration: BoxDecoration(
+                      borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(OomuTokens.r24)),
+                      image: DecorationImage(
+                          image: appImg(meetup['imageUrl']),
+                          fit: BoxFit.cover),
                     ),
-                    child: const Text('모임 둘러보기',
-                        style: TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: OomuTokens.fs13)),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(OomuTokens.r24)),
+                        gradient: LinearGradient(
+                            colors: [
+                              Colors.black.withValues(alpha: 0.5),
+                              Colors.transparent
+                            ],
+                            begin: Alignment.topCenter,
+                            end: Alignment.center),
+                      ),
+                      padding: const EdgeInsets.all(16),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.95),
+                                borderRadius: BorderRadius.circular(OomuTokens.r8)),
+                            child: Text(
+                                (meetup['category'] ?? '모임').toString(),
+                                style: TextStyle(
+                                    color: textPrimary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: OomuTokens.fs12)),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                  (meetup['title'] ?? '').toString(),
+                                  style: TextStyle(
+                                      fontSize: OomuTokens.fs18,
+                                      fontWeight: FontWeight.w700,
+                                      color: textPrimary),
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis),
+                            ),
+                            Container(
+                              margin: const EdgeInsets.only(left: 12),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 10, vertical: 6),
+                              decoration: BoxDecoration(
+                                  color: isHosting
+                                      ? surfaceColor
+                                      : isPending
+                                          ? OomuTokens.warningBg
+                                          : OomuTokens.infoBg,
+                                  borderRadius: BorderRadius.circular(OomuTokens.r8)),
+                              child: Text(
+                                  isHosting
+                                      ? (meetup['status'] ?? '모집 중').toString()
+                                      : isPending
+                                          ? '승인 대기'
+                                          : '참여 확정',
+                                  style: TextStyle(
+                                      fontSize: OomuTokens.fs12,
+                                      color: isHosting || isPending
+                                          ? textPrimary
+                                          : OomuTokens.info,
+                                      fontWeight: FontWeight.bold)),
+                            )
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          children: [
+                            Icon(Icons.location_on_outlined,
+                                size: 16, color: textSecondary),
+                            const SizedBox(width: 4),
+                            Text((meetup['location'] ?? '').toString(),
+                                style: TextStyle(
+                                    fontSize: OomuTokens.fs13, color: textSecondary)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.access_time,
+                                    size: 16, color: textSecondary),
+                                const SizedBox(width: 4),
+                                Text((meetup['date'] ?? '').toString(),
+                                    style: TextStyle(
+                                        fontSize: OomuTokens.fs13,
+                                        color: textSecondary)),
+                              ],
+                            ),
+                            Text(
+                                '${MeetupMemberHelper.formatMembersLabel(meetup)} 참여중',
+                                style: TextStyle(
+                                    fontSize: OomuTokens.fs13,
+                                    color: textSecondary,
+                                    fontWeight: FontWeight.bold)),
+                          ],
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ),
-          );
-        }
-
-        return ListView.builder(
-          padding: const EdgeInsets.fromLTRB(
-              24, 24, 24, OomuTokens.listBottomWithTabs),
-          itemCount: meetups.length,
-          itemBuilder: (context, index) {
-            final meetup = meetups[index];
-            return GestureDetector(
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => OOMUDetailScreen(meetup: meetup))),
-                child: Container(
-                  margin: const EdgeInsets.only(bottom: 24),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(OomuTokens.r24),
-                    border: Border.all(color: OomuTokens.border),
-                    boxShadow: [
-                      BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.02),
-                          blurRadius: 20,
-                          offset: const Offset(0, 10))
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        height: 120,
-                        decoration: BoxDecoration(
-                          borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(OomuTokens.r24)),
-                          image: DecorationImage(
-                              image: appImg(meetup['imageUrl']),
-                              fit: BoxFit.cover),
-                        ),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(OomuTokens.r24)),
-                            gradient: LinearGradient(
-                                colors: [
-                                  Colors.black.withValues(alpha: 0.5),
-                                  Colors.transparent
-                                ],
-                                begin: Alignment.topCenter,
-                                end: Alignment.center),
-                          ),
-                          padding: const EdgeInsets.all(16),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                    color: Colors.white.withValues(alpha: 0.95),
-                                    borderRadius: BorderRadius.circular(OomuTokens.r8)),
-                                child: Text(
-                                    (meetup['category'] ?? '모임').toString(),
-                                    style: TextStyle(
-                                        color: textPrimary,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: OomuTokens.fs12)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                      (meetup['title'] ?? '').toString(),
-                                      style: TextStyle(
-                                          fontSize: OomuTokens.fs18,
-                                          fontWeight: FontWeight.w700,
-                                          color: textPrimary),
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis),
-                                ),
-                                Container(
-                                  margin: const EdgeInsets.only(left: 12),
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                      color: isHosting
-                                          ? surfaceColor
-                                          : OomuTokens.infoBg,
-                                      borderRadius: BorderRadius.circular(OomuTokens.r8)),
-                                  child: Text(
-                                      (meetup['status'] ?? '참여 확정').toString(),
-                                      style: TextStyle(
-                                          fontSize: OomuTokens.fs12,
-                                          color: isHosting
-                                              ? textPrimary
-                                              : accentColor,
-                                          fontWeight: FontWeight.bold)),
-                                )
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                            Row(
-                              children: [
-                                Icon(Icons.location_on_outlined,
-                                    size: 16, color: textSecondary),
-                                const SizedBox(width: 4),
-                                Text((meetup['location'] ?? '').toString(),
-                                    style: TextStyle(
-                                        fontSize: OomuTokens.fs13, color: textSecondary)),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(Icons.access_time,
-                                        size: 16, color: textSecondary),
-                                    const SizedBox(width: 4),
-                                    Text((meetup['date'] ?? '').toString(),
-                                        style: TextStyle(
-                                            fontSize: OomuTokens.fs13,
-                                            color: textSecondary)),
-                                  ],
-                                ),
-                                Text(
-                                    '${MeetupMemberHelper.formatMembersLabel(meetup)} 참여중',
-                                    style: TextStyle(
-                                        fontSize: OomuTokens.fs13,
-                                        color: textSecondary,
-                                        fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ));
-          },
-        );
+            ));
       },
     );
   }
