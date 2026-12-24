@@ -1252,24 +1252,36 @@ app.get('/api/eshare/status', async (req, res) => {
   if (eshareStatusCache.body && Date.now() < eshareStatusCache.until) return res.json(eshareStatusCache.body);
   const key = await eshareKey();
   if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
-  const region = { ctpvCd: '11', sggCd: '440' };
-  const checks = await Promise.all(Object.entries(ESHARE_TYPES).map(async ([type, cls]) => {
-    const r = await fetchEshare(`rsrc/list/${cls}`, { pageNo: 1, numOfRows: 100, ...region }, key);
+  const mapo = { ctpvCd: '11', sggCd: '440' };
+  const yeosu = { ctpvCd: '46', sggCd: '130' };
+  const probes = {
+    meetingMapo: ['meeting', { numOfRows: 100, ...mapo }],
+    meetingYeosu: ['meeting', { numOfRows: 100, ...yeosu }],
+    parkingYeosu: ['parking', { numOfRows: 100, ...yeosu }],
+    parkingAll: ['parking', { numOfRows: 1000 }],
+    cultureAll: ['culture', { numOfRows: 1000 }],
+    cultureAll2: ['culture', { numOfRows: 1000, pageNo: 2 }],
+  };
+  const checks = await Promise.all(Object.entries(probes).map(async ([name, [type, query]]) => {
+    const r = await fetchEshare(`rsrc/list/${ESHARE_TYPES[type]}`, { pageNo: 1, ...query }, key);
     const rows = eshareRows(r.json);
-    const meta = Object.fromEntries(Object.entries((!Array.isArray(r.json) && r.json) || {})
-      .filter(([, v]) => v === null || typeof v !== 'object'));
     const spaces = rows.map(normalizeEshareSpace).filter(Boolean);
-    return [type, {
+    const byArea = {};
+    for (const s of spaces) {
+      const area = s.address.split(/\s+/).slice(0, 2).join(' ');
+      byArea[area] = (byArea[area] || 0) + 1;
+    }
+    return [name, {
       ok: r.ok,
       status: r.status,
       code: r.code,
-      meta,
       rows: rows.length,
       withCoords: spaces.filter((s) => s.lat !== null).length,
       withReserveUrl: spaces.filter((s) => s.reserveUrl).length,
       withImage: spaces.filter((s) => s.imageUrl).length,
-      inRegion: rows.filter((x) => String((x && x.addr) || '').includes('마포')).length,
-      sample: rows[0] || null,
+      areas: Object.keys(byArea).length,
+      topAreas: Object.entries(byArea).sort((x, y) => y[1] - x[1]).slice(0, 6),
+      sample: spaces.slice(0, 3).map((s) => [s.name, s.address]),
     }];
   }));
   const body = { configured: true, checkedAt: new Date().toISOString(), checks: Object.fromEntries(checks) };
