@@ -1341,18 +1341,13 @@ async function eshareNear(type, lat, lng) {
   return near ? { spaces: near.slice(0, 20) } : { spaces: null, status: 502, code: 'DETAIL' };
 }
 
-// GET /api/eshare/status — 키를 찾았는지와 두 동네의 건수만 알려 준다(키 값 없음).
+// GET /api/eshare/status — 키를 찾았는지와 이미 받아 둔 건수만 알려 준다(키 값 없음).
+// 로그인 없이 열리므로 공유누리를 부르지 않는다(하루 1,000회 한도 보호).
 app.get('/api/eshare/status', async (req, res) => {
   const key = await eshareKey();
   if (!key) return res.json({ configured: false, reason: eshareKeyCache.reason });
-  const near = {};
-  for (const [name, lat, lng] of [['여수시 화장동', 34.775, 127.645], ['마포구 서교동', 37.555, 126.921]]) {
-    near[name] = Object.fromEntries(await Promise.all(Object.keys(ESHARE_TYPES).map(async (type) => {
-      const { spaces, status, code } = await eshareNear(type, lat, lng);
-      return [type, spaces ? spaces.length : { failed: status, code }];
-    })));
-  }
-  return res.json({ configured: true, near });
+  const loaded = Object.fromEntries([...eshareListCache].map(([type, c]) => [type, c.spaces.length]));
+  return res.json({ configured: true, loaded });
 });
 
 // GET /api/eshare/near/<meeting|culture|parking>?lat=&lng=  (로그인 필요) — 10km 안, 가까운 순 20곳
