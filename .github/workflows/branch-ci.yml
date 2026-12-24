@@ -96,8 +96,9 @@ jobs:
       - name: Firestore rules emulator tests
         run: npm test
 
+      # functions/package-lock.json 이 package.json 과 어긋나 npm ci 가 거부한다. 서버 배포(Vercel)와 같이 npm install 을 쓴다.
       - name: Install server dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-save --no-audit --no-fund
         working-directory: functions
 
       - name: Account deletion emulator tests

@@ -9,21 +9,27 @@
 //  - reports: 신고 기록(분쟁 확인용, web/delete_account.html 4번)
 //  - 다른 회원의 문서에 있는 북마크·차단 목록(그 회원의 자료)
 //
+//  - phone_verifications: 최근 24시간 안에 문자를 받은 번호의 발송 횟수(문자 한도가 풀리지 않게)
+//
+// 내 연락처·신청서·모임 문서의 값은 회원이 직접 적을 수 있다. 그 값만 믿고 남의 문서를 지우지 않는다.
+//
 // collectionGroup 조회에는 firestore.indexes.json 의 색인이 필요하다. 색인이 없으면 1)에서 멈춘다.
 
 const BATCH_SIZE = 400; // Firestore 일괄 처리 한도 500건 아래
 const PAGE_SIZE = 50;
+const SMS_LIMIT_MS = 24 * 60 * 60 * 1000; // app.js /api/sms/send 의 하루 한도 기간
 
 const listOf = (v) => (Array.isArray(v) ? v : []);
 const without = (v, uid) => listOf(v).filter((x) => x !== uid);
 
-// 같은 값이 여럿이면 하나만 뺀다(닉네임이 같은 다른 회원을 지우지 않게).
-function withoutOne(v, value) {
-  const list = [...listOf(v)];
-  const i = value ? list.indexOf(value) : -1;
-  if (i >= 0) list.splice(i, 1);
-  return list;
-}
+// 앱과 같은 순서로 방장·글쓴이를 정한다. 뒤의 필드는 앞의 필드가 없는 옛 문서에서만 본다.
+const HOST_FIELDS = ['hostUid', 'hostId', 'creatorId'];
+const AUTHOR_FIELDS = ['authorId', 'userId'];
+const ownerOf = (data, fields) => fields.map((f) => data[f]).find(Boolean);
+
+// '(축하) 닉네임님이 … 합류했어요!' 안내인지. 닉네임 끝이 겹치는 다른 회원('하나' 와 '나')과 섞이지 않게 앞에서부터 맞춘다.
+const isJoinNotice = (text, nickname) => Boolean(nickname)
+  && String(text || '').replace(/^[^\p{L}\p{N}]+/u, '').startsWith(`${nickname}님이`);
 
 const uniqueRefs = (refs) => [...new Map(refs.map((r) => [r.path, r])).values()];
 
@@ -35,15 +41,19 @@ async function collect(db, uid) {
     const snaps = await Promise.all(queries.map((q) => q.select().get()));
     return uniqueRefs(snaps.flatMap((s) => s.docs.map((d) => d.ref)));
   };
+  const owned = async (col, fields) => {
+    const snaps = await Promise.all(fields.map((f) => col.where(f, '==', uid).select(...fields).get()));
+    return uniqueRefs(snaps.flatMap((s) => s.docs.filter((d) => ownerOf(d.data(), fields) === uid).map((d) => d.ref)));
+  };
 
   const [
     hosted, joined, applications, myPosts, comments, likedPosts, likedComments,
     hostedRooms, memberRooms, messages, notifications, inquiries, votes, user, contact,
   ] = await Promise.all([
-    refs(meetups.where('hostUid', '==', uid), meetups.where('hostId', '==', uid), meetups.where('creatorId', '==', uid)),
+    owned(meetups, HOST_FIELDS),
     refs(meetups.where('participantIds', 'array-contains', uid), meetups.where('members', 'array-contains', uid)),
     refs(db.collectionGroup('applications').where('userId', '==', uid)),
-    refs(posts.where('authorId', '==', uid), posts.where('userId', '==', uid)),
+    owned(posts, AUTHOR_FIELDS),
     refs(db.collectionGroup('comments').where('authorId', '==', uid)),
     refs(posts.where('likedUserIds', 'array-contains', uid)),
     refs(db.collectionGroup('comments').where('likedUserIds', 'array-contains', uid)),
@@ -57,23 +67,20 @@ async function collect(db, uid) {
     db.collection('users').doc(uid).collection('private').doc('contact').get(),
   ]);
 
-  // 내 모임·글·방은 하위 자료까지 통째로 지운다. 모임과 채팅방은 같은 id 를 쓴다.
-  // 방은 모임으로 찾기도 하므로 방을 먼저 지운다(끊겨도 다음 시도에서 찾을 수 있게).
-  const whole = uniqueRefs([...hostedRooms, ...hosted.map((m) => rooms.doc(m.id)), ...hosted, ...myPosts]);
+  // 내 모임·글·방은 하위 자료까지 통째로 지운다.
+  // 방은 방장(hostUid)이 나인 것만 지운다. 모임과 id 가 같다는 것만으로는 내 방이라고 할 수 없다.
+  const whole = [...hostedRooms, ...hosted, ...myPosts];
   const gone = new Set(whole.map((r) => r.path));
   const outside = (r) => !gone.has(r.path.split('/').slice(0, 2).join('/'));
 
-  const phone = String((contact.data() || {}).phone || '').replace(/[^0-9]/g, '');
   return {
     whole,
     joined: uniqueRefs([...joined, ...applications.map((a) => a.parent.parent)]).filter(outside),
     likes: [...likedPosts, ...likedComments].filter(outside),
     rooms: uniqueRefs([...memberRooms, ...messages.map((m) => m.parent.parent)]).filter(outside),
     messages: messages.filter(outside),
-    single: [
-      ...comments.filter(outside), ...notifications, ...inquiries, ...votes,
-      ...(phone ? [db.collection('phone_verifications').doc(phone)] : []),
-    ],
+    single: [...comments.filter(outside), ...notifications, ...inquiries, ...votes],
+    phone: String((contact.data() || {}).phone || '').replace(/[^0-9]/g, ''),
     nickname: String((user.data() || {}).nickname || '').trim(),
     avatar: String((user.data() || {}).avatarUrl || '').trim(),
   };
@@ -102,6 +109,23 @@ async function leaveMeetup(db, meetupRef, uid, me) {
     const data = meetup.data() || {};
     const app = application.data() || {};
     const joined = listOf(data.participantIds).includes(uid) || listOf(data.members).includes(uid);
+    const roomChange = {};
+
+    // 이름·사진 목록에는 uid 가 없고 같은 값은 하나만 저장된다(arrayUnion).
+    // 같은 값을 쓰는 이웃이 남아 있으면 그 값은 이웃의 것이므로 두고, 아니면 뺀다.
+    const dropMine = async (field, value) => {
+      const same = value
+        ? await tx.get(meetupRef.collection('applications')
+          .where('status', '==', 'approved').where(field, '==', value).limit(2))
+        : { docs: [] };
+      const shared = value === data.hostAvatar || same.docs.some((d) => d.id !== uid);
+      return (list) => (shared ? list : without(list, value));
+    };
+    const name = app.nickname || me.nickname;
+    const avatar = app.avatarUrl || me.avatar;
+    const dropName = joined ? await dropMine('nickname', name) : null;
+    const dropAvatar = joined ? await dropMine('avatarUrl', avatar) : null;
+
     if (joined) {
       const seats = Math.max(1, Number(app.partySize) || 1);
       const left = (n) => Math.max(0, n - seats);
@@ -111,11 +135,14 @@ async function leaveMeetup(db, meetupRef, uid, me) {
       if (typeof data.occupiedSeats === 'number') change.occupiedSeats = left(data.occupiedSeats);
       const ratio = /^(\d+)\/(\d+)$/.exec(typeof data.members === 'string' ? data.members.trim() : '');
       if (ratio) change.members = `${left(Number(ratio[1]))}/${ratio[2]}`;
-      if (Array.isArray(data.memberNames)) change.memberNames = withoutOne(data.memberNames, app.nickname || me.nickname);
-      if (Array.isArray(data.memberAvatars)) change.memberAvatars = withoutOne(data.memberAvatars, app.avatarUrl || me.avatar);
+      if (Array.isArray(data.memberNames)) change.memberNames = dropName(data.memberNames);
+      if (Array.isArray(data.memberAvatars)) change.memberAvatars = dropAvatar(data.memberAvatars);
       tx.update(meetupRef, change);
-      if (typeof (room.data() || {}).members === 'number') tx.update(roomRef, { members: left(room.data().members) });
+      if (typeof (room.data() || {}).members === 'number') roomChange.members = left(room.data().members);
     }
+    // 합류할 때의 닉네임은 신청서에만 있어, 신청서를 지우기 전에 안내를 비운다. 빈 미리보기는 leaveRoom 이 채운다.
+    if (isJoinNotice((room.data() || {}).lastMessage, app.nickname)) roomChange.lastMessage = '';
+    if (Object.keys(roomChange).length) tx.update(roomRef, roomChange);
     if (application.exists) tx.delete(appRef);
   });
 }
@@ -151,11 +178,21 @@ async function leaveRoom(db, roomRef, uid, me) {
     const change = {};
     if (Array.isArray(data.participants)) change.participants = without(data.participants, uid);
     if (Array.isArray(data.leftUserIds)) change.leftUserIds = without(data.leftUserIds, uid);
-    // '(축하) 닉네임님이 … 합류했어요!' 안내에 남은 내 닉네임
-    const notice = String(data.lastMessage || '').replace(/^[^\p{L}\p{N}]+/u, '');
-    const joinNotice = me.nickname !== '' && notice.startsWith(`${me.nickname}님이`);
-    if (lastIsMine || joinNotice) change.lastMessage = preview;
+    if (lastIsMine || data.lastMessage === '' || isJoinNotice(data.lastMessage, me.nickname)) change.lastMessage = preview;
     if (Object.keys(change).length) tx.update(roomRef, change);
+  });
+}
+
+// 연락처의 번호는 회원이 직접 적은 값이라 남의 번호일 수 있다.
+// 문자 한도 기간이 지난 기록만 지운다. 그때는 누구의 번호든 지워도 달라지는 것이 없다.
+async function forgetPhone(db, phone) {
+  if (!phone) return;
+  const ref = db.collection('phone_verifications').doc(phone);
+  await db.runTransaction(async (tx) => {
+    const data = (await tx.get(ref)).data();
+    if (!data) return;
+    const last = Math.max(Number(data.dayStart) || 0, Number(data.lastSentAt) || 0);
+    if (Date.now() - last >= SMS_LIMIT_MS) tx.delete(ref);
   });
 }
 
@@ -179,6 +216,7 @@ async function deleteAccount({ db, auth, uid, deletePhotos }) {
   for (const ref of mine.rooms) await leaveRoom(db, ref, uid, mine);
   await deleteRefs(db, mine.messages);
   await deleteRefs(db, mine.single);
+  await forgetPhone(db, mine.phone);
   await deleteRefs(db, ['user_states', 'crowd_tag_limits', 'gps_verify_limits', 'contact_lookup_limits']
     .map((name) => db.collection(name).doc(uid)));
 

@@ -190,33 +190,48 @@ class AuthService {
     }
   }
 
+  /// 탈퇴 요청을 보냈지만 답을 못 받은 계정(서버는 끝냈을 수 있다).
+  String? _deletionUnansweredUid;
+
   /// 회원 탈퇴(#174). 지우는 일은 서버가 한다: 사진 → 글·모임·채팅 → 프로필 → 로그인 계정.
   /// 앱에서 직접 지우면 로그인한 지 오래된 계정은 Firebase 가 막아 자료만 사라지고 계정이 남았다.
   /// 실패하면 로그인 상태를 그대로 두어 다시 시도할 수 있게 하고, 성공했을 때만 세션을 비운다.
   Future<void> deleteAccount() async {
+    final uid = globalData.currentUserId.value;
     final String? token;
     try {
-      token = debugIdToken != null
-          ? await debugIdToken!()
-          : await _auth.currentUser?.getIdToken(true);
+      token = await (debugIdToken != null
+              ? debugIdToken!()
+              : _auth.currentUser?.getIdToken(true) ?? Future.value())
+          .timeout(const Duration(seconds: 30));
     } on FirebaseAuthException catch (e) {
-      if (e.code != 'user-not-found') rethrow;
       // 지난 시도에서 서버는 끝냈는데 앱이 응답을 못 받은 경우다.
+      // 웹은 지워진 계정을 user-token-expired 로 알린다. 비밀번호를 바꿔도 같은 코드라서,
+      // 이 계정의 탈퇴 요청이 답을 못 받은 적이 있을 때만 끝난 것으로 본다.
+      final gone = e.code == 'user-not-found' ||
+          (e.code == 'user-token-expired' && _deletionUnansweredUid == uid);
+      if (!gone) rethrow;
       await signOut();
       return;
     }
     if (token == null || token.isEmpty) throw StateError('로그인이 필요해요.');
 
-    final response = await http
-        .post(
-          Uri.parse('${ServerConfig.serverProxyUrl}/api/account/delete'),
-          headers: {
-            'Authorization': 'Bearer $token',
-            'Content-Type': 'application/json',
-          },
-          body: '{}',
-        )
-        .timeout(const Duration(seconds: 90));
+    final http.Response response;
+    try {
+      response = await http
+          .post(
+            Uri.parse('${ServerConfig.serverProxyUrl}/api/account/delete'),
+            headers: {
+              'Authorization': 'Bearer $token',
+              'Content-Type': 'application/json',
+            },
+            body: '{}',
+          )
+          .timeout(const Duration(seconds: 90));
+    } catch (_) {
+      _deletionUnansweredUid = uid;
+      rethrow;
+    }
     if (response.statusCode != 200) {
       throw StateError('회원탈퇴 실패(${response.statusCode})');
     }

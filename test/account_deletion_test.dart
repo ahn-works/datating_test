@@ -70,6 +70,57 @@ void main() {
     expect(globalData.currentUserId.value, isEmpty);
   });
 
+  // 웹은 지워진 계정도, 비밀번호가 바뀐 계정도 user-token-expired 로 알린다.
+  test('응답을 못 받은 뒤 다시 눌렀을 때 계정이 이미 없으면 끝난 것으로 본다', () async {
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(), throwsA(anything));
+    }, () async => throw TimeoutException('느림'));
+    authService.debugIdToken =
+        () async => throw FirebaseAuthException(code: 'user-token-expired');
+    await withServer(
+        authService.deleteAccount, () async => http.Response('{}', 500));
+    expect(globalData.currentUserId.value, isEmpty);
+  });
+
+  test('요청한 적이 없는데 로그인이 만료됐으면 지웠다고 하지 않는다', () async {
+    globalData.currentUserId.value = 'u_never_asked';
+    authService.debugIdToken =
+        () async => throw FirebaseAuthException(code: 'user-token-expired');
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(),
+          throwsA(isA<FirebaseAuthException>()));
+    }, () async => http.Response('{}', 200));
+    expect(globalData.currentUserId.value, 'u_never_asked');
+  });
+
+  test('서버가 실패라고 답한 뒤 로그인이 만료되면 지웠다고 하지 않는다', () async {
+    globalData.currentUserId.value = 'u_refused';
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(), throwsStateError);
+    }, () async => http.Response('{}', 503));
+    authService.debugIdToken =
+        () async => throw FirebaseAuthException(code: 'user-token-expired');
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(),
+          throwsA(isA<FirebaseAuthException>()));
+    }, () async => http.Response('{}', 200));
+    expect(globalData.currentUserId.value, 'u_refused');
+  });
+
+  test('다른 계정이 보냈던 요청으로 이 계정이 지워졌다고 하지 않는다', () async {
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(), throwsA(anything));
+    }, () async => throw TimeoutException('느림'));
+    globalData.currentUserId.value = 'u2';
+    authService.debugIdToken =
+        () async => throw FirebaseAuthException(code: 'user-token-expired');
+    await withServer(() async {
+      await expectLater(authService.deleteAccount(),
+          throwsA(isA<FirebaseAuthException>()));
+    }, () async => http.Response('{}', 200));
+    expect(globalData.currentUserId.value, 'u2');
+  });
+
   test('로그인 토큰이 없으면 지웠다고 하지 않는다', () async {
     authService.debugIdToken = () async => null;
     final sent = await withServer(() async {

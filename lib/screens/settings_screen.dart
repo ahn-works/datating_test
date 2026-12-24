@@ -550,7 +550,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       context,
       title: '회원 탈퇴 안내',
       message:
-          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없어요. 내가 연 모임과 채팅방은 참여한 이웃에게서도 사라져요.\n정말 탈퇴를 진행할까요?',
+          '회원 탈퇴 시 작성하신 모임, 게시글, 매너 온도 및 프로필 정보가 영구 삭제되며 복구할 수 없어요. 내가 쓴 글의 댓글, 내가 연 모임과 채팅방은 이웃에게서도 사라져요.\n정말 탈퇴를 진행할까요?',
       confirmLabel: '탈퇴하기',
       confirmColor: OomuTokens.error,
     );
