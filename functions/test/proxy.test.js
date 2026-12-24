@@ -291,6 +291,21 @@ async function runTests() {
     assert.strictEqual(app.nearestEshare([at('a', 34.776, 127.646), at('b', 34.79, 127.65)], 34.775, 127.645, 10, 1).length, 1);
   });
 
+  await test('eshare: 문화·숙박은 상세 분류로 거르고, 아는 분류는 다시 묻지 않는다', async () => {
+    const asked = [];
+    const fakeFetch = async (_, o) => {
+      asked.push(JSON.parse(o.body).rsrcNoList);
+      return { ok: true, status: 200, text: async () => JSON.stringify({ data: [{ rsrcNo: 'hall', rsrcClsCd: '010401' }, { rsrcNo: 'desk', rsrcClsCd: '019900' }, { rsrcNo: 'stay', rsrcClsCd: '010601' }] }) };
+    };
+    const spaces = ['hall', 'desk', 'stay', 'gone'].map((id) => ({ id }));
+    const kept = await app.keepEshareClasses(spaces, /^010[46]/, 'k', fakeFetch);
+    assert.deepStrictEqual(kept.map((s) => s.id), ['hall', 'stay']);
+    await app.keepEshareClasses(spaces, /^010[46]/, 'k', fakeFetch);
+    assert.strictEqual(asked.length, 1);
+    const failed = await app.keepEshareClasses([{ id: 'new' }], /^010[46]/, 'k', async () => ({ ok: false, status: 500, text: async () => '' }));
+    assert.strictEqual(failed, null);
+  });
+
   await test('eshare: 키 이름의 대소문자·밑줄·띄어쓰기가 달라도 찾고, 다른 키는 집지 않는다', async () => {
     assert.strictEqual(app.eshareKeyFrom({ Durunubi_key: 'x', eshareApiKey: ' k1 ' }), 'k1');
     assert.strictEqual(app.eshareKeyFrom({ 'Eshare_API_key ': 'k2' }), 'k2');
