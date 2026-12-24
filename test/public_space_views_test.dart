@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oomu_app/ui/oomu_sheet.dart';
+import 'package:oomu_app/ui/oomu_skeleton.dart';
+import 'package:oomu_app/ui/oomu_tokens.dart';
 import 'package:oomu_app/utils/global_data.dart';
 import 'package:oomu_app/utils/public_spaces.dart';
 import 'package:oomu_app/widgets/public_space_views.dart';
@@ -90,6 +93,66 @@ void main() {
     expect(find.text('예약 페이지 보기'), findsOneWidget);
   });
 
+  testWidgets('A: 예약 주소가 없는 곳은 지도 버튼을 보인다', (tester) async {
+    await pump(
+        tester,
+        PublicSpacePicker(
+            region: 'r',
+            selected: space('소회의실', 100, url: ''),
+            onSelect: (_) {},
+            loader: (_, __) async => []));
+    expect(find.text('예약 페이지 보기'), findsNothing);
+    expect(find.text('지도에서 보기'), findsOneWidget);
+  });
+
+  testWidgets('A: 불러오는 중 자리와 시트의 아이콘 칸이 바탕과 구분된다', (tester) async {
+    Color? colorOf(Finder f) => (tester
+            .widget<Container>(
+                find.descendant(of: f, matching: find.byType(Container)).first)
+            .decoration as BoxDecoration)
+        .color;
+    Finder iconBox(Finder scope) => find
+        .ancestor(
+            of: find.descendant(
+                of: scope, matching: find.byIcon(Icons.meeting_room_outlined)),
+            matching: find.byType(Container))
+        .first;
+    Color? boxColor(Finder box) =>
+        (tester.widget<Container>(box).decoration as BoxDecoration).color;
+
+    final wait = Completer<List<PublicSpace>>();
+    await pump(
+        tester,
+        PublicSpacePicker(
+            region: 'r',
+            selected: null,
+            onSelect: (_) {},
+            loader: (_, __) => wait.future));
+    expect(colorOf(find.byType(OomuSkeleton).first), OomuTokens.surface);
+
+    wait.complete(five);
+    await tester.pumpAndSettle();
+    expect(
+        boxColor(iconBox(find.byType(PublicSpacePicker))), OomuTokens.surface);
+    await tester.tap(find.text('더 보기'));
+    await tester.pumpAndSettle();
+    expect(boxColor(iconBox(find.byType(OomuSheet))), OomuTokens.surfaceMuted);
+  });
+
+  testWidgets('동네를 찾지 못하면 다시 시도 대신 동네 설정을 안내한다', (tester) async {
+    await pump(
+        tester,
+        PublicSpacePicker(
+            region: '',
+            selected: null,
+            onSelect: (_) {},
+            loader: (_, __) async =>
+                throw const PublicSpaceException('REGION_NOT_FOUND')));
+    await tester.pumpAndSettle();
+    expect(find.text('다시 시도'), findsNothing);
+    expect(find.text('동네를 먼저 설정하면 가까운 곳을 보여 드려요'), findsOneWidget);
+  });
+
   testWidgets('B: 실패하면 다시 시도할 수 있고, 없으면 없다고 말한다', (tester) async {
     var calls = 0;
     await pump(
@@ -135,8 +198,7 @@ void main() {
 
   testWidgets('B: 360 폭에 글자를 키워도 넘치지 않는다', (tester) async {
     await pump(
-        tester,
-        PublicSpaceSection(region: 'r', loader: (_, __) async => five),
+        tester, PublicSpaceSection(region: 'r', loader: (_, __) async => five),
         textScale: 1.6);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -147,7 +209,10 @@ void main() {
       await pump(
           tester,
           NearbyParkingRow(
-              key: UniqueKey(), lat: 1, lng: 1, loader: (_, __, ___) => load()));
+              key: UniqueKey(),
+              lat: 1,
+              lng: 1,
+              loader: (_, __, ___) => load()));
       await tester.pumpAndSettle();
     }
 

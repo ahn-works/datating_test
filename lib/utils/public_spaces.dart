@@ -190,6 +190,14 @@ bool suggestsMeetingRoom({
   Iterable<String> tags = const [],
 }) {
   if (subCategory.startsWith('소셜 게더링')) return true;
-  return RegExp('스터디|공부|독서|(?<!산)책|회의|미팅|세미나|토론|강의')
-      .hasMatch([title, ...tags].join(' '));
+  final text = [title, ...tags].join(' ');
+  // '한강의', '정책', '교회의', '토론토'처럼 다른 말 속에 든 낱말은 세지 않는다.
+  if (RegExp('스터디|공부|독서|세미나|모각코|코딩|면접|토론(?!토)'
+          '|(?<![가-힣])(?:강의|회의|책(?!임|상))')
+      .hasMatch(text)) {
+    return true;
+  }
+  // '3:3 미팅'은 소개팅이다.
+  return text.contains('미팅') &&
+      !RegExp(r'소개팅|\d\s*[:대]\s*\d').hasMatch('$subCategory $text');
 }

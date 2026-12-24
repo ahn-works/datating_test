@@ -18,15 +18,22 @@ typedef PublicSpaceLoader = Future<List<PublicSpace>> Function(
     PublicSpaceType type, String region);
 
 /// 공유누리 예약 페이지를 연다. 예약 주소가 없으면 네이버 지도에서 보여 준다.
-Future<void> openPublicSpace(BuildContext context, PublicSpace space) async {
+Future<void> openPublicSpace(BuildContext context, PublicSpace space) =>
+    _openOrTell(
+        context,
+        () => space.reserveUrl.isEmpty
+            ? NaverMapService.launchDirections(space.name,
+                lat: space.lat, lng: space.lng)
+            : launchUrl(Uri.parse(space.reserveUrl),
+                mode: LaunchMode.externalApplication));
+
+/// 바깥 페이지를 열고, 못 열었으면 알려 준다.
+Future<void> _openOrTell(
+    BuildContext context, Future<bool> Function() open) async {
   final messenger = ScaffoldMessenger.of(context);
   var opened = false;
   try {
-    opened = space.reserveUrl.isEmpty
-        ? await NaverMapService.launchDirections(space.name,
-            lat: space.lat, lng: space.lng)
-        : await launchUrl(Uri.parse(space.reserveUrl),
-            mode: LaunchMode.externalApplication);
+    opened = await open();
   } catch (e) {
     debugPrint('[public_space] 열기 실패: $e');
   }
@@ -51,6 +58,7 @@ const TextStyle _captionStyle = TextStyle(
 
 /// 공공 공간 목록. 불러오는 중·없음·실패를 스스로 보여 주고, [maxRows] 를 넘으면
 /// '더 보기'로 전체를 시트에 띄운다. [actionLabel] 이 있으면 줄 끝에 버튼을 둔다.
+/// [onMuted] 는 회색 카드 안에 놓을 때 켠다(아이콘 칸·자리 표시가 바탕에 묻히지 않게).
 class PublicSpaceList extends StatefulWidget {
   const PublicSpaceList({
     super.key,
@@ -59,6 +67,7 @@ class PublicSpaceList extends StatefulWidget {
     required this.maxRows,
     required this.onTap,
     this.actionLabel,
+    this.onMuted = false,
     this.loader = loadPublicSpacesNearRegion,
   });
 
@@ -67,6 +76,7 @@ class PublicSpaceList extends StatefulWidget {
   final int maxRows;
   final ValueChanged<PublicSpace> onTap;
   final String? actionLabel;
+  final bool onMuted;
   final PublicSpaceLoader loader;
 
   @override
@@ -76,6 +86,7 @@ class PublicSpaceList extends StatefulWidget {
 class _PublicSpaceListState extends State<PublicSpaceList> {
   List<PublicSpace>? _spaces;
   bool _failed = false;
+  bool _noRegion = false;
   bool _loading = false;
   int _request = 0;
 
@@ -99,9 +110,11 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
     final request = ++_request;
     _loading = true;
     List<PublicSpace>? spaces;
+    var noRegion = false;
     try {
       spaces = await widget.loader(widget.type, widget.region);
     } catch (e) {
+      noRegion = e is PublicSpaceException && e.code == 'REGION_NOT_FOUND';
       debugPrint('[public_space] ${widget.type.name} 실패: $e');
     }
     // 종류를 바꾼 뒤 늦게 온 앞의 응답은 버린다.
@@ -110,6 +123,7 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
       _loading = false;
       _spaces = spaces;
       _failed = spaces == null;
+      _noRegion = noRegion;
     });
   }
 
@@ -143,6 +157,12 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
   @override
   Widget build(BuildContext context) {
     final spaces = _spaces;
+    if (_failed && _noRegion) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: OomuTokens.s12),
+        child: Text('동네를 먼저 설정하면 가까운 곳을 보여 드려요', style: _captionStyle),
+      );
+    }
     if (_failed) {
       return DiscoveryFailureBand(
         message: '${widget.type.label} 목록을 불러오지 못했어요',
@@ -153,21 +173,27 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
       );
     }
     if (spaces == null) {
+      final color =
+          widget.onMuted ? OomuTokens.surface : OomuTokens.surfaceMuted;
       return Column(
         children: [
           for (var i = 0; i < widget.maxRows; i++)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: OomuTokens.s8),
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: OomuTokens.s8),
               child: Row(
                 children: [
-                  OomuSkeleton(width: 44, height: 44, radius: OomuTokens.r12),
-                  SizedBox(width: OomuTokens.s12),
+                  OomuSkeleton(
+                      width: 44,
+                      height: 44,
+                      radius: OomuTokens.r12,
+                      color: color),
+                  const SizedBox(width: OomuTokens.s12),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      OomuSkeleton(width: 140, height: 14),
-                      SizedBox(height: OomuTokens.s8),
-                      OomuSkeleton(width: 90, height: 12),
+                      OomuSkeleton(width: 140, height: 14, color: color),
+                      const SizedBox(height: OomuTokens.s8),
+                      OomuSkeleton(width: 90, height: 12, color: color),
                     ],
                   ),
                 ],
@@ -179,8 +205,8 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
     if (spaces.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: OomuTokens.s12),
-        child: Text('10km 안에 등록된 ${widget.type.label}이 없어요',
-            style: _captionStyle),
+        child:
+            Text('10km 안에 등록된 ${widget.type.label}이 없어요', style: _captionStyle),
       );
     }
     return Column(
@@ -191,6 +217,7 @@ class _PublicSpaceListState extends State<PublicSpaceList> {
             type: widget.type,
             space: space,
             actionLabel: widget.actionLabel,
+            onMuted: widget.onMuted,
             onTap: () => widget.onTap(space),
           ),
         if (spaces.length > widget.maxRows)
@@ -210,12 +237,14 @@ class _PublicSpaceRow extends StatelessWidget {
     required this.space,
     required this.onTap,
     this.actionLabel,
+    this.onMuted = false,
   });
 
   final PublicSpaceType type;
   final PublicSpace space;
   final VoidCallback onTap;
   final String? actionLabel;
+  final bool onMuted;
 
   @override
   Widget build(BuildContext context) {
@@ -231,9 +260,7 @@ class _PublicSpaceRow extends StatelessWidget {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: actionLabel == null
-                    ? OomuTokens.surfaceMuted
-                    : OomuTokens.surface,
+                color: onMuted ? OomuTokens.surface : OomuTokens.surfaceMuted,
                 borderRadius: BorderRadius.circular(OomuTokens.r12),
               ),
               child: Icon(_iconOf(type),
@@ -352,12 +379,13 @@ class PublicSpacePicker extends StatelessWidget {
               region: region,
               maxRows: 2,
               actionLabel: '선택',
+              onMuted: true,
               onTap: onSelect,
               loader: loader,
             )
           else
             OomuButton.secondary(
-              label: '예약 페이지 보기',
+              label: picked.reserveUrl.isEmpty ? '지도에서 보기' : '예약 페이지 보기',
               size: OomuButtonSize.small,
               onPressed: () => openPublicSpace(context, picked),
             ),
@@ -496,8 +524,8 @@ class _NearbyParkingRowState extends State<NearbyParkingRow> {
     if (globalData.isGuest) return; // 서버가 로그인한 사람에게만 준다.
     final request = ++_request;
     try {
-      final spaces = await widget.loader(
-          PublicSpaceType.parking, widget.lat, widget.lng);
+      final spaces =
+          await widget.loader(PublicSpaceType.parking, widget.lat, widget.lng);
       if (!mounted || request != _request) return;
       if (spaces.isNotEmpty && spaces.first.meters <= 1000) {
         setState(() => _parking = spaces.first);
@@ -512,8 +540,10 @@ class _NearbyParkingRowState extends State<NearbyParkingRow> {
     final parking = _parking;
     if (parking == null) return const SizedBox.shrink();
     return InkWell(
-      onTap: () => NaverMapService.launchDirections(parking.name,
-          lat: parking.lat, lng: parking.lng),
+      onTap: () => _openOrTell(
+          context,
+          () => NaverMapService.launchDirections(parking.name,
+              lat: parking.lat, lng: parking.lng)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: 44),
         child: OomuInfoRow(

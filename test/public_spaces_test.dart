@@ -53,15 +53,16 @@ void main() {
 
   test('로그인 토큰을 붙여 종류·좌표로 묻는다', () async {
     late http.Request seen;
-    final list = await fetchPublicSpaces(PublicSpaceType.meeting, 34.775, 127.645,
-        client: MockClient((req) async {
-          seen = req;
-          return json({
-            'spaces': [row]
-          });
-        }),
-        idToken: () async => 'TOKEN',
-        baseUrl: 'https://server.example');
+    final list =
+        await fetchPublicSpaces(PublicSpaceType.meeting, 34.775, 127.645,
+            client: MockClient((req) async {
+              seen = req;
+              return json({
+                'spaces': [row]
+              });
+            }),
+            idToken: () async => 'TOKEN',
+            baseUrl: 'https://server.example');
     expect(seen.url.toString(),
         'https://server.example/api/eshare/near/meeting?lat=34.775&lng=127.645');
     expect(seen.headers['Authorization'], 'Bearer TOKEN');
@@ -81,14 +82,19 @@ void main() {
       }
     }
 
-    expect(await run(json({'code': 'ESHARE_UPSTREAM'}, 502)), 'ESHARE_UPSTREAM');
+    expect(
+        await run(json({'code': 'ESHARE_UPSTREAM'}, 502)), 'ESHARE_UPSTREAM');
     expect(await run(http.Response('<html>', 200)), 'BAD_RESPONSE');
     expect(await run(json({'spaces': []}), token: null), 'NOT_SIGNED_IN');
   });
 
   group('동네 가운데 좌표', () {
     ServerPlace place(String address) => ServerPlace(
-        name: '행정복지센터', address: address, category: '', lat: 37.52, lng: 126.99);
+        name: '행정복지센터',
+        address: address,
+        category: '',
+        lat: 37.52,
+        lng: 126.99);
 
     test('표에 있는 동네는 서버에 묻지 않는다', () async {
       final c = await regionCenter('전남 여수시 화장동',
@@ -124,5 +130,39 @@ void main() {
     expect(on('동네 술 한잔'), isFalse);
     expect(on('야외 액티비티', title: '저녁 산책'), isFalse);
     expect(on('카페 & 디저트', title: '같이 책 읽어요'), isTrue);
+  });
+
+  test('낱말이 다른 말 속에 들어 있거나 소개팅이면 회의실을 권하지 않는다', () {
+    bool on(String title, {List<String> tags = const []}) =>
+        suggestsMeetingRoom(subCategory: '카페 & 디저트', title: title, tags: tags);
+    for (final title in [
+      '한강의 야경 보러 가요',
+      '건강의 날 러닝',
+      '최강의 매운맛 도전',
+      '정책 이야기',
+      '책임감 있는 러닝 메이트',
+      '주책바가지 술모임',
+      '토론토 맛집 추억',
+      '교회의 밤',
+      '3:3 미팅',
+      '2대2 미팅 하실 분',
+      '소개팅 미팅 하실 분',
+    ]) {
+      expect(on(title), isFalse, reason: title);
+    }
+    expect(on('같이 놀아요', tags: ['미팅', '3:3']), isFalse);
+    for (final title in [
+      '온라인 강의 같이 들어요',
+      '책모임 하실 분',
+      '이번 달 책 이야기',
+      '독서토론',
+      '동아리 회의',
+      '팀 미팅 장소 구해요',
+      '카페에서 모각코',
+      '코딩 모임',
+      '면접 준비',
+    ]) {
+      expect(on(title), isTrue, reason: title);
+    }
   });
 }
