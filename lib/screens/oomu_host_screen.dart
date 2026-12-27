@@ -668,8 +668,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           builder: (ctx) => OomuSheet(
             title: '모임을 열었어요',
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding, 0,
-                  OomuTokens.pagePadding, OomuTokens.s20),
+              padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding,
+                  OomuTokens.s16, OomuTokens.pagePadding, OomuTokens.s20),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
