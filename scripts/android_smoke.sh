@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # 가상 안드로이드 폰에 debug APK 를 깔고 켜서 화면과 앱 로그를 남긴다. (GitHub Actions android-smoke.yml 전용)
 # 사용: scripts/android_smoke.sh <apk> <결과 폴더>
-# 통과 기준: Firebase 가 켜지고, 앱이 죽지 않는다. 화면 내용은 찍힌 그림으로 사람이 본다.
+# 통과 기준: Firebase 가 켜지고, 로그인 요청이 Firebase Auth 까지 가고, 앱이 죽지 않는다.
+# 실제 계정 로그인은 하지 않는다. 화면 내용은 찍힌 그림으로 사람이 본다.
 set -euo pipefail
 APK="$1"
 OUT="$2"
@@ -18,6 +19,8 @@ set +o pipefail
 yes | "$BIN/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
 echo no | "$BIN/avdmanager" create avd --force -n oomu -k "$IMAGE" -d pixel_5 > /dev/null
 set -o pipefail
+# 화면 키보드가 뜨면 입력칸 위치가 움직여서, 실물 키보드가 있는 것으로 켠다.
+echo 'hw.keyboard=yes' >> "$ANDROID_AVD_HOME/oomu.avd/config.ini"
 
 "$SDK/emulator/emulator" -avd oomu -no-window -gpu swiftshader_indirect -no-snapshot \
   -noaudio -no-boot-anim > "$OUT/emulator.txt" 2>&1 &
@@ -38,12 +41,26 @@ for at in 20 60; do
   sleep "$([ "$at" = 20 ] && echo 20 || echo 40)"
   "$adb" exec-out screencap -p > "$OUT/home_${at}s.png"
 done
-"$adb" logcat -d -v time flutter:V AndroidRuntime:E '*:S' > "$OUT/app_log.txt"
+# 없는 주소로 로그인을 한 번 눌러 Firebase Auth 까지 요청이 가는지 본다(계정은 만들어지지 않는다).
+# 좌표는 pixel_5(1080x2340) 로그인 화면 기준이다.
+"$adb" shell input tap 540 943
+sleep 3
+"$adb" shell input text 'nobody@example.com'
+"$adb" shell input tap 540 1108
+sleep 3
+"$adb" shell input text 'not-a-real-password'
+sleep 2
+"$adb" shell input tap 540 1295
+sleep 2
+"$adb" exec-out screencap -p > "$OUT/login_try.png"
+sleep 10
+"$adb" logcat -d -v time flutter:V AndroidRuntime:E FirebaseAuth:V '*:S' > "$OUT/app_log.txt"
 grep -vc '^---' "$OUT/app_log.txt" || true
 
 "$adb" shell pidof "$APP" > /dev/null || { echo '실패: 앱이 꺼졌다'; exit 1; }
-if grep -E 'Firebase init error|FATAL EXCEPTION' "$OUT/app_log.txt"; then
+if grep -E 'Firebase init error|FATAL EXCEPTION|core/no-app' "$OUT/app_log.txt"; then
   echo '실패: Firebase 가 켜지지 않았거나 앱이 죽었다'
   exit 1
 fi
-echo '통과: Firebase 가 켜졌고 앱이 떠 있다'
+grep -q 'nobody@example.com' "$OUT/app_log.txt" || { echo '실패: 로그인 요청이 Firebase Auth 까지 가지 않았다'; exit 1; }
+echo '통과: Firebase 가 켜졌고, 로그인 요청이 Firebase Auth 까지 갔고, 앱이 떠 있다'
