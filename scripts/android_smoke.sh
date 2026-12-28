@@ -19,9 +19,6 @@ set +o pipefail
 yes | "$BIN/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
 echo no | "$BIN/avdmanager" create avd --force -n oomu -k "$IMAGE" -d pixel_5 > /dev/null
 set -o pipefail
-# 화면 키보드가 뜨면 입력칸 위치가 움직여서, 실물 키보드가 있는 것으로 켠다.
-echo 'hw.keyboard=yes' >> "$ANDROID_AVD_HOME/oomu.avd/config.ini"
-
 "$SDK/emulator/emulator" -avd oomu -no-window -gpu swiftshader_indirect -no-snapshot \
   -noaudio -no-boot-anim > "$OUT/emulator.txt" 2>&1 &
 EMULATOR=$!
@@ -42,15 +39,24 @@ for at in 20 60; do
   "$adb" exec-out screencap -p > "$OUT/home_${at}s.png"
 done
 # 없는 주소로 로그인을 한 번 눌러 Firebase Auth 까지 요청이 가는지 본다(계정은 만들어지지 않는다).
-# 좌표는 pixel_5(1080x2340) 로그인 화면 기준이다.
+# 좌표는 pixel_5(1080x2340) 로그인 화면 기준이다. 화면 키보드가 뜨면 입력칸이 밀리므로 닫고 누른다.
+close_keyboard() {
+  if "$adb" shell dumpsys input_method | grep -q 'mInputShown=true'; then
+    "$adb" shell input keyevent 4
+    sleep 3
+  fi
+}
 "$adb" shell input tap 540 943
 sleep 3
 "$adb" shell input text 'nobody@example.com'
+sleep 2
+close_keyboard
 "$adb" shell input tap 540 1108
 sleep 3
 "$adb" shell input text 'not-a-real-password'
-sleep 2
-"$adb" shell input tap 540 1295
+sleep 3
+"$adb" exec-out screencap -p > "$OUT/login_filled.png"
+"$adb" shell input keyevent 66
 sleep 2
 "$adb" exec-out screencap -p > "$OUT/login_try.png"
 sleep 10
