@@ -74,8 +74,9 @@ List<String> normalizeContactNumbers(Iterable<String> raw) {
 /// 서버가 한 번에 받는 최대 개수(functions/app.js CONTACT_SYNC_MAX 와 같다).
 const int contactSyncMax = 500;
 
-/// 서버는 하루 3번까지만 받는다(CONTACT_SYNC_DAILY). 한 번 불러올 때 쓰는 최대 묶음 수.
-/// 이보다 많은 번호는 보내지 않는다(하루 한도를 한 번에 다 쓰지 않게).
+/// 서버는 묶음(500개) 1개를 1회로 세고 하루 3회까지만 받는다(CONTACT_SYNC_DAILY).
+/// 한 번 누를 때 보내는 최대 묶음 수. 번호가 1001개 이상이면 한 번에 하루 한도를 2~3회 쓴다.
+/// 이보다 많은 번호는 보내지 않는다(항상 앞 1500개만 확인한다. 뒤쪽 이어 확인은 후속 과제).
 const int contactSyncMaxBatches = 3;
 
 enum ContactSyncStatus { ok, limit, tooMany, needLogin, failed }

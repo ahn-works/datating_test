@@ -60,6 +60,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
   late final ContactBlockDeps _contactDeps =
       widget.contactDeps ?? ContactBlockDeps.device();
   bool _contactBusy = false;
+  bool _contactReleasing = false;
   ContactBlockOutcome? _contactOutcome;
   int _contactTracked = 0;
 
@@ -116,7 +117,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     _phoneCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('연락처 지인이 차단됐어요. 모임·피드·추천에서 서로 노출되지 않습니다.'),
+        content: Text('연락처 지인이 차단됐어요. 이 사람의 모임과 글은 내 화면에 나오지 않아요.'),
       ),
     );
   }
@@ -141,7 +142,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                '연락처 번호는 서버에 저장하지 않아요. 확인이 끝나면 바로 버려요.\n'
+                '연락처에서 찾기로 보낸 번호는 서버에 저장하지 않아요. 확인이 끝나면 바로 버려요.\n'
                 '찾은 사람은 내 차단 목록에만 들어가요. 상대에게는 알리지 않아요.\n'
                 '허용하지 않아도 앱은 그대로 쓸 수 있어요.',
                 style: TextStyle(
@@ -262,16 +263,25 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
       confirmLabel: '모두 해제',
       confirmColor: OomuTokens.textPrimary,
     );
-    if (!ok || !mounted) return;
+    if (!ok || !mounted || _contactBusy) return;
+    setState(() {
+      _contactBusy = true;
+      _contactReleasing = true;
+    });
     final uid = globalData.activeUserId;
     try {
       final released = await releaseContactBlocks(
         ownerUid: uid,
         store: _contactDeps.store,
-        unblock: globalData.unblockUids,
+        // 연결이 끊기면 저장이 끝나지 않고 기다리기만 하므로 15초에서 멈추고 알린다.
+        unblock: (uids) => globalData
+            .unblockUids(uids)
+            .timeout(const Duration(seconds: 15)),
       );
       if (!mounted) return;
       setState(() {
+        _contactBusy = false;
+        _contactReleasing = false;
         _contactTracked = 0;
         _contactOutcome = null;
       });
@@ -279,7 +289,11 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     } catch (e) {
       debugPrint('연락처 차단 해제 실패: ${e.runtimeType}');
       if (!mounted) return;
-      _toast('차단을 풀지 못했어요. 잠시 후 다시 해 주세요.');
+      setState(() {
+        _contactBusy = false;
+        _contactReleasing = false;
+      });
+      _toast('차단을 풀지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
     }
   }
 
@@ -296,7 +310,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
           title = '새로 차단한 지인은 없어요';
           body = '연락처에서 찾은 ${o.matched}명은 이미 차단돼 있어요.';
         }
-        if (!o.complete) body += ' 일부만 확인했어요. 내일 다시 눌러 주세요.';
+        if (!o.complete) body += ' 연락처가 많아 일부만 확인했어요.';
         if (!o.tracked) body += ' 이 폰에 기록하지 못해 모두 해제가 안 될 수 있어요.';
         return (title, body);
       case ContactBlockStatus.noContacts:
@@ -310,7 +324,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
       case ContactBlockStatus.needLogin:
         return ('로그인이 필요해요', '로그인한 뒤에 다시 해 주세요.');
       case ContactBlockStatus.limit:
-        return ('오늘은 더 불러올 수 없어요', '하루에 3번까지 불러올 수 있어요. 내일 다시 해 주세요.');
+        return ('오늘은 더 불러올 수 없어요', '연락처 500개마다 1번씩, 하루 3번까지 확인해요. 내일 다시 해 주세요.');
       case ContactBlockStatus.tooMany:
         return ('연락처가 너무 많아요', '한 번에 확인할 수 있는 수를 넘었어요.');
       case ContactBlockStatus.failed:
@@ -497,7 +511,9 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     icon: const Icon(Icons.contacts_rounded,
                         size: 16, color: OomuTokens.surface),
                     label: Text(
-                      _contactBusy ? '찾는 중이에요' : '연락처에서 찾기',
+                      _contactBusy
+                          ? (_contactReleasing ? '푸는 중이에요' : '찾는 중이에요')
+                          : '연락처에서 찾기',
                       style: const TextStyle(
                         fontSize: OomuTokens.fs15,
                         fontWeight: FontWeight.w600,
@@ -530,7 +546,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                   const Padding(
                     padding: EdgeInsets.only(top: OomuTokens.s8),
                     child: Text(
-                      '하루 3번까지 불러올 수 있어요',
+                      '연락처 500개마다 1번씩, 하루 3번까지 확인해요',
                       style: TextStyle(
                         fontSize: OomuTokens.fs12,
                         color: OomuTokens.textMuted,
@@ -636,7 +652,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                         ),
                       ),
                       const Text(
-                        '양방향 숨김 적용 중',
+                        '내 화면에서 숨김',
                         style: TextStyle(
                           fontSize: OomuTokens.fs12,
                           fontWeight: FontWeight.w600,
@@ -698,7 +714,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${_maskPhone(phone)} · 양방향 노출 차단됨',
+                                    '${_maskPhone(phone)} · 내 화면에서 숨김',
                                     style: const TextStyle(
                                       fontSize: OomuTokens.fs12,
                                       color: OomuTokens.textSecondary,

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:oomu_app/screens/my_page_sub_screens.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:oomu_app/utils/contact_block_sync.dart';
 import 'package:oomu_app/utils/global_data.dart';
 
@@ -121,6 +122,32 @@ void main() {
       expect(bad.status, ContactSyncStatus.failed);
       final boom = await call(MockClient((_) async => throw Exception('x')));
       expect(boom.status, ContactSyncStatus.failed);
+    });
+  });
+
+
+  group('이 폰 기억 저장소', () {
+    test('계정마다 따로 저장하고, 빈 목록을 저장하면 지운다', () async {
+      SharedPreferences.setMockInitialValues({});
+      const s = PrefsContactBlockStore();
+      await s.save('a', ['x', 'y']);
+      await s.save('b', ['z']);
+      expect(await s.load('a'), ['x', 'y']);
+      expect(await s.load('b'), ['z']);
+      await s.save('a', const []);
+      expect(await s.load('a'), isEmpty);
+      expect(await s.load('b'), ['z']);
+    });
+  });
+
+  group('GlobalData.unblockUids', () {
+    test('지정한 계정만 목록에서 빼고, 빈 입력은 아무것도 하지 않는다', () async {
+      globalData.blockedUids.value = ['manual', 'u1', 'u2'];
+      await globalData.unblockUids(const []);
+      expect(globalData.blockedUids.value, ['manual', 'u1', 'u2']);
+      await globalData.unblockUids(['u1', 'u2', 'none']);
+      expect(globalData.blockedUids.value, ['manual']);
+      globalData.blockedUids.value = [];
     });
   });
 
