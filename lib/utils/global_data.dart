@@ -631,6 +631,24 @@ class GlobalData {
     }
   }
 
+  /// 여러 계정을 한 번에 푼다('연락처로 차단한 지인 모두 해제'). 서버에는 쓰기 한 번만 보낸다.
+  /// 서버 저장이 실패하면 예외를 올리고 화면 목록도 바꾸지 않는다(풀린 척하지 않게).
+  Future<void> unblockUids(Iterable<String> uids) async {
+    final clean = uids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+    if (clean.isEmpty) return;
+    if (_canSyncUserDoc) {
+      await FirebaseFirestore.instance
+          .collection('user_states')
+          .doc(activeUserId)
+          .set({
+        'blockedUids': FieldValue.arrayRemove(clean.toList()),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+    blockedUids.value =
+        blockedUids.value.where((u) => !clean.contains(u)).toList();
+  }
+
   void blockUser(String nickname, {String? reason}) {
     final cleanNick = nickname.trim();
     if (cleanNick.isEmpty) return;
