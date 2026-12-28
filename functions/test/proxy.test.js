@@ -417,6 +417,132 @@ async function runTests() {
     assert.strictEqual(await app.isPhoneRegistered(fakeDb([]), '01012345678'), false);
   });
 
+  // #123: 번호 한 개는 살아 있는 계정 하나에만 묶인다. 서버가 phone_claims 에 기억한다.
+  const phoneFixture = (opts = {}) => {
+    const store = new Map();
+    const docRef = (path) => ({
+      path,
+      get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+      set: async (data) => { store.set(path, data); },
+      delete: async () => { store.delete(path); }
+    });
+    const contacts = opts.contacts || []; // [{ uid, phone }]
+    const db = {
+      collection: (name) => ({ doc: (id) => docRef(`${name}/${id}`) }),
+      collectionGroup: (name) => {
+        assert.strictEqual(name, 'private');
+        return { where: (field, op, value) => ({ limit: () => ({ get: async () => ({
+          docs: contacts.filter((c) => c.phone === value).map((c) => ({ id: 'contact', ref: { parent: { parent: { id: c.uid } } } }))
+        }) }) }) };
+      },
+      runTransaction: async (fn) => {
+        if (opts.beforeTransaction) opts.beforeTransaction(store); // 사전 확인과 기록 사이에 끼어드는 다른 계정
+        return fn({ get: (ref) => ref.get(), set: (ref, data) => ref.set(data) });
+      }
+    };
+    const alive = new Set(opts.alive || []);
+    const auth = { getUser: async (uid) => {
+      if (alive.has(uid)) return { uid };
+      throw Object.assign(new Error('none'), { code: 'auth/user-not-found' });
+    } };
+    return { store, db, auth };
+  };
+  const verified = (store, phone, when = Date.now()) => store.set(`phone_verifications/${phone}`, { verified: true, verifiedAt: when });
+  const phone = '01012345678';
+
+  await test('phoneClaimId: 번호를 그대로 적지 않고 해시로 만든다(같은 번호는 같은 값)', async () => {
+    const id = app.phoneClaimId(phone);
+    assert.match(id, /^[0-9a-f]{64}$/);
+    assert.ok(!id.includes(phone));
+    assert.strictEqual(id, app.phoneClaimId(phone));
+    assert.notStrictEqual(id, app.phoneClaimId(phone.slice(0, -1) + '9'));
+  });
+
+  await test('claimPhone: 인증을 끝낸 번호는 내 계정에 묶이고, 같은 계정이 다시 해도 성공한다', async () => {
+    const f = phoneFixture({ alive: ['me'] });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: true });
+    assert.strictEqual(f.store.get(`phone_claims/${app.phoneClaimId(phone)}`).uid, 'me');
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: true });
+  });
+
+  await test('claimPhone: 한 번의 인증은 한 번만 쓰인다(묶은 뒤 인증 표시가 꺼진다)', async () => {
+    const f = phoneFixture({ alive: ['me'] });
+    verified(f.store, phone);
+    await app.claimPhone(f.db, f.auth, phone, 'me');
+    assert.strictEqual(f.store.get(`phone_verifications/${phone}`).verified, false);
+  });
+
+  await test('claimPhone: 문자 인증을 안 거친 번호는 묶지 않는다', async () => {
+    const f = phoneFixture({ alive: ['me'] });
+    const result = await app.claimPhone(f.db, f.auth, phone, 'me');
+    assert.deepStrictEqual(result, { ok: false, code: 'PHONE_NOT_VERIFIED' });
+    assert.strictEqual(f.store.size, 0);
+  });
+
+  await test('claimPhone: 인증한 지 10분이 지났으면 묶지 않는다', async () => {
+    const f = phoneFixture({ alive: ['me'] });
+    verified(f.store, phone, Date.now() - 11 * 60 * 1000);
+    assert.strictEqual((await app.claimPhone(f.db, f.auth, phone, 'me')).code, 'PHONE_NOT_VERIFIED');
+  });
+
+  await test('claimPhone: 다른 살아 있는 계정이 이미 묶은 번호는 막는다', async () => {
+    const f = phoneFixture({ alive: ['me', 'other'] });
+    f.store.set(`phone_claims/${app.phoneClaimId(phone)}`, { uid: 'other' });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: false, code: 'PHONE_ALREADY_REGISTERED' });
+    assert.strictEqual(f.store.get(`phone_claims/${app.phoneClaimId(phone)}`).uid, 'other');
+  });
+
+  await test('claimPhone: 사전 확인 뒤 기록 직전에 다른 계정이 먼저 묶으면 기록 단계에서 막는다', async () => {
+    const claimPath = `phone_claims/${app.phoneClaimId(phone)}`;
+    const f = phoneFixture({
+      alive: ['me', 'rival'],
+      beforeTransaction: (store) => store.set(claimPath, { uid: 'rival' })
+    });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: false, code: 'PHONE_ALREADY_REGISTERED' });
+    assert.strictEqual(f.store.get(claimPath).uid, 'rival');
+    assert.strictEqual(f.store.get(`phone_verifications/${phone}`).verified, true); // 실패했으면 인증은 쓰이지 않았다
+  });
+
+  await test('claimPhone: 묶은 계정이 이미 없어졌으면(탈퇴) 번호를 넘겨받는다', async () => {
+    const f = phoneFixture({ alive: ['me'] });
+    f.store.set(`phone_claims/${app.phoneClaimId(phone)}`, { uid: 'gone' });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: true });
+    assert.strictEqual(f.store.get(`phone_claims/${app.phoneClaimId(phone)}`).uid, 'me');
+  });
+
+  await test('claimPhone: 옛 가입(등록부 없음)이 연락처에 같은 번호를 갖고 있어도 막는다', async () => {
+    const f = phoneFixture({ alive: ['me', 'old'], contacts: [{ uid: 'old', phone }] });
+    verified(f.store, phone);
+    assert.strictEqual((await app.claimPhone(f.db, f.auth, phone, 'me')).code, 'PHONE_ALREADY_REGISTERED');
+    assert.ok(!f.store.has(`phone_claims/${app.phoneClaimId(phone)}`));
+  });
+
+  await test('claimPhone: 내 연락처에 있는 번호는 나를 막지 않고, 없어진 계정의 연락처는 무시한다', async () => {
+    const f = phoneFixture({ alive: ['me'], contacts: [{ uid: 'me', phone }, { uid: 'gone', phone }] });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: true });
+  });
+
+  await test('isPhoneTakenByOther: 발송 전 확인 — 남의 계정이 쓰면 true, 내 것·탈퇴 계정 것은 false', async () => {
+    const taken = phoneFixture({ alive: ['other'], contacts: [{ uid: 'other', phone }] });
+    assert.strictEqual(await app.isPhoneTakenByOther(taken.db, taken.auth, phone, 'me'), true);
+    assert.strictEqual(await app.isPhoneTakenByOther(taken.db, taken.auth, phone, 'other'), false);
+    const gone = phoneFixture({ alive: [], contacts: [{ uid: 'other', phone }] });
+    assert.strictEqual(await app.isPhoneTakenByOther(gone.db, gone.auth, phone, 'me'), false);
+    const claimed = phoneFixture({ alive: ['other'] });
+    claimed.store.set(`phone_claims/${app.phoneClaimId(phone)}`, { uid: 'other' });
+    assert.strictEqual(await app.isPhoneTakenByOther(claimed.db, claimed.auth, phone, 'me'), true);
+  });
+
+  await test('POST /api/phone/claim 은 로그인한 계정만, 번호 형식도 본다', async () => {
+    const res = await request('/api/phone/claim', { method: 'POST', body: { phone } });
+    assert.strictEqual(res.status, 401);
+  });
+
   // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
   await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
     assert.strictEqual(app.maskEmail('sample11@example.com'), 'sam*****@example.com');
