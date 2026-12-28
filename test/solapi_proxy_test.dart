@@ -87,6 +87,81 @@ void main() {
     }
   });
 
+  // #123: 번호는 살아 있는 계정 하나에만 묶인다. 인증을 끝낸 번호를 서버가 내 계정에 묶는다.
+  group('claimPhone (#123)', () {
+    SolapiSmsService serviceReplying(http.Response response,
+        {void Function(http.Request)? onRequest, String? token = 'tkn'}) {
+      return SolapiSmsService.withClient(
+        MockClient((request) async {
+          onRequest?.call(request);
+          return response;
+        }),
+        idToken: () async => token,
+      );
+    }
+
+    test('sends the phone with the login token to /api/phone/claim', () async {
+      late http.Request seen;
+      final service = serviceReplying(
+          http.Response('{"success":true}', 200),
+          onRequest: (r) => seen = r);
+      final result = await service.claimPhone('+82${phone.substring(1)}');
+      expect(result.status, PhoneClaimStatus.ok);
+      expect(seen.url.toString(), '${ServerConfig.serverProxyUrl}/api/phone/claim');
+      expect(jsonDecode(seen.body), {'phone': phone});
+      expect(seen.headers['Authorization'], 'Bearer tkn');
+    });
+
+    test('409 already registered is reported, other failures never count as ok',
+        () async {
+      expect(
+          (await serviceReplying(http.Response(
+                      '{"success":false,"code":"PHONE_ALREADY_REGISTERED"}',
+                      409))
+                  .claimPhone(phone))
+              .status,
+          PhoneClaimStatus.alreadyRegistered);
+      expect(
+          (await serviceReplying(http.Response(
+                      '{"success":false,"code":"PHONE_NOT_VERIFIED"}', 400))
+                  .claimPhone(phone))
+              .status,
+          PhoneClaimStatus.notVerified);
+      for (final response in [
+        http.Response('{"success":true}', 503),
+        http.Response('<html>down</html>', 200),
+        http.Response('{"success":false}', 200),
+      ]) {
+        expect((await serviceReplying(response).claimPhone(phone)).status,
+            PhoneClaimStatus.failed);
+      }
+    });
+
+    test('a network error or a missing login fails without claiming', () async {
+      final down = SolapiSmsService.withClient(
+          MockClient((_) async => throw http.ClientException('down')),
+          idToken: () async => 'tkn');
+      expect((await down.claimPhone(phone)).status, PhoneClaimStatus.failed);
+      final loggedOut = SolapiSmsService.withClient(
+          MockClient((_) async => fail('no token, no request')),
+          idToken: () async => null);
+      expect((await loggedOut.claimPhone(phone)).status, PhoneClaimStatus.failed);
+      expect((await serviceReplying(http.Response('{}', 200)).claimPhone('0101')).status,
+          PhoneClaimStatus.failed);
+    });
+
+    test('duplicate check on send carries the login token so my own number passes',
+        () async {
+      late http.Request seen;
+      final service = serviceReplying(http.Response('{"success":true}', 200),
+          onRequest: (r) => seen = r);
+      await service.sendVerificationCode(phone, checkDuplicate: true);
+      expect(seen.headers['Authorization'], 'Bearer tkn');
+      await service.sendVerificationCode(phone);
+      expect(seen.headers.containsKey('Authorization'), isFalse);
+    });
+  });
+
   test('findEmailByPhone returns masked accounts from the server only', () async {
     final service = SolapiSmsService.withClient(MockClient((request) async {
       expect(request.url.path, endsWith('/api/auth/find-email'));

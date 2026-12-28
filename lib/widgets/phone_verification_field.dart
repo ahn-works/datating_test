@@ -20,6 +20,20 @@ class PhoneVerificationField extends StatefulWidget {
   State<PhoneVerificationField> createState() => _PhoneVerificationFieldState();
 }
 
+/// #123: 인증을 끝낸 번호를 계정에 묶은 결과에 맞는 문구. 묶였으면 null(인증 완료로 친다).
+String? phoneClaimErrorText(PhoneClaimStatus status) {
+  switch (status) {
+    case PhoneClaimStatus.ok:
+      return null;
+    case PhoneClaimStatus.alreadyRegistered:
+      return '이미 다른 계정에 연결된 번호예요. 기존 계정으로 로그인해 주세요.';
+    case PhoneClaimStatus.notVerified:
+      return '인증 시간이 지났어요. 인증번호를 다시 받아 주세요.';
+    case PhoneClaimStatus.failed:
+      return '번호를 확인하지 못했어요. 잠시 후 확인 버튼을 다시 눌러 주세요.';
+  }
+}
+
 class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
   final _code = TextEditingController();
   String? _verificationId;
@@ -29,6 +43,8 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
   bool _busy = false;
   String? _error;
   bool _solapiVerified = false;
+  // 문자 인증번호는 맞았는데 번호를 계정에 묶는 단계가 실패했을 때, 확인 버튼을 다시 눌러도 번호를 또 묻지 않게 한다(#123).
+  bool _codeAccepted = false;
 
   bool get _verified {
     final number = normalizeKoreanMobile(widget.controller.text);
@@ -99,6 +115,7 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
       _error = null;
       _verificationId = null;
       _confirmation = null;
+      _codeAccepted = false;
       _code.clear();
     });
     _requestedNumber = number;
@@ -106,13 +123,21 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
 
     // 1순위: 솔라피 (SOLAPI) SMS 발송 (서버 프록시)
     try {
-      final solResult =
-          await solapiSmsService.sendVerificationCode(widget.controller.text);
+      final solResult = await solapiSmsService
+          .sendVerificationCode(widget.controller.text, checkDuplicate: true);
       if (solResult.isSuccess && solResult.verificationId != null) {
         if (!mounted) return;
         setState(() {
           _verificationId = solResult.verificationId;
           _busy = false;
+        });
+        return;
+      } else if (solResult.alreadyRegistered) {
+        // 다른 계정이 쓰는 번호는 문자를 보내지 않고, 다른 인증 방식으로 돌려보내지도 않는다(#123).
+        if (!mounted) return;
+        setState(() {
+          _busy = false;
+          _error = phoneClaimErrorText(PhoneClaimStatus.alreadyRegistered);
         });
         return;
       } else if (solResult.errorMessage != null &&
@@ -199,12 +224,26 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
 
     // 1순위: Solapi 인증번호 검증
     if (_verificationId != null && _verificationId!.startsWith('solapi_')) {
-      final ok = await solapiSmsService.verifyCode(
-        rawPhone: widget.controller.text,
-        inputCode: _code.text.trim(),
-      );
+      final ok = _codeAccepted ||
+          await solapiSmsService.verifyCode(
+            rawPhone: widget.controller.text,
+            inputCode: _code.text.trim(),
+          );
       if (!mounted) return;
       if (ok) {
+        _codeAccepted = true;
+        // 번호를 이 계정에 묶는 것은 서버가 한다. 다른 계정이 쓰는 번호면 여기서 멈춘다(#123).
+        final claim = await solapiSmsService.claimPhone(widget.controller.text);
+        if (!mounted) return;
+        final claimError = phoneClaimErrorText(claim.status);
+        if (claimError != null) {
+          if (claim.status != PhoneClaimStatus.failed) _codeAccepted = false;
+          setState(() {
+            _busy = false;
+            _error = claimError;
+          });
+          return;
+        }
         final user = FirebaseAuth.instance.currentUser;
         final cleanPhone =
             solapiSmsService.normalizePhone(widget.controller.text);

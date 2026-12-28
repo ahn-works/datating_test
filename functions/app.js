@@ -253,6 +253,82 @@ async function isPhoneRegistered(db, phone) {
   return result.docs.some((doc) => doc.id === 'contact');
 }
 
+// #123: 번호 하나는 살아 있는 계정 하나에만 묶인다. 서버가 phone_claims(번호 해시 -> uid)에 기억한다.
+// 번호 자체는 이 문서에 적지 않는다(문서 id 가 해시). 클라이언트는 이 컬렉션을 읽지도 쓰지도 못한다(규칙에 허용 없음).
+const PHONE_VERIFIED_WINDOW_MS = 10 * 60 * 1000;
+
+function phoneClaimId(phone) {
+  return crypto.createHash('sha256').update('oomu-phone-claim:' + phone).digest('hex');
+}
+
+async function accountExists(auth, uid) {
+  try {
+    await auth.getUser(uid);
+    return true;
+  } catch (e) {
+    if (e && e.code === 'auth/user-not-found') return false;
+    throw e;
+  }
+}
+
+// 내 계정 말고 '살아 있는' 계정이 이 번호를 쓰고 있는지. 등록부와 옛 가입(연락처 문서)을 둘 다 본다.
+// 탈퇴해서 계정이 없어졌으면 그 번호는 쓸 수 있다. 돌려주는 것은 true/false 뿐이다.
+async function isPhoneTakenByOther(db, auth, phone, myUid) {
+  const owners = new Set();
+  const claim = await db.collection('phone_claims').doc(phoneClaimId(phone)).get();
+  if (claim.exists && claim.data().uid) owners.add(claim.data().uid);
+  const result = await db.collectionGroup('private').where('phone', '==', phone).limit(5).get();
+  for (const doc of result.docs) {
+    const uid = doc.id === 'contact' ? doc.ref?.parent?.parent?.id : null;
+    if (uid) owners.add(uid);
+  }
+  owners.delete(myUid);
+  for (const uid of owners) {
+    if (await accountExists(auth, uid)) return true;
+  }
+  return false;
+}
+
+// 문자 인증을 끝낸 번호를 내 계정에 묶는다. 이미 다른 살아 있는 계정이 쓰면 막는다.
+async function claimPhone(db, auth, phone, uid, now = Date.now()) {
+  const claimRef = db.collection('phone_claims').doc(phoneClaimId(phone));
+  const current = await claimRef.get();
+  if (current.exists && current.data().uid === uid) return { ok: true }; // 같은 계정이 다시 해도 성공
+
+  const verificationRef = db.collection('phone_verifications').doc(phone);
+  const snap = await verificationRef.get();
+  const v = snap.exists ? snap.data() : null;
+  if (!v || v.verified !== true || now - (v.verifiedAt || 0) > PHONE_VERIFIED_WINDOW_MS) {
+    return { ok: false, code: 'PHONE_NOT_VERIFIED' };
+  }
+  if (await isPhoneTakenByOther(db, auth, phone, uid)) {
+    return { ok: false, code: 'PHONE_ALREADY_REGISTERED' };
+  }
+  // 등록부 기록은 트랜잭션으로. 그 사이 다른 계정이 먼저 묶었으면 여기서 막힌다.
+  const taken = await db.runTransaction(async (tx) => {
+    const latest = await tx.get(claimRef);
+    const owner = latest.exists ? latest.data().uid : null;
+    if (owner && owner !== uid && await accountExists(auth, owner)) return true;
+    tx.set(claimRef, { uid, claimedAt: now });
+    return false;
+  });
+  if (taken) return { ok: false, code: 'PHONE_ALREADY_REGISTERED' };
+  // 한 번의 문자 인증은 한 번만 쓴다(다른 계정이 이어서 쓰지 못하게).
+  await verificationRef.set({ verified: false }, { merge: true });
+  return { ok: true };
+}
+
+// 로그인했으면 그 uid, 아니면 null. 토큰이 틀려도 오류로 막지 않는다(가입 전 화면도 이 길을 쓴다).
+async function optionalAuthUid(req) {
+  const match = /^Bearer (.+)$/.exec(req.get('authorization') || '');
+  if (!match) return null;
+  try {
+    return (await admin.auth().verifyIdToken(match[1])).uid;
+  } catch (_) {
+    return null;
+  }
+}
+
 // -------------------------------------------------------------
 // 0. Health Check
 // -------------------------------------------------------------
@@ -279,7 +355,8 @@ app.post('/api/sms/send', async (req, res) => {
     // 조회 자체가 실패하면 가입을 막지 않고 로그만 남긴다(문자 발송은 계속).
     if (req.body.checkDuplicate === true) {
       try {
-        if (await isPhoneRegistered(db, cleanPhone)) {
+        // 내 계정이 이미 쓰는 번호(다시 인증)는 막지 않고, 남의 살아 있는 계정이 쓰면 문자를 보내지 않는다(#123).
+        if (await isPhoneTakenByOther(db, admin.auth(), cleanPhone, await optionalAuthUid(req))) {
           return res.status(409).json({
             success: false,
             code: 'PHONE_ALREADY_REGISTERED',
@@ -484,6 +561,30 @@ async function consumePhoneCode(db, cleanPhone, code) {
   });
   return { ok: true };
 }
+
+// #123: 문자 인증을 끝낸 번호를 내 계정에 묶는다. 이미 다른 계정이 쓰는 번호면 409.
+app.post('/api/phone/claim', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  const phone = String(req.body?.phone || '').replace(/[^0-9]/g, '');
+  if (!/^010\d{8}$/.test(phone)) {
+    return res.status(400).json({ success: false, message: '010으로 시작하는 휴대폰 번호를 확인해 주세요.' });
+  }
+  try {
+    const result = await claimPhone(getDb(), admin.auth(), phone, req.authUid);
+    if (result.ok) return res.json({ success: true });
+    if (result.code === 'PHONE_ALREADY_REGISTERED') {
+      return res.status(409).json({
+        success: false,
+        code: result.code,
+        message: '이미 다른 계정에 연결된 번호예요. 기존 계정으로 로그인해 주세요.'
+      });
+    }
+    return res.status(400).json({ success: false, code: result.code, message: '문자 인증을 먼저 끝내 주세요.' });
+  } catch (err) {
+    console.error('[Phone Claim]', err.code || err.message);
+    return res.status(503).json({ success: false, message: '번호를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+  }
+});
 
 app.post('/api/sms/verify', async (req, res) => {
   try {
@@ -1095,6 +1196,9 @@ module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;
 module.exports.isPhoneRegistered = isPhoneRegistered;
+module.exports.phoneClaimId = phoneClaimId;
+module.exports.isPhoneTakenByOther = isPhoneTakenByOther;
+module.exports.claimPhone = claimPhone;
 module.exports.consumePhoneCode = consumePhoneCode;
 module.exports.maskEmail = maskEmail;
 module.exports.describeAccount = describeAccount;

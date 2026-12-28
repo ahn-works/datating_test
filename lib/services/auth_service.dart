@@ -301,6 +301,14 @@ class AuthService {
       email: email.trim(),
       password: password.trim(),
     );
+    // 번호를 이 계정에 묶는 것은 서버가 한다. 묶지 못하면(다른 계정이 쓰는 번호 등) 인증된 것으로 적지 않고,
+    // 가입 직후 프로필 화면에서 다시 인증하게 한다(#123).
+    var phoneBound = cleanPhone != null;
+    if (cleanPhone != null) {
+      phoneBound = (await solapiSmsService.claimPhone(cleanPhone)).isOk;
+      // 가입 화면이 문자 인증 직후 미리 켜 둔 '인증됨' 표시를, 묶지 못했으면 되돌린다.
+      if (!phoneBound) globalData.isPhoneVerified.value = false;
+    }
     await _syncUserWithFirestore(
       credential.user!,
       customName: name,
@@ -308,10 +316,10 @@ class AuthService {
       customGender: gender,
       customAge: age,
       extraData: {
-        if (cleanPhone != null) 'isPhoneVerified': true,
+        if (phoneBound) 'isPhoneVerified': true,
       },
     );
-    if (cleanPhone != null && credential.user != null) {
+    if (cleanPhone != null && phoneBound && credential.user != null) {
       globalData.userPhone.value = cleanPhone;
       globalData.isPhoneVerified.value = true;
       try {
