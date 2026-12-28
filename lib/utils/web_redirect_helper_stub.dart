@@ -6,3 +6,7 @@ Future<bool> redirectToExternalUrl(String url) async {
 
 
 void clearOAuthParamsFromUrl() {}
+
+void saveOAuthState(String state) {}
+
+String? takeOAuthState() => null;
