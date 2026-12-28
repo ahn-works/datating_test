@@ -1,7 +1,10 @@
 import 'dart:io';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oomu_app/screens/login_screen.dart';
 import 'package:oomu_app/utils/login_options.dart';
+import 'package:oomu_app/widgets/balanced_text.dart';
 
 // 카카오 로그인 되살리기: 카카오 공식 화면 하나로만 간다(#23 '1초 간편 시작'은 없앤다, #184 state).
 void main() {
@@ -42,5 +45,17 @@ void main() {
     expect(src.contains('signInWithKakao('), isFalse);
     expect(src.contains('1초 간편 시작'), isFalse);
     expect(src.contains('isExpectedOAuthState('), isTrue);
+  });
+
+  testWidgets('안내 문구는 낱말 중간에서 끊지 않는다 (390px 에서 "주세 / 요")', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: LoginScreen(initialStage: 2)));
+    await tester.pump(const Duration(milliseconds: 600));
+    final login = find.text('로그인').last;
+    await tester.ensureVisible(login);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(login);
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text(BalancedText.display('아이디(이메일)를 입력해 주세요')),
+        findsOneWidget);
   });
 }

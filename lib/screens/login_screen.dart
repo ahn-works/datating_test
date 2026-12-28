@@ -10,6 +10,7 @@ import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
 import '../utils/login_options.dart';
 import '../utils/web_redirect_helper.dart';
+import '../widgets/balanced_text.dart';
 import '../widgets/bouncy_tap.dart';
 import '../widgets/oomu_intro_illustrations.dart';
 import 'profile_setup_screen.dart';
@@ -211,7 +212,7 @@ class _LoginScreenState extends State<LoginScreen>
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          message,
+          BalancedText.display(message), // 한글이 낱말 중간에서 끊기지 않게(#184)
           style: const TextStyle(
             fontSize: OomuTokens.fs14,
             fontWeight: FontWeight.w600,
