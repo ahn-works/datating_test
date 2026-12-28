@@ -288,7 +288,7 @@ async function runTests() {
     assert.match(id, /^[0-9a-f]{64}$/);
     assert.ok(!id.includes(phone));
     assert.strictEqual(id, app.phoneClaimId(phone));
-    assert.notStrictEqual(id, app.phoneClaimId('01012345679'));
+    assert.notStrictEqual(id, app.phoneClaimId(phone.slice(0, -1) + '9'));
   });
 
   await test('claimPhone: 인증을 끝낸 번호는 내 계정에 묶이고, 같은 계정이 다시 해도 성공한다', async () => {
