@@ -17,6 +17,7 @@ import 'bouncy_tap.dart';
 import 'balanced_heading.dart';
 import 'discovery_failure_band.dart';
 import 'public_space_views.dart';
+import 'popular_nearby_card.dart';
 
 /// 발견(Discovery) 탭 전용 에이블리(ABLY) 스타일 동네 큐레이션 허브
 /// - 동네모임 탭과 명확히 차별화하여 '우리 동네에만 있는 할인·이벤트·날씨 맞춤 맛집/레시피·청년지원금·트렌드'를
@@ -153,6 +154,10 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   ];
   bool _isTrendsExpanded = false;
 
+  /// 옛 '실시간 인기 검색어' 카드는 순위가 코드에 적힌 고정값이라 꺼 둔다(#195).
+  /// 대신 실제 모임·글로 만든 [PopularNearbyCard] 를 보인다.
+  static const bool _showSearchTrendCard = false;
+
   // 놀거리·운세 인터랙티브 미니게임 상태
   final Map<int, bool> _tarotFlipped = {0: false, 1: false, 2: false};
   int? _balanceVote;
@@ -214,7 +219,7 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
   Future<void> _loadAllDiscoveryData() async {
     _loadWeatherAndRecipes();
     _loadLiveNeighborhoodFoodSpots();
-    _loadNaverRealtimeTrends();
+    if (_showSearchTrendCard) _loadNaverRealtimeTrends();
     _loadMoviesAndCountries();
   }
 
@@ -591,10 +596,12 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
         // 1. 상단 날씨 × 동네 로컬 맛집 & 레시피 히어로 배너
         _buildWeatherFoodHeroBanner(),
 
-        const SizedBox(height: 12),
-
-        // 1-2. 네이버 데이터랩 연동 2040 실시간 급상승 트렌드 (실검 차트)
-        _buildNaverDataLabRealtimeTrendCard(),
+        // 1-2. 우리 동네 지금 인기(#195). 보일 것이 없으면 자리를 차지하지 않는다.
+        if (_showSearchTrendCard) ...[
+          const SizedBox(height: 12),
+          _buildNaverDataLabRealtimeTrendCard(),
+        ] else
+          PopularNearbyCard(currentLocation: widget.currentLocation),
 
         const SizedBox(height: 16),
 
