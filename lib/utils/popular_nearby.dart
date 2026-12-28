@@ -8,6 +8,7 @@ import 'oomu_ui_helpers.dart';
 /// - 모임: 호스트 말고 참여한 사람 1명당 2점
 /// - 글: 하트 1점, 댓글 1점
 /// - 반응이 0점이면 '인기'로 치지 않는다(지어낸 인기를 만들지 않는다).
+/// - 봇(예시) 모임은 뺀다. 데이터는 그대로 둔다.
 
 /// 이보다 적으면 칸을 숨긴다.
 const int kPopularMinItems = 3;
@@ -55,6 +56,12 @@ PopularItem? _meetupItem(
   }
   final hostUid = _text(m['hostUid'] ?? m['userId'] ?? m['creatorId']);
   if (isBlocked(hostUid, _text(m['host']))) return null;
+  // 봇(예시) 모임은 '인기'로 치지 않는다(대표님 12/28 선택).
+  if (m['isBot'] == true ||
+      hostUid.startsWith('bot_') ||
+      hostUid.startsWith('seed_')) {
+    return null;
+  }
   if (!OomuUiHelpers.matchesMeetupRegion(location, m)) return null;
   if (MeetupSchedule.isPast(m, now: now)) return null;
 

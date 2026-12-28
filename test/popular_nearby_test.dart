@@ -158,6 +158,15 @@ void main() {
     });
   });
 
+  test('봇(예시) 모임은 인기로 치지 않는다', () {
+    final items = _rank(meetups: [
+      _meetup('bot_meetup_1', '봇 모임', hostUid: 'bot_host_a', members: 9),
+      {..._meetup('m2', '표시된 봇 모임', members: 9), 'isBot': true},
+      _meetup('m3', '진짜 모임'),
+    ]);
+    expect(items.map((e) => e.title), ['진짜 모임']);
+  });
+
   group('카드', () {
     testWidgets('3개가 안 되면 칸을 숨긴다', (tester) async {
       await _pumpCard(tester, loader: () async => _sources(2));
