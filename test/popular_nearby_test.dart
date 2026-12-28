@@ -134,7 +134,6 @@ void main() {
           _meetup('far', '먼 모임', location: '서울 마포구 망원동'),
           _meetup('qa', '[테스트] 모임'),
           _meetup('qa2', '(테스트) 새 모임 열기 검수'),
-          _meetup('qa3', '테스트 중인 모임', members: 9),
         ],
         posts: [
           _post('quiet', '조용한 글', likes: 0, comments: 0),

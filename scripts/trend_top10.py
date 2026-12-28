@@ -33,21 +33,26 @@ MEETUP_GROUPS = [
 
 # 구글 급상승어는 이 주제 낱말이 들어 있을 때만 쓴다(뉴스·인물·경기 제외).
 TOPIC_TERMS = (
-    '보드게임', '콘서트', '공연', '뮤지컬', '영화', '시사회', '개봉', '전시', '팝업', '페스티벌',
-    '축제', '디저트', '베이커리', '케이크', '카페', '맛집', '장학', '지원금', '청년', '혜택',
-    '러닝', '마라톤', '등산', '캠핑', '여행', '클래스', '독서', '북클럽', '와인',
+    '보드게임', '콘서트', '공연', '뮤지컬', '영화', '시사회', '전시', '팝업스토어', '페스티벌',
+    '축제', '디저트', '베이커리', '케이크', '맛집', '장학', '지원금', '러닝', '마라톤', '등산',
+    '캠핑', '클래스', '독서', '북클럽', '와인',
 )
-# 주제 낱말이 들어 있어도 사건·사고 글이면 뺀다.
+# '카페인'·'여행자 보험'처럼 글자만 겹치는 말을 막으려고, 이 낱말은 띄어 쓴 한 덩어리가 같을 때만 본다.
+WHOLE_WORD_TERMS = ('카페', '여행')
+# 주제 낱말이 들어 있어도 사건·사고·인물 소식이면 뺀다.
 BLOCK_TERMS = (
     '화재', '사고', '사망', '별세', '추모', '실종', '붕괴', '구속', '체포', '논란', '폭행',
-    '살인', '참사', '재판', '폭로', '수사', '사건',
+    '살인', '참사', '재판부', '판결', '기소', '폭로', '수사', '사건', '사기', '실업', '정치',
+    '총격', '보험', '대통령', '결혼', '열애', '이혼', '배우', '가수', '우승',
 )
 
 
 def on_topic(words):
+    def topical(word):
+        return (any(term in word for term in TOPIC_TERMS)
+                or any(token in WHOLE_WORD_TERMS for token in word.split()))
     return [word for word in words
-            if any(term in word for term in TOPIC_TERMS)
-            and not any(term in word for term in BLOCK_TERMS)]
+            if topical(word) and not any(term in word for term in BLOCK_TERMS)]
 
 
 def parse_rss(xml_bytes):

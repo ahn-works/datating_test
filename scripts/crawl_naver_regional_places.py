@@ -182,8 +182,11 @@ def update_top10(base, headers, client_id, client_secret, dry_run, now):
             print('Dry run: nothing was written.')
         elif len(ranking) >= 3:
             # 새 문서에만 쓴다. 옛 '선정 키워드 비교'(naver_trends)는 그대로 둔다.
+            source = SOURCE_TRENDS
+            if any(item['source'] == 'google' for item in ranking):
+                source += ' + Google Trends RSS (주제 필터)'
             write_doc(base, 'app_config/trend_top10',
-                      {'source': SOURCE_TRENDS + ' + Google Trends RSS (주제 필터)',
+                      {'source': source,
                        'scope': '19~49세 모바일, 최근 7일 상대 검색량',
                        'items': ranking, 'updatedAt': now}, headers)
     except Exception as error:  # 순위는 부가 기능이라 여기서 멈춘다.
