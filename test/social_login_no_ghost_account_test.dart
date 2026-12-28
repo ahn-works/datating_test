@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:oomu_app/screens/login_screen.dart';
 import 'package:oomu_app/services/auth_service.dart';
 import 'package:oomu_app/utils/login_options.dart';
+import 'package:oomu_app/widgets/balanced_text.dart';
 
 // #23: 카카오·구글 로그인이 실패하거나 취소돼도 앱이 몰래 다른 계정을 만들던 문제.
 // 카카오는 카카오가 확인해 준 코드를 서버가 받아 준 토큰으로만, 구글은 구글이 확인해 줬을 때만 로그인한다.
@@ -148,7 +149,7 @@ void main() {
       await open(tester, 2);
       await tapGoogle(tester);
       expect(find.byType(LoginScreen), findsOneWidget);
-      expect(find.text('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.'),
+      expect(find.text(BalancedText.display('Google 로그인을 완료하지 못했어요. 다시 시도해 주세요.')),
           findsOneWidget);
       await tester.pumpWidget(const SizedBox());
     });

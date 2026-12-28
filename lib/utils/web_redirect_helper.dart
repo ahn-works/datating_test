@@ -35,3 +35,9 @@ String stripOAuthParams(Uri uri) {
   if (fragment.isNotEmpty) buf.write('#$fragment');
   return buf.toString();
 }
+
+/// 로그인하러 나가기 전에 확인값을 이 브라우저에 남긴다(웹 전용).
+void saveOAuthState(String state) => impl.saveOAuthState(state);
+
+/// 남겨 둔 확인값을 꺼내고 지운다(한 번만 쓴다). 없으면 null.
+String? takeOAuthState() => impl.takeOAuthState();
