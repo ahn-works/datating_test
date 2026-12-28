@@ -61,6 +61,23 @@ class TrendTop10Test(unittest.TestCase):
         merged = t.merge_candidates(groups, words)
         self.assertEqual([c['groupName'] for c in merged if c['source'] == 'google'], words)
 
+    def test_only_on_topic_google_words_are_used(self):
+        words = ['한국장학재단', '이선균', '권영선', '공연장 화재', '보드게임 신작', '아이유 콘서트',
+                 '삼성 갤럭시', '신생아', '영화 개봉', '디저트 맛집 추천', '청년 지원금 신청']
+        self.assertEqual(t.on_topic(words),
+                         ['한국장학재단', '보드게임 신작', '아이유 콘서트', '영화 개봉',
+                          '디저트 맛집 추천', '청년 지원금 신청'])
+
+    def test_incident_words_are_dropped_even_when_on_topic(self):
+        self.assertEqual(t.on_topic(['콘서트장 사고', '영화배우 사망', '전시 논란', '전시 개막']), ['전시 개막'])
+
+    def test_meetup_topics_cover_the_app(self):
+        names = [g['groupName'] for g in t.MEETUP_GROUPS]
+        for needed in ('보드게임', '콘서트', '영화', '디저트', '장학금'):
+            self.assertIn(needed, names)
+        self.assertGreaterEqual(len(names), 10)
+        self.assertTrue(all(1 <= len(g['keywords']) <= 5 for g in t.MEETUP_GROUPS))
+
     def test_ranks_across_requests_with_the_anchor_and_keeps_ten(self):
         names = ['w%02d' % i for i in range(13)]
         volumes = {n: i + 1 for i, n in enumerate(names)}

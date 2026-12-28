@@ -13,7 +13,7 @@ import 'package:oomu_app/widgets/trend_top10_card.dart';
 /// app_config/trend_top10 의 실제 값만, 3일 안에 갱신된 것만 보인다.
 
 const _title = '2040 요즘 관심사';
-const _subtitle = '구글 급상승어와 모임 낱말 중 20~40대가 네이버에서 많이 찾은 순';
+const _subtitle = '모임·문화·혜택 낱말 중 20~40대가 네이버에서 많이 찾은 순';
 const _longWord = '골든스테이트 워리어스 대 미네소타 팀버울브스';
 
 String _ago(Duration d) => DateTime.now().toUtc().subtract(d).toIso8601String();

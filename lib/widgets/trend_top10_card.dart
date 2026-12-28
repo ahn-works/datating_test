@@ -143,7 +143,7 @@ class _TrendTop10CardState extends State<TrendTop10Card> {
               padding: const EdgeInsets.fromLTRB(
                   OomuTokens.s16, 0, OomuTokens.s16, OomuTokens.s8),
               child: _keepAllText(
-                '구글 급상승어와 모임 낱말 중 20~40대가 네이버에서 많이 찾은 순',
+                '모임·문화·혜택 낱말 중 20~40대가 네이버에서 많이 찾은 순',
                 const TextStyle(
                   fontSize: OomuTokens.fs12,
                   color: OomuTokens.textMuted,

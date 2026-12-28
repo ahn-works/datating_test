@@ -149,8 +149,10 @@ def feed_words():
 
 def top10(client_id, client_secret):
     """구글 급상승어 + 모임 낱말을 19~49세 검색량 순으로."""
-    words = feed_words()
-    if not words:
+    feed = feed_words()
+    words = trend_top10.on_topic(feed)
+    print('Google trending feed: ' + str(len(feed)) + ' words, on topic: ' + str(len(words)))
+    if not feed:
         # 급상승어 없이 만든 순위를 '구글 급상승어' 이름으로 저장하지 않는다.
         return []
     end = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date() - dt.timedelta(days=1)
@@ -181,7 +183,7 @@ def update_top10(base, headers, client_id, client_secret, dry_run, now):
         elif len(ranking) >= 3:
             # 새 문서에만 쓴다. 옛 '선정 키워드 비교'(naver_trends)는 그대로 둔다.
             write_doc(base, 'app_config/trend_top10',
-                      {'source': 'Google Trends RSS + ' + SOURCE_TRENDS,
+                      {'source': SOURCE_TRENDS + ' + Google Trends RSS (주제 필터)',
                        'scope': '19~49세 모바일, 최근 7일 상대 검색량',
                        'items': ranking, 'updatedAt': now}, headers)
     except Exception as error:  # 순위는 부가 기능이라 여기서 멈춘다.
