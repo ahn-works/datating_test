@@ -61,6 +61,32 @@ class TrendTop10Test(unittest.TestCase):
         merged = t.merge_candidates(groups, words)
         self.assertEqual([c['groupName'] for c in merged if c['source'] == 'google'], words)
 
+    def test_only_on_topic_google_words_are_used(self):
+        words = ['한국장학재단', '이선균', '권영선', '공연장 화재', '보드게임 신작', '아이유 콘서트',
+                 '삼성 갤럭시', '신생아', '영화 개봉', '디저트 맛집 추천', '청년 지원금 신청']
+        self.assertEqual(t.on_topic(words),
+                         ['한국장학재단', '보드게임 신작', '아이유 콘서트', '영화 개봉',
+                          '디저트 맛집 추천', '청년 지원금 신청'])
+
+    def test_incident_words_are_dropped_even_when_on_topic(self):
+        self.assertEqual(t.on_topic(['콘서트장 사고', '영화배우 사망', '전시 논란', '전시 개막']), ['전시 개막'])
+
+    def test_loose_matches_and_news_are_dropped(self):
+        words = ['카페인', '카페24', '여행자 보험', '지원금 사기', '청년 실업률', '대통령 청년 간담회',
+                 '개봉박두', '영화배우 결혼', '영화배우 김수현', '마라톤 우승 김OO']
+        self.assertEqual(t.on_topic(words), [])
+
+    def test_real_topics_still_pass(self):
+        words = ['콘서트 재판매', '장학금 신청', '청년 지원금', '디저트 카페 추천', '영화 개봉일', '서울 여행 코스', '카페 투어']
+        self.assertEqual(t.on_topic(words), words)
+
+    def test_meetup_topics_cover_the_app(self):
+        names = [g['groupName'] for g in t.MEETUP_GROUPS]
+        for needed in ('보드게임', '콘서트', '영화', '디저트', '장학금'):
+            self.assertIn(needed, names)
+        self.assertGreaterEqual(len(names), 10)
+        self.assertTrue(all(1 <= len(g['keywords']) <= 5 for g in t.MEETUP_GROUPS))
+
     def test_ranks_across_requests_with_the_anchor_and_keeps_ten(self):
         names = ['w%02d' % i for i in range(13)]
         volumes = {n: i + 1 for i, n in enumerate(names)}
@@ -119,6 +145,19 @@ class UpdateTop10Test(unittest.TestCase):
     def test_writes_the_new_document(self):
         self.run_update()
         self.assertEqual(self.written, ['app_config/trend_top10'])
+
+    def test_source_names_google_only_when_a_google_word_is_used(self):
+        self.saved = []
+        crawl.write_doc = lambda base, path, data, headers: self.saved.append(data)
+        self.run_update()
+        self.assertNotIn('Google', self.saved[0]['source'])
+        crawl.feed_words = lambda: ['보드게임 신작']
+        crawl.request_json = lambda url, headers, body=None, method=None: {'results': [
+            {'title': g['groupName'],
+             'data': [{'ratio': 90 if g['groupName'] == '보드게임 신작' else 50}]}
+            for g in body['keywordGroups']]}
+        self.run_update()
+        self.assertIn('Google', self.saved[1]['source'])
 
     def test_dry_run_writes_nothing(self):
         self.run_update(dry_run=True)

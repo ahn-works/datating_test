@@ -1,6 +1,6 @@
 """발견 탭 '2040 요즘 관심사' TOP 10 (#195).
 
-후보 = 구글 '급상승 검색어' 공개 피드(RSS) + 모임 낱말. 겹치는 말은 합치고,
+후보 = 구글 '급상승 검색어' 공개 피드(RSS)에서 우무 주제인 것 + 모임 낱말. 겹치는 말은 합치고,
 네이버 검색어트렌드의 19~49세 검색량으로 다시 순위를 매긴다.
 네이버는 한 번에 5묶음만, 값도 그 요청 안에서의 상대값이라
 모든 요청에 같은 기준 낱말을 넣어 서로 비교한다.
@@ -13,18 +13,46 @@ ANCHOR = {'groupName': '__기준', 'keywords': ['맛집']}
 DAYS = 7
 TOP = 10
 
+# 우무(모임·문화·혜택) 주제만 쓴다. 한 묶음의 낱말은 5개까지다.
 MEETUP_GROUPS = [
+    {'groupName': '보드게임', 'keywords': ['보드게임', '보드게임 카페']},
+    {'groupName': '콘서트', 'keywords': ['콘서트', '콘서트 예매']},
+    {'groupName': '영화', 'keywords': ['영화', '영화 개봉']},
+    {'groupName': '디저트', 'keywords': ['디저트 카페', '베이커리']},
+    {'groupName': '장학금', 'keywords': ['장학금', '국가장학금']},
+    {'groupName': '청년 지원금', 'keywords': ['청년 지원금', '청년 혜택']},
+    {'groupName': '전시', 'keywords': ['전시회', '미술 전시']},
     {'groupName': '러닝', 'keywords': ['러닝', '러닝크루']},
     {'groupName': '맛집 탐방', 'keywords': ['맛집 탐방', '맛집 투어']},
-    {'groupName': '전시', 'keywords': ['전시회', '미술 전시']},
-    {'groupName': '보드게임', 'keywords': ['보드게임', '보드게임 카페']},
-    {'groupName': '독서 모임', 'keywords': ['독서 모임', '북클럽']},
     {'groupName': '원데이클래스', 'keywords': ['원데이클래스', '도자기 클래스']},
-    {'groupName': '디저트', 'keywords': ['디저트 카페', '베이커리']},
+    {'groupName': '독서 모임', 'keywords': ['독서 모임', '북클럽']},
     {'groupName': '등산', 'keywords': ['등산', '등산 코스']},
-    {'groupName': '카페 투어', 'keywords': ['카페 투어', '감성 카페']},
-    {'groupName': '공연', 'keywords': ['공연', '콘서트']},
+    {'groupName': '팝업스토어', 'keywords': ['팝업스토어', '팝업 전시']},
+    {'groupName': '페스티벌', 'keywords': ['페스티벌', '축제']},
 ]
+
+# 구글 급상승어는 이 주제 낱말이 들어 있을 때만 쓴다(뉴스·인물·경기 제외).
+TOPIC_TERMS = (
+    '보드게임', '콘서트', '공연', '뮤지컬', '영화', '시사회', '전시', '팝업스토어', '페스티벌',
+    '축제', '디저트', '베이커리', '케이크', '맛집', '장학', '지원금', '러닝', '마라톤', '등산',
+    '캠핑', '클래스', '독서', '북클럽', '와인',
+)
+# '카페인'·'여행자 보험'처럼 글자만 겹치는 말을 막으려고, 이 낱말은 띄어 쓴 한 덩어리가 같을 때만 본다.
+WHOLE_WORD_TERMS = ('카페', '여행')
+# 주제 낱말이 들어 있어도 사건·사고·인물 소식이면 뺀다.
+BLOCK_TERMS = (
+    '화재', '사고', '사망', '별세', '추모', '실종', '붕괴', '구속', '체포', '논란', '폭행',
+    '살인', '참사', '재판부', '판결', '기소', '폭로', '수사', '사건', '사기', '실업', '정치',
+    '총격', '보험', '대통령', '결혼', '열애', '이혼', '배우', '가수', '우승',
+)
+
+
+def on_topic(words):
+    def topical(word):
+        return (any(term in word for term in TOPIC_TERMS)
+                or any(token in WHOLE_WORD_TERMS for token in word.split()))
+    return [word for word in words
+            if topical(word) and not any(term in word for term in BLOCK_TERMS)]
 
 
 def parse_rss(xml_bytes):

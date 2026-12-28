@@ -42,7 +42,8 @@ int _count(dynamic value) => int.tryParse(_text(value)) ?? 0;
 bool _isTestTitle(String title) =>
     title.contains('[QA테스트]') ||
     title.contains('테스트 모임') ||
-    title.contains('[테스트]');
+    title.contains('[테스트]') ||
+    title.contains('(테스트)');
 
 PopularItem? _meetupItem(
   Map<String, dynamic> m,

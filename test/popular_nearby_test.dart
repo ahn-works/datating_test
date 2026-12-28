@@ -133,11 +133,13 @@ void main() {
           _meetup('past', '지난 모임', start: DateTime(2026, 12, 1, 19)),
           _meetup('far', '먼 모임', location: '서울 마포구 망원동'),
           _meetup('qa', '[테스트] 모임'),
+          _meetup('qa2', '(테스트) 새 모임 열기 검수'),
         ],
         posts: [
           _post('quiet', '조용한 글', likes: 0, comments: 0),
           _post('old', '오래된 글', createdAt: DateTime(2026, 11, 1)),
           _post('far', '먼 글', location: '서울 마포구 망원동'),
+          _post('qa', '(테스트) 글쓰기 확인', likes: 5),
         ],
       );
       expect(items, isEmpty);
