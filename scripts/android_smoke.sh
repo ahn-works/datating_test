@@ -10,6 +10,9 @@ mkdir -p "$OUT"
 
 SDK="${ANDROID_HOME:?}"
 BIN="$SDK/cmdline-tools/latest/bin"
+# avdmanager 와 emulator 가 서로 다른 폴더를 보지 않게 한곳으로 정한다.
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p "$ANDROID_AVD_HOME"
 IMAGE='system-images;android-34;google_apis;x86_64'
 set +o pipefail
 yes | "$BIN/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
@@ -22,6 +25,8 @@ EMULATOR=$!
 trap 'kill "$EMULATOR" 2>/dev/null || true' EXIT
 
 adb="$SDK/platform-tools/adb"
+sleep 5
+kill -0 "$EMULATOR" 2>/dev/null || { cat "$OUT/emulator.txt"; echo '실패: 가상 폰이 켜지지 않았다'; exit 1; }
 timeout 300 "$adb" wait-for-device
 timeout 300 bash -c "until [ \"\$('$adb' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
 "$adb" shell settings put global window_animation_scale 0
