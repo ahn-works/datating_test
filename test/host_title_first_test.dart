@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/screens/oomu_host_screen.dart';
 import 'package:oomu_app/utils/global_data.dart';
+import 'package:oomu_app/widgets/balanced_text.dart';
 import 'package:oomu_app/widgets/naver_map_view.dart';
 
 /// 이슈 #110 B안: 제목·언제·어디서를 먼저 쓰고, 취향·태그는 한 줄로 접는다.
@@ -29,6 +30,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
+  // 줄 값은 어절 줄바꿈용 보이지 않는 글자가 들어가므로 원문으로 되돌려 비교한다.
+  Finder shown(String text) => find.byWidgetPredicate(
+      (w) => w is Text && BalancedText.restore(w.data ?? '') == text);
+
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;
 
@@ -53,7 +58,7 @@ void main() {
     await open(tester);
     // 접혀 있어 처음에는 대분류 카드가 보이지 않는다.
     expect(find.text('어떤 취향의 모임인가요?'), findsNothing);
-    expect(find.text('동네 맛집 & 소셜 다이닝'), findsOneWidget);
+    expect(shown('일상 & 푸드 · 동네 맛집 & 소셜 다이닝'), findsOneWidget);
 
     await tester.tap(find.text('취향'));
     await settle(tester);
@@ -69,7 +74,7 @@ void main() {
     await tester.tap(find.text('다 골랐어요'));
     await settle(tester);
     expect(find.text('어떤 취향의 모임인가요?'), findsNothing);
-    expect(find.text('카페 & 디저트'), findsOneWidget);
+    expect(shown('일상 & 푸드 · 카페 & 디저트'), findsOneWidget);
     await close(tester);
   });
 
