@@ -385,6 +385,9 @@ void main() {
       final btn = t.widget<ElevatedButton>(find.byType(ElevatedButton).first);
       expect(btn.onPressed, isNull);
       expect(find.text('연락처 불러오기는 안드로이드 앱에서 쓸 수 있어요.'), findsOneWidget);
+      // 번호를 평문으로 저장하던 직접 입력 줄과 옛 목록은 화면에서 감춘다(대표님 12/28)
+      expect(find.byType(TextField), findsNothing);
+      expect(find.textContaining('내 화면에서 숨김'), findsNothing);
     });
 
     testWidgets('안내 시트에서 "나중에"를 누르면 연락처를 읽지 않는다', (t) async {

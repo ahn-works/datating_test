@@ -59,6 +59,9 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
   // 연락처에서 찾기(#28): 진행 중 표시 · 마지막 결과 · 이 폰이 기억한 '연락처로 차단한 지인' 수
   late final ContactBlockDeps _contactDeps =
       widget.contactDeps ?? ContactBlockDeps.device();
+  // 직접 번호 입력 줄과 옛 목록은 번호를 평문으로 저장하고 아무도 막지 못해서 화면에서 감춘다(대표님 12/28).
+  // 코드·기존 데이터는 그대로 둔다. 다시 보이려면 true 로 바꾼다.
+  static const bool _showLegacyPhoneBlock = false;
   bool _contactBusy = false;
   bool _contactReleasing = false;
   ContactBlockOutcome? _contactOutcome;
@@ -554,6 +557,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     ),
                   ),
                 _buildContactResult(),
+                if (_showLegacyPhoneBlock) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -630,9 +634,11 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     ),
                   ],
                 ),
+                ],
               ],
             ),
           ),
+          if (_showLegacyPhoneBlock) ...[
           const SizedBox(height: 18),
           ValueListenableBuilder<List<Map<String, String>>>(
             valueListenable: globalData.blockedAcquaintancePhones,
@@ -759,6 +765,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
               );
             },
           ),
+        ],
           const SizedBox(height: 22),
           const Divider(height: 1, color: OomuTokens.border),
           const SizedBox(height: 16),
