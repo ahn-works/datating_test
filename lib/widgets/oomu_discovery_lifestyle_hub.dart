@@ -18,6 +18,7 @@ import 'balanced_heading.dart';
 import 'discovery_failure_band.dart';
 import 'public_space_views.dart';
 import 'popular_nearby_card.dart';
+import 'trend_top10_card.dart';
 
 /// 발견(Discovery) 탭 전용 에이블리(ABLY) 스타일 동네 큐레이션 허브
 /// - 동네모임 탭과 명확히 차별화하여 '우리 동네에만 있는 할인·이벤트·날씨 맞춤 맛집/레시피·청년지원금·트렌드'를
@@ -602,6 +603,8 @@ class _OomuDiscoveryLifestyleHubState extends State<OomuDiscoveryLifestyleHub> {
           _buildNaverDataLabRealtimeTrendCard(),
         ] else
           PopularNearbyCard(currentLocation: widget.currentLocation),
+        // 1-3. 2040 요즘 관심사 TOP 10(#195). 새 값이 없으면 자리를 차지하지 않는다.
+        if (!_showSearchTrendCard) const TrendTop10Card(),
 
         const SizedBox(height: 16),
 
