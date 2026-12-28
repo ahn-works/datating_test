@@ -41043,7 +41043,7 @@ r.setProperty(q,"none","")}},
 c2I(){$.bxr.aH(0,new A.bsA())
 $.bxr.aa(0)},
 bsA:function bsA(){},
-bGU(a){return B.b.l(a,"[QA\ud14c\uc2a4\ud2b8]")||B.b.l(a,"\ud14c\uc2a4\ud2b8 \ubaa8\uc784")||B.b.l(a,"[\ud14c\uc2a4\ud2b8]")},
+bGU(a){return B.b.l(a,"[QA\ud14c\uc2a4\ud2b8]")||B.b.l(a,"\ud14c\uc2a4\ud2b8 \ubaa8\uc784")||B.b.l(a,"[\ud14c\uc2a4\ud2b8]")||B.b.l(a,"(\ud14c\uc2a4\ud2b8)")},
 bZn(a,b,c,d){var s,r,q,p,o=null,n=J.U(a),m=n.h(a,"title"),l=B.b.t(J.l(m==null?"":m))
 m=n.h(a,"id")
 if(B.b.t(J.l(m==null?"":m)).length===0||l.length===0||A.bGU(l))return o
@@ -152218,7 +152218,7 @@ if(r.e)return new A.H(B.n5,new A.oq("\uad00\uc2ec\uc0ac\ub97c \ubd88\ub7ec\uc624
 s=r.d
 if(s==null||s.length<3)return B.aT
 return new A.H(B.n5,r.atf(s),null)},
-atf(a){var s,r,q,p,o,n,m,l=this,k=null,j=l.r?a:A.dU(a,0,A.fi(5,"count",t.S),A.a5(a).c).fN(0,!1),i=A.v(16),h=t.p,g=A.a([l.aCn(a.length>5),new A.H(B.a1w,l.a92("\uad6c\uae00 \uae09\uc0c1\uc2b9\uc5b4\uc640 \ubaa8\uc784 \ub0b1\ub9d0 \uc911 20~40\ub300\uac00 \ub124\uc774\ubc84\uc5d0\uc11c \ub9ce\uc774 \ucc3e\uc740 \uc21c",B.bz),k)],h)
+atf(a){var s,r,q,p,o,n,m,l=this,k=null,j=l.r?a:A.dU(a,0,A.fi(5,"count",t.S),A.a5(a).c).fN(0,!1),i=A.v(16),h=t.p,g=A.a([l.aCn(a.length>5),new A.H(B.a1w,l.a92("\ubaa8\uc784\xb7\ubb38\ud654\xb7\ud61c\ud0dd \ub0b1\ub9d0 \uc911 20~40\ub300\uac00 \ub124\uc774\ubc84\uc5d0\uc11c \ub9ce\uc774 \ucc3e\uc740 \uc21c",B.bz),k)],h)
 for(s=t.l,r=0;r<j.length;r=q){q=r+1
 p=j[r]
 o=l.a93(p.a,B.ip,2)
