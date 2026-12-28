@@ -37,28 +37,31 @@ def _normalize(word):
     return re.sub(r'[\W_]+', '', word).lower()
 
 
-def _same(a, b):
-    short, long = sorted((a, b), key=len)
-    return a == b or (len(short) >= 2 and short in long)
+def _words(text):
+    return frozenset(filter(None, (_normalize(part) for part in text.split())))
 
 
 def merge_candidates(meetup_groups, google_words):
     merged = [dict(group, source='meetup') for group in meetup_groups]
-    seen = [_normalize(word) for group in meetup_groups
-            for word in [group['groupName']] + group['keywords']]
+    # 글자가 겹치는 것만으로는 합치지 않는다('러닝'과 '러닝맨'은 다른 말).
+    seen = {_normalize(word) for group in meetup_groups
+            for word in [group['groupName']] + group['keywords']}
+    trending = []
     for word in google_words:
         word = word.strip()
-        key = _normalize(word)
-        if not key or any(_same(key, other) for other in seen):
+        key, parts = _normalize(word), _words(word)
+        # 급상승어끼리는 낱말이 통째로 들어 있으면 같은 말로 본다('병무청' / '서울 병무청').
+        if not key or key in seen or any(parts <= other or other <= parts for other in trending):
             continue
-        seen.append(key)
+        seen.add(key)
+        trending.append(parts)
         merged.append({'groupName': word, 'keywords': [word], 'source': 'google'})
     return merged
 
 
 def _mean(row):
     # 검색이 없는 날은 응답에서 빠지므로 항상 전체 날짜 수로 나눈다.
-    return sum(float(point.get('ratio', 0)) for point in row.get('data') or []) / DAYS
+    return sum(float(point.get('ratio') or 0) for point in row.get('data') or []) / DAYS
 
 
 def rank(candidates, fetch, log=print):

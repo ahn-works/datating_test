@@ -141,15 +141,18 @@ def data_lab(client_id, client_secret):
     return items
 
 
+def feed_words():
+    request = urllib.request.Request(trend_top10.RSS_URL, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return trend_top10.parse_rss(response.read())
+
+
 def top10(client_id, client_secret):
-    """구글 급상승어 + 모임 낱말을 19~49세 검색량 순으로. 실패하면 빈 목록."""
-    try:
-        request = urllib.request.Request(trend_top10.RSS_URL, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(request, timeout=20) as response:
-            words = trend_top10.parse_rss(response.read())
-    except (OSError, ValueError, SyntaxError) as error:
-        print('Google trending feed skipped: ' + type(error).__name__)
-        words = []
+    """구글 급상승어 + 모임 낱말을 19~49세 검색량 순으로."""
+    words = feed_words()
+    if not words:
+        # 급상승어 없이 만든 순위를 '구글 급상승어' 이름으로 저장하지 않는다.
+        return []
     end = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date() - dt.timedelta(days=1)
     headers = {'X-NCP-APIGW-API-KEY-ID': client_id, 'X-NCP-APIGW-API-KEY': client_secret,
                'Content-Type': 'application/json'}
@@ -167,6 +170,22 @@ def top10(client_id, client_secret):
     for item in items:
         print('  ' + str(item['rank']) + '. ' + item['keyword'] + ' ' + str(item['ratio']) + ' ' + item['source'])
     return items
+
+
+def update_top10(base, headers, client_id, client_secret, dry_run, now):
+    """어떤 실패도 밖으로 내보내지 않는다. 장소 저장이 같은 실행에서 이어져야 한다."""
+    try:
+        ranking = top10(client_id, client_secret)
+        if dry_run:
+            print('Dry run: nothing was written.')
+        elif len(ranking) >= 3:
+            # 새 문서에만 쓴다. 옛 '선정 키워드 비교'(naver_trends)는 그대로 둔다.
+            write_doc(base, 'app_config/trend_top10',
+                      {'source': 'Google Trends RSS + ' + SOURCE_TRENDS,
+                       'scope': '19~49세 모바일, 최근 7일 상대 검색량',
+                       'items': ranking, 'updatedAt': now}, headers)
+    except Exception as error:  # 순위는 부가 기능이라 여기서 멈춘다.
+        print('TOP10 skipped: ' + type(error).__name__ + ' ' + str(getattr(error, 'code', '')))
 
 
 def write_doc(base_url, path, data, headers):
@@ -213,16 +232,9 @@ def main():
         raise SystemExit('Naver API keys are missing (GitHub secrets and Firestore config/api_keys); no data was written.')
     dry_run = os.environ.get('OOMU_DRY_RUN') == '1'
     now = dt.datetime.now(dt.timezone.utc).isoformat()
-    ranking = top10(client_id, client_secret)
+    update_top10(base, headers, client_id, client_secret, dry_run, now)
     if dry_run:
-        print('Dry run: nothing was written.')
         return
-    # 새 문서에만 쓴다. 옛 '선정 키워드 비교'(naver_trends)는 그대로 둔다.
-    if len(ranking) >= 3:
-        write_doc(base, 'app_config/trend_top10',
-                  {'source': 'Google Trends RSS + ' + SOURCE_TRENDS,
-                   'scope': '19~49세 모바일, 최근 7일 상대 검색량',
-                   'items': ranking, 'updatedAt': now}, headers)
     regions = user_regions(base, headers)
     if not regions:
         raise SystemExit('No registered member regions found; no data was written.')
