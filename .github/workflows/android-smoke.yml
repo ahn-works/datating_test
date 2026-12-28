@@ -1,0 +1,56 @@
+name: Android 시험 실행 (가상 폰)
+
+# 가상 안드로이드 폰에서 debug 앱을 켜 보고 화면을 남긴다. 배포하지 않고, Secret 을 쓰지 않는다.
+# 안드로이드 관련 브랜치(fix/android-*)에 올릴 때와 손으로 누를 때만 돈다.
+on:
+  push:
+    branches: ['fix/android-**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+
+      - name: Build debug APK
+        run: |
+          flutter pub get
+          flutter build apk --debug --target-platform android-x64 --android-skip-build-dependency-validation
+
+      - name: Allow the emulator to use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on a virtual phone
+        run: scripts/android_smoke.sh build/app/outputs/flutter-apk/app-debug.apk build/smoke
+
+      - name: Upload screens and app log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-smoke
+          path: build/smoke
+          retention-days: 3
