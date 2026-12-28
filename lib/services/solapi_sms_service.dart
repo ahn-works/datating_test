@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../utils/server_config.dart';
@@ -24,6 +25,15 @@ class SolapiSendResult {
           isSuccess: false, errorMessage: message, alreadyRegistered: true);
 }
 
+enum PhoneClaimStatus { ok, alreadyRegistered, notVerified, failed }
+
+/// 인증을 끝낸 번호를 내 계정에 묶은 결과(#123). [ok] 일 때만 번호가 내 계정 것이다.
+class PhoneClaimResult {
+  final PhoneClaimStatus status;
+  const PhoneClaimResult(this.status);
+  bool get isOk => status == PhoneClaimStatus.ok;
+}
+
 /// 이메일 찾기 결과 한 건. [maskedEmail] 이 비어 있으면 소셜 가입이라 [provider] 로만 안내한다.
 class FoundAccount {
   final String provider;
@@ -43,10 +53,23 @@ class FindEmailResult {
 class SolapiSmsService {
   static final SolapiSmsService _instance = SolapiSmsService._(http.Client());
   factory SolapiSmsService() => _instance;
-  SolapiSmsService._(this._client);
+  SolapiSmsService._(this._client) : _idToken = _currentIdToken;
   @visibleForTesting
-  SolapiSmsService.withClient(http.Client client) : _client = client;
+  SolapiSmsService.withClient(http.Client client,
+      {Future<String?> Function()? idToken})
+      : _client = client,
+        _idToken = idToken ?? _currentIdToken;
   final http.Client _client;
+  final Future<String?> Function() _idToken;
+
+  /// 로그인한 계정의 토큰. 로그인 전이거나 Firebase 가 없으면 null(요청을 막지 않는다).
+  static Future<String?> _currentIdToken() async {
+    try {
+      return await FirebaseAuth.instance.currentUser?.getIdToken();
+    } catch (_) {
+      return null;
+    }
+  }
 
   String normalizePhone(String raw) {
     var clean = raw.replaceAll(RegExp(r'[^0-9]'), '');
@@ -54,13 +77,18 @@ class SolapiSmsService {
     return clean;
   }
 
-  Future<http.Response> _post(String path, Map<String, Object> body) => _client
-      .post(
-        Uri.parse('${ServerConfig.serverProxyUrl}/api/sms/$path'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode(body),
-      )
-      .timeout(const Duration(seconds: 15));
+  Future<http.Response> _post(String path, Map<String, Object> body,
+          {String? token}) =>
+      _client
+          .post(
+            Uri.parse('${ServerConfig.serverProxyUrl}/api/sms/$path'),
+            headers: {
+              'Content-Type': 'application/json',
+              if (token != null) 'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode(body),
+          )
+          .timeout(const Duration(seconds: 15));
 
   /// [checkDuplicate] 가 true 면 서버가 먼저 "이미 가입된 번호"인지 보고, 맞으면 문자를 보내지 않는다(가입 화면용).
   Future<SolapiSendResult> sendVerificationCode(String rawPhone,
@@ -70,10 +98,12 @@ class SolapiSmsService {
       return SolapiSendResult.error('010으로 시작하는 휴대폰 번호 11자리를 입력해 주세요.');
     }
     try {
+      // 중복 확인 때만 토큰을 싣는다: 내 계정이 이미 쓰는 번호는 막지 않으려고 서버가 내 uid 를 알아야 한다(#123).
+      final token = checkDuplicate ? await _idToken() : null;
       final response = await _post('send', {
         'phone': phone,
         if (checkDuplicate) 'checkDuplicate': true,
-      });
+      }, token: token);
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       if (response.statusCode == 200 && data['success'] == true) {
         return SolapiSendResult.success('solapi_$phone');
@@ -89,6 +119,43 @@ class SolapiSmsService {
       // Do not log phone numbers, OTPs or response bodies.
     }
     return SolapiSendResult.error('인증번호를 보내지 못했어요. 잠시 후 다시 시도해 주세요.');
+  }
+
+  /// 문자 인증을 끝낸 번호를 내 계정에 묶는다(#123). 서버가 "다른 계정이 쓰는 번호"면 [PhoneClaimStatus.alreadyRegistered].
+  /// 로그인 전이거나 서버 오류·네트워크 오류면 [PhoneClaimStatus.failed] 이고, 이때는 번호를 인증된 것으로 치지 않는다.
+  Future<PhoneClaimResult> claimPhone(String rawPhone) async {
+    final phone = normalizePhone(rawPhone);
+    if (!RegExp(r'^010\d{8}$').hasMatch(phone)) {
+      return const PhoneClaimResult(PhoneClaimStatus.failed);
+    }
+    try {
+      final token = await _idToken();
+      if (token == null) return const PhoneClaimResult(PhoneClaimStatus.failed);
+      final response = await _client
+          .post(
+            Uri.parse('${ServerConfig.serverProxyUrl}/api/phone/claim'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({'phone': phone}),
+          )
+          .timeout(const Duration(seconds: 15));
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['success'] == true) {
+        return const PhoneClaimResult(PhoneClaimStatus.ok);
+      }
+      if (response.statusCode == 409 &&
+          data['code'] == 'PHONE_ALREADY_REGISTERED') {
+        return const PhoneClaimResult(PhoneClaimStatus.alreadyRegistered);
+      }
+      if (response.statusCode == 400 && data['code'] == 'PHONE_NOT_VERIFIED') {
+        return const PhoneClaimResult(PhoneClaimStatus.notVerified);
+      }
+    } catch (_) {
+      // Do not log phone numbers, tokens or response bodies.
+    }
+    return const PhoneClaimResult(PhoneClaimStatus.failed);
   }
 
   Future<bool> verifyCode(
