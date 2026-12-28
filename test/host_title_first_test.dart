@@ -32,7 +32,9 @@ void main() {
 
   // 줄 값은 어절 줄바꿈용 보이지 않는 글자가 들어가므로 원문으로 되돌려 비교한다.
   Finder shown(String text) => find.byWidgetPredicate(
-      (w) => w is Text && BalancedText.restore(w.data ?? '') == text);
+      (w) =>
+          w is Text &&
+          BalancedText.restore(w.data ?? '').replaceAll('\n', ' ') == text);
 
   double top(WidgetTester tester, String text) =>
       tester.getTopLeft(find.text(text)).dy;

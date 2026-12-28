@@ -10,6 +10,7 @@ import 'package:oomu_app/data/oomu_categories.dart';
 import 'package:oomu_app/utils/global_data.dart';
 import 'package:oomu_app/utils/oomu_ui_helpers.dart';
 import 'package:oomu_app/utils/public_spaces.dart';
+import 'package:oomu_app/widgets/balanced_text.dart';
 import 'package:oomu_app/widgets/public_space_views.dart';
 
 /// 이슈 #110 B안 검수에서 나온 결함의 회귀 테스트(키보드·좁은 화면·글자 크게).
@@ -195,6 +196,38 @@ void main() {
       await close(tester);
     });
   }
+
+  for (final c in [
+    (width: 320.0, scale: 1.5),
+    (width: 320.0, scale: 2.0),
+    (width: 360.0, scale: 2.0),
+  ]) {
+    testWidgets('${c.width.toInt()}폭 글자 ${c.scale}배: 줄 값이 잘리거나 어절 중간에서 끊기지 않는다',
+        (tester) async {
+      await open(tester, size: Size(c.width, 3000), textScale: c.scale);
+      Finder shown(String value) => find.byWidgetPredicate(
+          (w) =>
+          w is Text &&
+          BalancedText.restore(w.data ?? '').replaceAll('\n', ' ') == value);
+      expect(truncated(tester, tester
+          .widget<Text>(shown('일상 & 푸드 · 동네 맛집 & 소셜 다이닝'))
+          .data!), isFalse);
+      for (final value in ['성별 무관', '20대~30대', '각자 결제']) {
+        final paragraph = tester.renderObject<RenderParagraph>(find.descendant(
+            of: shown(value), matching: find.byType(RichText)));
+        expect(paragraph.size.height, lessThan(15 * c.scale * 2),
+            reason: '$value 는 한 줄이어야 한다');
+      }
+      expect(tester.takeException(), isNull);
+      await close(tester);
+    });
+  }
+
+  testWidgets('320폭 글자 2.0배: 사진 줄은 띄어쓰기에서만 줄을 바꾼다', (tester) async {
+    await open(tester, size: const Size(320, 3000), textScale: 2);
+    expect(find.text('대표 사진 추가\n(선택)'), findsOneWidget);
+    await close(tester);
+  });
 
   testWidgets('대분류를 바꿔도 전에 고른 태그를 시트에서 해제할 수 있다', (tester) async {
     await open(tester);

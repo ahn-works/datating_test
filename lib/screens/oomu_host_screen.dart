@@ -888,8 +888,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             _buildRowCard([
               _buildSettingRow(
                   '취향',
-                  BalancedText.display(
-                      '$_selectedMainCategory · $_selectedSubCategory'),
+                  '$_selectedMainCategory · $_selectedSubCategory',
                   _openTasteSheet),
               _buildSettingRow('분위기·태그', _moodSummary(), _openMoodSheet),
             ]),
@@ -1045,11 +1044,9 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 color: hasImage ? OomuTokens.surface : textSecondary, size: 20),
             const SizedBox(width: 12),
             Flexible(
-              child: Text(
+              child: _keepAllText(
                 hasImage ? '커버 사진 변경' : '대표 사진 추가 (선택)',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
+                TextStyle(
                   color: hasImage ? OomuTokens.surface : textSecondary,
                   fontWeight: hasImage ? FontWeight.w700 : FontWeight.w500,
                   fontSize: OomuTokens.fs15,
@@ -1703,6 +1700,18 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     );
   }
 
+  /// 띄어쓰기에서만 줄을 나눈다(글자가 클 때 '무/관'처럼 끊기지 않게).
+  Widget _keepAllText(String text, TextStyle style) => LayoutBuilder(
+        builder: (context, constraints) => Text(
+          BalancedText.keepAll(
+              text,
+              DefaultTextStyle.of(context).style.merge(style),
+              MediaQuery.textScalerOf(context),
+              constraints.maxWidth),
+          style: style,
+        ),
+      );
+
   Widget _buildSettingRow(String title, String value, VoidCallback onTap) {
     return InkWell(
       onTap: onTap,
@@ -1710,21 +1719,27 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
           children: [
-            Text(title,
-                style: TextStyle(
-                    fontSize: OomuTokens.fs15,
-                    fontWeight: FontWeight.w600,
-                    color: textPrimary)),
-            const SizedBox(width: 12),
+            // 한 줄에 안 들어가면(긴 값·글자 크게) 값이 제목 아래로 내려간다. 잘라 내지 않는다.
             Expanded(
-              child: Text(value,
-                  textAlign: TextAlign.end,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: OomuTokens.fs15,
-                      fontWeight: FontWeight.w500,
-                      color: textSecondary)),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary)),
+                  _keepAllText(
+                      value,
+                      TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w500,
+                          color: textSecondary)),
+                ],
+              ),
             ),
             const SizedBox(width: 4),
             const Icon(Icons.chevron_right,
