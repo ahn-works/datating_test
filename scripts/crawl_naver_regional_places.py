@@ -17,6 +17,8 @@ import urllib.request
 from google.oauth2 import service_account
 from google.auth.transport.requests import Request
 
+import trend_top10
+
 SCOPE = 'https://www.googleapis.com/auth/datastore'
 SOURCE_PLACES = 'Naver Local Search'
 SOURCE_TRENDS = 'Naver DataLab Search Trends'
@@ -139,6 +141,53 @@ def data_lab(client_id, client_secret):
     return items
 
 
+def feed_words():
+    request = urllib.request.Request(trend_top10.RSS_URL, headers={'User-Agent': 'Mozilla/5.0'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        return trend_top10.parse_rss(response.read())
+
+
+def top10(client_id, client_secret):
+    """구글 급상승어 + 모임 낱말을 19~49세 검색량 순으로."""
+    words = feed_words()
+    if not words:
+        # 급상승어 없이 만든 순위를 '구글 급상승어' 이름으로 저장하지 않는다.
+        return []
+    end = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=9)).date() - dt.timedelta(days=1)
+    headers = {'X-NCP-APIGW-API-KEY-ID': client_id, 'X-NCP-APIGW-API-KEY': client_secret,
+               'Content-Type': 'application/json'}
+
+    def fetch(groups):
+        return request_json('https://naverapihub.apigw.ntruss.com/search-trend/v1/search', headers, {
+            'startDate': (end - dt.timedelta(days=trend_top10.DAYS - 1)).isoformat(),
+            'endDate': end.isoformat(), 'timeUnit': 'date', 'keywordGroups': groups,
+            'device': 'mo', 'ages': ['3', '4', '5', '6', '7', '8'],
+        }, method='POST').get('results', [])
+
+    candidates = trend_top10.merge_candidates(trend_top10.MEETUP_GROUPS, words)
+    items = trend_top10.rank(candidates, fetch)
+    print('TOP10 candidates: ' + str(len(candidates)) + ' (google ' + str(len(words)) + '), ranked: ' + str(len(items)))
+    for item in items:
+        print('  ' + str(item['rank']) + '. ' + item['keyword'] + ' ' + str(item['ratio']) + ' ' + item['source'])
+    return items
+
+
+def update_top10(base, headers, client_id, client_secret, dry_run, now):
+    """어떤 실패도 밖으로 내보내지 않는다. 장소 저장이 같은 실행에서 이어져야 한다."""
+    try:
+        ranking = top10(client_id, client_secret)
+        if dry_run:
+            print('Dry run: nothing was written.')
+        elif len(ranking) >= 3:
+            # 새 문서에만 쓴다. 옛 '선정 키워드 비교'(naver_trends)는 그대로 둔다.
+            write_doc(base, 'app_config/trend_top10',
+                      {'source': 'Google Trends RSS + ' + SOURCE_TRENDS,
+                       'scope': '19~49세 모바일, 최근 7일 상대 검색량',
+                       'items': ranking, 'updatedAt': now}, headers)
+    except Exception as error:  # 순위는 부가 기능이라 여기서 멈춘다.
+        print('TOP10 skipped: ' + type(error).__name__ + ' ' + str(getattr(error, 'code', '')))
+
+
 def write_doc(base_url, path, data, headers):
     fields = {key: firestore_value(value) for key, value in data.items()}
     request_json(base_url + '/' + path, headers, {'fields': fields}, method='PATCH')
@@ -181,10 +230,14 @@ def main():
         client_id, client_secret = keys_from_firestore(base, headers)
     if not client_id or not client_secret:
         raise SystemExit('Naver API keys are missing (GitHub secrets and Firestore config/api_keys); no data was written.')
+    dry_run = os.environ.get('OOMU_DRY_RUN') == '1'
+    now = dt.datetime.now(dt.timezone.utc).isoformat()
+    update_top10(base, headers, client_id, client_secret, dry_run, now)
+    if dry_run:
+        return
     regions = user_regions(base, headers)
     if not regions:
         raise SystemExit('No registered member regions found; no data was written.')
-    now = dt.datetime.now(dt.timezone.utc).isoformat()
     completed = 0
     for region in regions:
         places = local_places(region, client_id, client_secret)
