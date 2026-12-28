@@ -12,6 +12,7 @@ run() { local name="$1"; shift; echo "== $name"; if "$@"; then echo "   -> PASS"
 analyze() { out="$("$FLUTTER" analyze --no-fatal-infos --no-fatal-warnings 2>&1)"; e=$(grep -c "error •" <<<"$out"); w=$(grep -c "warning •" <<<"$out"); i=$(grep -c "info •" <<<"$out"); echo "   error $e / warning $w / info $i"; [ "$e" -eq 0 ]; }
 run "analyze (에러 0)" analyze
 if [ "$FAST" -eq 0 ]; then run "flutter test" "$FLUTTER" test; else echo "== flutter test (--fast 로 생략)"; fi
+run "관심사 순위" python3 scripts/test_trend_top10.py
 run "디자인 토큰" python3 scripts/check_design_tokens.py --compare
 run "보호구역 가드" bash scripts/guard.sh
 git checkout -q pubspec.lock 2>/dev/null || true

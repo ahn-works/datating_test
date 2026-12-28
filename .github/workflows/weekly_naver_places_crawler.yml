@@ -28,5 +28,7 @@ jobs:
           NAVER_API_HUB_CLIENT_SECRET: ${{ secrets.NAVER_API_HUB_CLIENT_SECRET }}
           NAVER_MAP_CLIENT_ID: ${{ secrets.NAVER_MAP_CLIENT_ID }}
           NAVER_MAP_CLIENT_SECRET: ${{ secrets.NAVER_MAP_CLIENT_SECRET }}
+          # main 이 아닌 브랜치에서 돌리면 순위만 출력하고 DB 에 쓰지 않는다.
+          OOMU_DRY_RUN: ${{ github.ref != 'refs/heads/main' && '1' || '' }}
         run: |
           python scripts/crawl_naver_regional_places.py
