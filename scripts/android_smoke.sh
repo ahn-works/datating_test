@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 가상 안드로이드 폰에 debug APK 를 깔고 켜서 화면과 앱 로그를 남긴다. (GitHub Actions android-smoke.yml 전용)
 # 사용: scripts/android_smoke.sh <apk> <결과 폴더>
-# 통과 기준: Firebase 가 켜지고, 로그인 요청이 Firebase Auth 까지 가고, 앱이 죽지 않는다.
+# 통과 기준: Firebase 가 켜지고, 로그인 요청을 시작하고, 앱이 죽지 않는다. 서버 응답은 보지 않는다.
 # 실제 계정 로그인은 하지 않는다. 화면 내용은 찍힌 그림으로 사람이 본다.
 set -euo pipefail
 APK="$1"
@@ -68,5 +68,5 @@ if grep -E 'Firebase init error|FATAL EXCEPTION|core/no-app' "$OUT/app_log.txt";
   echo '실패: Firebase 가 켜지지 않았거나 앱이 죽었다'
   exit 1
 fi
-grep -q 'nobody@example.com' "$OUT/app_log.txt" || { echo '실패: 로그인 요청이 Firebase Auth 까지 가지 않았다'; exit 1; }
-echo '통과: Firebase 가 켜졌고, 로그인 요청이 Firebase Auth 까지 갔고, 앱이 떠 있다'
+grep -q 'nobody@example.com' "$OUT/app_log.txt" || { echo '실패: 앱이 Firebase 로그인 요청을 시작하지 않았다'; exit 1; }
+echo '통과: Firebase 가 켜졌고, 로그인 요청을 시작했고, 앱이 떠 있다 (서버 응답은 보지 않는다)'
