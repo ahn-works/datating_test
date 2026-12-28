@@ -837,7 +837,9 @@ app.post('/api/auth/kakao', async (req, res) => {
     });
     const tokenData = await tokenResp.json();
     if (!tokenResp.ok || !tokenData.access_token) {
-      return res.status(400).json({ success: false, message: '카카오 토큰 발급에 실패했습니다.' });
+      // 카카오 오류 번호(KOE…)만 덧붙인다. 비밀값이 아니고, 시크릿·키 설정이 맞는지 확인할 때 쓴다(#184).
+      const kakaoError = /^KOE\d+$/.test(tokenData.error_code || '') ? tokenData.error_code : undefined;
+      return res.status(400).json({ success: false, message: '카카오 토큰 발급에 실패했습니다.', kakaoError });
     }
     const userResp = await fetch('https://kapi.kakao.com/v2/user/me', {
       headers: { Authorization: 'Bearer ' + tokenData.access_token }

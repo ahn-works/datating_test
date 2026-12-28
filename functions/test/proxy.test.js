@@ -170,6 +170,23 @@ async function runTests() {
     assert.strictEqual(res.body.success, false);
   });
 
+  await test('카카오가 코드를 거절하면 카카오 오류 번호만 돌려준다(키는 돌려주지 않는다)', async () => {
+    const realFetch = global.fetch;
+    process.env.KAKAO_REST_API_KEY = 'test-rest-key';
+    global.fetch = async (url, opts) => String(url).startsWith('https://kauth.kakao.com/')
+      ? { ok: false, status: 401, json: async () => ({ error: 'invalid_client', error_code: 'KOE010' }) }
+      : realFetch(url, opts);
+    try {
+      const res = await request('/api/auth/kakao', { method: 'POST', body: { code: 'fake' } });
+      assert.strictEqual(res.status, 400);
+      assert.strictEqual(res.body.kakaoError, 'KOE010');
+      assert.strictEqual(JSON.stringify(res.body).includes('test-rest-key'), false);
+    } finally {
+      global.fetch = realFetch;
+      delete process.env.KAKAO_REST_API_KEY;
+    }
+  });
+
   // 이슈 #17: 장소 검색은 NAVER API HUB 로 묻고, 키 후보를 순서대로 시도한다.
   await test('place search: API HUB 주소·헤더로 묻고, 앞 키가 거절돼도 다음 키로 성공한다', async () => {
     const seen = [];
