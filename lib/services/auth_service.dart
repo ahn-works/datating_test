@@ -306,6 +306,8 @@ class AuthService {
     var phoneBound = cleanPhone != null;
     if (cleanPhone != null) {
       phoneBound = (await solapiSmsService.claimPhone(cleanPhone)).isOk;
+      // 가입 화면이 문자 인증 직후 미리 켜 둔 '인증됨' 표시를, 묶지 못했으면 되돌린다.
+      if (!phoneBound) globalData.isPhoneVerified.value = false;
     }
     await _syncUserWithFirestore(
       credential.user!,

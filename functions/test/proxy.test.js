@@ -271,7 +271,10 @@ async function runTests() {
           docs: contacts.filter((c) => c.phone === value).map((c) => ({ id: 'contact', ref: { parent: { parent: { id: c.uid } } } }))
         }) }) }) };
       },
-      runTransaction: async (fn) => fn({ get: (ref) => ref.get(), set: (ref, data) => ref.set(data) })
+      runTransaction: async (fn) => {
+        if (opts.beforeTransaction) opts.beforeTransaction(store); // 사전 확인과 기록 사이에 끼어드는 다른 계정
+        return fn({ get: (ref) => ref.get(), set: (ref, data) => ref.set(data) });
+      }
     };
     const alive = new Set(opts.alive || []);
     const auth = { getUser: async (uid) => {
@@ -325,6 +328,18 @@ async function runTests() {
     verified(f.store, phone);
     assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: false, code: 'PHONE_ALREADY_REGISTERED' });
     assert.strictEqual(f.store.get(`phone_claims/${app.phoneClaimId(phone)}`).uid, 'other');
+  });
+
+  await test('claimPhone: 사전 확인 뒤 기록 직전에 다른 계정이 먼저 묶으면 기록 단계에서 막는다', async () => {
+    const claimPath = `phone_claims/${app.phoneClaimId(phone)}`;
+    const f = phoneFixture({
+      alive: ['me', 'rival'],
+      beforeTransaction: (store) => store.set(claimPath, { uid: 'rival' })
+    });
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'me'), { ok: false, code: 'PHONE_ALREADY_REGISTERED' });
+    assert.strictEqual(f.store.get(claimPath).uid, 'rival');
+    assert.strictEqual(f.store.get(`phone_verifications/${phone}`).verified, true); // 실패했으면 인증은 쓰이지 않았다
   });
 
   await test('claimPhone: 묶은 계정이 이미 없어졌으면(탈퇴) 번호를 넘겨받는다', async () => {
