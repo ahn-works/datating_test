@@ -12,6 +12,15 @@ if (uploadFile.isFile) uploadFile.inputStream().use { uploadProperties.load(it) 
 val firebaseConfig = file("google-services.json")
 if (firebaseConfig.isFile) apply(plugin = "com.google.gms.google-services")
 
+// google-services.json 이 없으면 시험용(debug) 앱에서 Firebase 가 켜지지 않아 로그인도 목록도 안 된다(#176).
+// 그때만 웹과 같은 공개 설정을 debug 앱에 넣는다. 값은 lib/main.dart 한 곳에만 두고 여기서 읽는다.
+// 스토어용(release)은 아래 preReleaseBuild 검사대로 google-services.json 이 있어야만 만들어진다.
+fun webFirebaseOption(name: String): String {
+    val main = rootProject.file("../lib/main.dart").readText()
+    val found = Regex("""\b$name:\s*"([^"]+)"""").find(main)
+    return checkNotNull(found) { "lib/main.dart 의 FirebaseOptions 에서 $name 을 찾지 못했다" }.groupValues[1]
+}
+
 android {
     namespace = "com.codenmood.oomu"
     compileSdk = flutter.compileSdkVersion
@@ -47,7 +56,20 @@ android {
         }
     }
 
+    buildFeatures {
+        resValues = true
+    }
+
     buildTypes {
+        debug {
+            if (!firebaseConfig.isFile) {
+                resValue("string", "google_app_id", webFirebaseOption("appId"))
+                resValue("string", "google_api_key", webFirebaseOption("apiKey"))
+                resValue("string", "project_id", webFirebaseOption("projectId"))
+                resValue("string", "gcm_defaultSenderId", webFirebaseOption("messagingSenderId"))
+                resValue("string", "google_storage_bucket", webFirebaseOption("storageBucket"))
+            }
+        }
         release {
             signingConfig = signingConfigs.findByName("upload")
         }
