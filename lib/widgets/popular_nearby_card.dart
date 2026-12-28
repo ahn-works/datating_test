@@ -77,12 +77,9 @@ class _PopularNearbyCardState extends State<PopularNearbyCard> {
   static Future<PopularSources> _readFromFirestore() async {
     if (Firebase.apps.isEmpty) return (meetups: _none(), posts: _none());
     final db = FirebaseFirestore.instance;
-    Future<List<Map<String, dynamic>>> latest(String collection) async {
-      final snapshot = await db
-          .collection(collection)
-          .orderBy('createdAt', descending: true)
-          .limit(50)
-          .get();
+    Future<List<Map<String, dynamic>>> read(
+        Query<Map<String, dynamic>> query) async {
+      final snapshot = await query.limit(50).get();
       if (isFailedEmptyRead(
           empty: snapshot.docs.isEmpty,
           fromCache: snapshot.metadata.isFromCache)) {
@@ -93,8 +90,32 @@ class _PopularNearbyCardState extends State<PopularNearbyCard> {
       ];
     }
 
-    final results =
-        await Future.wait([latest('meetups'), latest('community_posts')]);
+    // 글은 시각(Timestamp) 조건을 건다. 조건 없이 정렬만 하면 createdAt 을
+    // 글자로 저장한 예시 글이 앞을 다 차지해 앱에서 쓴 글이 안 읽힌다.
+    final since =
+        Timestamp.fromDate(DateTime.now().subtract(kPopularPostWindow));
+    final results = await Future.wait([
+      read(db.collection('meetups').orderBy('createdAt', descending: true)),
+      read(db
+          .collection('community_posts')
+          .where('createdAt', isGreaterThanOrEqualTo: since)
+          .orderBy('createdAt', descending: true)),
+    ]);
+
+    // 댓글을 달아도 글의 comments 는 안 올라가므로 실제 댓글 수를 센다.
+    await Future.wait(results[1].map((post) async {
+      try {
+        final counted = await db
+            .collection('community_posts')
+            .doc(post['id'] as String)
+            .collection('comments')
+            .count()
+            .get();
+        post['comments'] = counted.count ?? post['comments'];
+      } catch (error) {
+        debugPrint('[popular_nearby_card] 댓글 수를 못 셈: $error');
+      }
+    }));
     return (meetups: results[0], posts: results[1]);
   }
 
