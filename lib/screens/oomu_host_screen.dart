@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:firebase_auth/firebase_auth.dart';
 import '../services/naver_map_service.dart';
+// 지도 미리보기는 뺐다(#110 B안). import 는 'UI 수정 때 import 를 지우지 않는다' 규칙에 따라 남긴다.
+// ignore: unused_import
 import '../widgets/naver_map_view.dart';
 import '../widgets/balanced_text.dart';
 import 'package:flutter/material.dart';
@@ -102,7 +105,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         widget.initialLat!,
         widget.initialLng!,
       );
-    } else if (widget.initialLocation != null && widget.initialLocation!.isNotEmpty) {
+    } else if (widget.initialLocation != null &&
+        widget.initialLocation!.isNotEmpty) {
       _autoResolveLocation(widget.initialLocation!);
     }
   }
@@ -147,7 +151,9 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           );
         });
       }
-    } catch (err) { debugPrint('[oomu_host_screen] 실패를 무시했음: $err'); }
+    } catch (err) {
+      debugPrint('[oomu_host_screen] 실패를 무시했음: $err');
+    }
   }
 
   Timer? _placeDebounce;
@@ -159,7 +165,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   PublicSpace? _pickedPublicSpace; // 공유누리 목록에서 고른 장소(#165)
   final Color textPrimary = OomuTokens.textPrimary;
   final Color textSecondary = OomuTokens.textSecondary;
-  final Color surfaceColor = OomuTokens.bgCanvas;
+  final Color surfaceColor = OomuTokens.surfaceMuted;
   final Color accentColor = OomuTokens.primary;
   final Color destructiveColor = OomuTokens.error;
 
@@ -181,6 +187,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   void _showBottomSheetPicker(String title, List<String> options,
       String currentValue, Function(String) onSelected) {
+    _dropFocus();
     showModalBottomSheet(
         context: context,
         backgroundColor: OomuTokens.surface,
@@ -258,8 +265,13 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   static const String _pastScheduleMessage = '지난 시각은 고를 수 없어요. 지금 이후로 골라 주세요.';
 
+  /// 시트를 열기 전에 커서를 완전히 뗀다. 그냥 두면 시트를 닫을 때 키보드가 다시 올라오고
+  /// 화면이 그 입력칸으로 튄다.
+  void _dropFocus() => FocusManager.instance.primaryFocus?.unfocus();
+
   // 날짜·시각을 한 시트에서 고른다(#58 OA2 후속). 날짜 칸·시간 칸 어느 쪽을 눌러도 같은 시트.
   Future<void> _openScheduleSheet() async {
+    _dropFocus();
     final picked = await MeetupScheduleSheet.show(
       context,
       initialDate: _selectedDate,
@@ -270,7 +282,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         _selectedDate = picked.date;
         _selectedTime = picked.time;
         _isScheduleFlexible = false;
-        _scheduleError = _isPickedScheduleInPast() ? _pastScheduleMessage : null;
+        _scheduleError =
+            _isPickedScheduleInPast() ? _pastScheduleMessage : null;
       });
     }
   }
@@ -280,6 +293,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
   Future<void> _pickTime() => _openScheduleSheet();
 
   void _showCoverImagePickerBottomSheet() {
+    _dropFocus();
     bool isUploading = false;
 
     showModalBottomSheet(
@@ -305,8 +319,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
               if (!R2StorageService.isImageFile(file.name)) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                        content: Text('사진 파일만 올릴 수 있어요.')),
+                    const SnackBar(content: Text('사진 파일만 올릴 수 있어요.')),
                   );
                 }
                 return;
@@ -357,7 +370,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             } catch (e) {
               setSheetState(() => isUploading = false);
               // 실패 안내가 사진 선택 창 뒤에 가려지지 않도록 창을 먼저 닫는다(체크리스트 7·37번)
-              if (ctx.mounted && Navigator.of(ctx).canPop()) Navigator.of(ctx).pop();
+              if (ctx.mounted && Navigator.of(ctx).canPop())
+                Navigator.of(ctx).pop();
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text(R2StorageService.userMessage(e))),
@@ -526,8 +540,15 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         _locationError != null ||
         _descError != null ||
         _scheduleError != null) {
+      // 화면에서 가장 위에 있는 오류를 보여 준다(제목 → 일시 → 장소 → 소개).
+      final onlyDesc = _titleError == null &&
+          _scheduleError == null &&
+          _locationError == null;
       if (_titleError != null) {
         _titleFocusNode.requestFocus();
+      } else if (_scheduleError != null) {
+        // 일시는 입력칸이 아니라 커서가 가지 않는다. 키보드만 내린다.
+        FocusScope.of(context).unfocus();
       } else if (_locationError != null) {
         _locationFocusNode.requestFocus();
       } else if (_descError != null) {
@@ -535,7 +556,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
       }
       if (_formScrollController.hasClients) {
         _formScrollController.animateTo(
-          300,
+          onlyDesc ? _formScrollController.position.maxScrollExtent : 0,
           duration: const Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
@@ -636,8 +657,8 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         'isFemaleOnly': _genderLimit.toString().contains('여'),
         'date': scheduleLabel,
         if (scheduledDateTime != null)
-          'scheduledAt': Timestamp.fromDate(
-              MeetupSchedule.fromKstWall(scheduledDateTime)),
+          'scheduledAt':
+              Timestamp.fromDate(MeetupSchedule.fromKstWall(scheduledDateTime)),
         'createdAt': FieldValue.serverTimestamp(),
       });
 
@@ -737,7 +758,9 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     try {
       final authUid = FirebaseAuth.instance.currentUser?.uid;
       if (authUid != null && authUid.isNotEmpty) return false;
-    } catch (err) { debugPrint('[oomu_host_screen] 실패를 무시했음: $err'); }
+    } catch (err) {
+      debugPrint('[oomu_host_screen] 실패를 무시했음: $err');
+    }
     return true;
   }
 
@@ -749,7 +772,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         appBar: AppBar(
           backgroundColor: OomuTokens.surface,
           elevation: 0,
-          title: Text('새로운 모임 열기',
+          title: Text('새 모임 열기',
               style: TextStyle(
                   color: textPrimary,
                   fontWeight: FontWeight.w700,
@@ -826,7 +849,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
       appBar: AppBar(
         backgroundColor: OomuTokens.surface,
         elevation: 0,
-        title: Text('새로운 모임 열기',
+        title: Text('새 모임 열기',
             style: TextStyle(
                 color: textPrimary,
                 fontWeight: FontWeight.w700,
@@ -843,205 +866,12 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // 1. Cover Image (스톡 기본 이미지 없이 사용자 직접 업로드만 지원)
-            GestureDetector(
-              onTap: _showCoverImagePickerBottomSheet,
-              child: Container(
-                width: double.infinity,
-                height: 180,
-                decoration: BoxDecoration(
-                  color: surfaceColor,
-                  borderRadius: BorderRadius.circular(OomuTokens.r16),
-                  border: Border.all(color: OomuTokens.border),
-                  image: _coverImageUrl.isNotEmpty
-                      ? DecorationImage(
-                          image: appImg(_coverImageUrl, fallback: ''),
-                          fit: BoxFit.cover,
-                          colorFilter: const ColorFilter.mode(
-                              Colors.black26, BlendMode.darken),
-                        )
-                      : null,
-                ),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.add_a_photo_outlined,
-                        color: _coverImageUrl.isNotEmpty
-                            ? OomuTokens.surface
-                            : textSecondary,
-                        size: 32,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        _coverImageUrl.isNotEmpty
-                            ? '커버 사진 변경'
-                            : '모임 대표 사진 추가 (선택)',
-                        style: TextStyle(
-                          color: _coverImageUrl.isNotEmpty
-                              ? OomuTokens.surface
-                              : textPrimary,
-                          fontWeight: FontWeight.bold,
-                          fontSize: OomuTokens.fs14,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // 2. Category Selection (대분류 ➔ 중분류 ➔ 추천 소분류 태그 & 분위기)
-            Text('어떤 취향의 모임인가요?',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary)),
-            const SizedBox(height: 14),
-
-            // 2-1. 대분류 가로 스크롤 카드
-            SizedBox(
-              height: 94,
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                itemCount: OOMUCategoryData.mainCategories.length,
-                itemBuilder: (context, index) {
-                  final cat = OOMUCategoryData.mainCategories[index];
-                  final isSelected = _selectedMainCategory == cat.name;
-                  return GestureDetector(
-                    onTap: () {
-                      setState(() {
-                        _selectedMainCategory = cat.name;
-                        _selectedSubCategory = cat.subCategories.first.name;
-                      });
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 96,
-                      margin: const EdgeInsets.only(right: 10),
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 10, horizontal: 8),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? OomuTokens.primarySubtle
-                            : OomuTokens.surface,
-                        borderRadius: BorderRadius.circular(OomuTokens.r16),
-                        border: Border.all(
-                          color: isSelected
-                              ? OomuTokens.primary
-                              : OomuTokens.border,
-                          // 2px 이상 테두리 금지(디자인 20항목 10번): 선택은 색으로만 구분
-                          width: 1,
-                        ),
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // 장식 이모지 대신 같은 의미의 Material 아이콘(iconData) 사용
-                          Icon(cat.iconData,
-                              size: OomuTokens.fs22,
-                              color: isSelected
-                                  ? OomuTokens.primary
-                                  : OomuTokens.textSecondary),
-                          const SizedBox(height: 6),
-                          Builder(builder: (labelContext) {
-                            final labelStyle = TextStyle(
-                              color:
-                                  isSelected ? OomuTokens.primary : textPrimary,
-                              fontWeight: isSelected
-                                  ? FontWeight.bold
-                                  : FontWeight.w600,
-                              fontSize: OomuTokens.fs12,
-                            );
-                            return Text(
-                              // 어절 중간에서 끊기지 않게('스포/츠') 띄어쓰기에서만 줄을 나눈다(#58 OA1).
-                              BalancedText.keepAll(
-                                cat.name,
-                                DefaultTextStyle.of(labelContext)
-                                    .style
-                                    .merge(labelStyle),
-                                MediaQuery.textScalerOf(labelContext),
-                                80,
-                              ),
-                              textAlign: TextAlign.center,
-                              style: labelStyle,
-                              // '액티비티 & 스포츠'가 잘리지 않게 두 줄 허용
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            );
-                          }),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: 18),
-
-            // 2-2. 중분류 선택 칩
-            Text('중분류 세부 선택',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs14,
-                    fontWeight: FontWeight.bold,
-                    color: textSecondary)),
-            const SizedBox(height: 8),
-            _buildHostSubCategoryChips(),
-            const SizedBox(height: 18),
-
-            // 2-3. 추천 소분류 예시 태그
-            Text('추천 태그 (터치하여 추가/해제)',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs14,
-                    fontWeight: FontWeight.bold,
-                    color: textSecondary)),
-            const SizedBox(height: 8),
-            _buildHostExampleTagChips(),
-            const SizedBox(height: 18),
-
-            // 2-4. 분위기 (지금 내 상황 Vibe)
-            Text('모임 분위기 (상황)',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs14,
-                    fontWeight: FontWeight.bold,
-                    color: textSecondary)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: OOMUCategoryData.vibes.map((v) {
-                final isSelected = _selectedVibe == v.title;
-                return ChoiceChip(
-                  label: Text(v.title),
-                  selected: isSelected,
-                  selectedColor: OomuTokens.primarySubtle,
-                  labelStyle: TextStyle(
-                    color: isSelected ? OomuTokens.primary : textPrimary,
-                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
-                    fontSize: OomuTokens.fs14,
-                  ),
-                  onSelected: (val) {
-                    if (val) setState(() => _selectedVibe = v.title);
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 36),
-
-            // 3. Meetup Info
-            Text('모임의 기본 정보',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary)),
-            const SizedBox(height: 16),
+            // 순서(#110 B안): 제목 → 언제 → 어디서 → 모임 종류 → 참여 조건 → 소개 → 사진
             _buildTextField(
-              '모임 제목',
+              '제목',
               _titleController,
               '예) 퇴근 후 동네에서 커피 한잔 하실 분!',
+              bottom: 12,
               focusNode: _titleFocusNode,
               errorText: _titleError,
               onChanged: (v) {
@@ -1052,11 +882,57 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             ),
             _buildScheduleSection(),
             _buildLocationField(context),
+
+            // 취향·분위기·태그는 한 줄로 접고, 눌러서 고른다
+            _buildSectionLabel('모임 종류'),
+            _buildRowCard([
+              _buildSettingRow(
+                  '취향',
+                  '$_selectedMainCategory · $_selectedSubCategory',
+                  _openTasteSheet),
+              _buildSettingRow('분위기·태그', _moodSummary(), _openMoodSheet),
+            ]),
+            const SizedBox(height: 24),
+
+            _buildSectionLabel('참여 조건'),
+            _buildRowCard([
+              _buildSettingRow('참여 인원', _memberCount, () {
+                _showBottomSheetPicker('참여 인원', kMeetupMemberOptions,
+                    _memberCount, (val) => setState(() => _memberCount = val));
+              }),
+              _buildSettingRow('성별 제한', _genderLimit, () {
+                _showBottomSheetPicker('성별 제한', ['성별 무관', '여성만', '남성만'],
+                    _genderLimit, (val) => setState(() => _genderLimit = val));
+              }),
+              _buildSettingRow('연령대', _ageLimit, () {
+                _showBottomSheetPicker(
+                    '연령대',
+                    ['연령 무관', '20대만', '30대만', '20대~30대', '30대~40대'],
+                    _ageLimit,
+                    (val) => setState(() => _ageLimit = val));
+              }),
+              _buildSettingRow('비용 안내', _depositOption, () {
+                _showBottomSheetPicker(
+                    '비용 안내',
+                    [
+                      '각자 결제',
+                      '참가비 없음',
+                      '실비 별도 안내',
+                    ],
+                    _depositOption,
+                    (val) => setState(() => _depositOption = val));
+              }),
+            ]),
+            const SizedBox(height: 24),
+
             _buildTextField(
-              '상세 소개',
+              '소개',
               _descController,
-              '어떤 사람들과 어떤 시간을 보내고 싶은지 자세히 적어주세요.',
+              '어떤 모임인지 편하게 적어주세요',
               maxLines: 4,
+              // 아래 버튼이 화면을 덮으므로, 커서를 그만큼 위에 보여야 칸과 오류가 가리지 않는다.
+              scrollPadding: EdgeInsets.fromLTRB(20, 20, 20,
+                  100 + MediaQuery.textScalerOf(context).scale(100)),
               focusNode: _descFocusNode,
               errorText: _descError,
               onChanged: (v) {
@@ -1065,45 +941,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 }
               },
             ),
-
-            const SizedBox(height: 32),
-
-            // 4. Conditions (Toss/Social App Style Settings)
-            Text('참여 조건 설정',
-                style: TextStyle(
-                    fontSize: OomuTokens.fs18,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary)),
-            const SizedBox(height: 16),
-            _buildSettingRow('참여 인원', _memberCount, () {
-              _showBottomSheetPicker(
-                  '참여 인원',
-                  kMeetupMemberOptions,
-                  _memberCount,
-                  (val) => setState(() => _memberCount = val));
-            }),
-            _buildSettingRow('성별 제한', _genderLimit, () {
-              _showBottomSheetPicker('성별 제한', ['성별 무관', '여성만', '남성만'],
-                  _genderLimit, (val) => setState(() => _genderLimit = val));
-            }),
-            _buildSettingRow('연령대', _ageLimit, () {
-              _showBottomSheetPicker(
-                  '연령대',
-                  ['연령 무관', '20대만', '30대만', '20대~30대', '30대~40대'],
-                  _ageLimit,
-                  (val) => setState(() => _ageLimit = val));
-            }),
-            _buildSettingRow('비용 안내', _depositOption, () {
-              _showBottomSheetPicker(
-                  '비용 안내',
-                  [
-                    '각자 결제',
-                    '참가비 없음',
-                    '실비 별도 안내',
-                  ],
-                  _depositOption,
-                  (val) => setState(() => _depositOption = val));
-            }),
+            _buildCoverPicker(),
 
             const SizedBox(height: 100),
           ],
@@ -1119,19 +957,14 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             height: 52,
             child: ElevatedButton(
               onPressed: _isSaving ? null : _submitMeetup,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: accentColor,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(OomuTokens.r12)),
-              ),
+              style: _primaryButtonStyle(),
               child: _isSaving
                   ? SizedBox(
                       width: 24,
                       height: 24,
                       child: CircularProgressIndicator(
                           color: OomuTokens.surface, strokeWidth: 2))
-                  : Text('새로운 모임 열기',
+                  : Text('모임 열기',
                       style: TextStyle(
                           fontSize: OomuTokens.fs16,
                           fontWeight: FontWeight.bold,
@@ -1143,6 +976,281 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     );
   }
 
+  ButtonStyle _primaryButtonStyle() => ElevatedButton.styleFrom(
+        backgroundColor: accentColor,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(OomuTokens.r12)),
+      );
+
+  Widget _buildSectionLabel(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text,
+            style: TextStyle(
+                fontSize: OomuTokens.fs14,
+                fontWeight: FontWeight.w600,
+                color: textSecondary)),
+      );
+
+  /// 눌러서 고르는 줄들을 테두리 대신 배경색 한 덩어리로 묶는다.
+  Widget _buildRowCard(List<Widget> rows) => Material(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(OomuTokens.r16),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          children: [
+            for (var i = 0; i < rows.length; i++) ...[
+              if (i > 0)
+                const Divider(
+                    height: 1,
+                    thickness: 1,
+                    indent: 16,
+                    endIndent: 16,
+                    color: OomuTokens.divider),
+              rows[i],
+            ],
+          ],
+        ),
+      );
+
+  /// 대표 사진(선택) — 고르기 전에는 한 줄, 고르면 미리보기.
+  /// 스톡 기본 이미지 없이 사용자 직접 업로드만 지원한다.
+  Widget _buildCoverPicker() {
+    final hasImage = _coverImageUrl.isNotEmpty;
+    return GestureDetector(
+      onTap: _showCoverImagePickerBottomSheet,
+      child: Container(
+        width: double.infinity,
+        constraints: BoxConstraints(minHeight: hasImage ? 180 : 52),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: surfaceColor,
+          borderRadius:
+              BorderRadius.circular(hasImage ? OomuTokens.r16 : OomuTokens.r12),
+          image: hasImage
+              ? DecorationImage(
+                  image: appImg(_coverImageUrl, fallback: ''),
+                  fit: BoxFit.cover,
+                  colorFilter:
+                      const ColorFilter.mode(Colors.black26, BlendMode.darken),
+                )
+              : null,
+        ),
+        child: Row(
+          mainAxisAlignment:
+              hasImage ? MainAxisAlignment.center : MainAxisAlignment.start,
+          children: [
+            Icon(Icons.add_a_photo_outlined,
+                color: hasImage ? OomuTokens.surface : textSecondary, size: 20),
+            const SizedBox(width: 12),
+            Flexible(
+              child: _keepAllText(
+                hasImage ? '커버 사진 변경' : '대표 사진 추가 (선택)',
+                TextStyle(
+                  color: hasImage ? OomuTokens.surface : textSecondary,
+                  fontWeight: hasImage ? FontWeight.w700 : FontWeight.w500,
+                  fontSize: OomuTokens.fs15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// '분위기·태그' 줄에 보이는 요약.
+  String _moodSummary() {
+    final parts = [
+      if (OOMUCategoryData.vibes.any((v) => v.title == _selectedVibe))
+        _selectedVibe,
+      if (_selectedCustomTags.isNotEmpty) '태그 ${_selectedCustomTags.length}개',
+    ];
+    return parts.isEmpty ? '선택 안 함' : parts.join(' · ');
+  }
+
+  /// 접어 둔 선택지를 고르는 시트.
+  /// 시트는 화면의 setState 로 다시 그려지지 않아, 고를 때마다 refresh 로 시트도 새로 그린다.
+  Future<void> _openChoiceSheet(
+      String title, List<Widget> Function(VoidCallback refresh) choices) {
+    _dropFocus();
+    return OomuSheet.show<void>(
+      context: context,
+      builder: (_) => StatefulBuilder(
+        builder: (sheetContext, setSheet) => OomuSheet(
+          title: title,
+          scrollable: true,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ...choices(() => setSheet(() {})),
+                const SizedBox(height: 24),
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(sheetContext),
+                    style: _primaryButtonStyle(),
+                    child: const Text('다 골랐어요',
+                        style: TextStyle(
+                            fontSize: OomuTokens.fs16,
+                            fontWeight: FontWeight.w700,
+                            color: OomuTokens.surface)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _openTasteSheet() {
+    _openChoiceSheet(
+        '어떤 취향의 모임인가요?',
+        (refresh) => [
+              _buildHostMainCategoryCards(refresh),
+              const SizedBox(height: 20),
+              _buildSectionLabel('세부 종류'),
+              _buildHostSubCategoryChips(refresh),
+            ]);
+  }
+
+  void _openMoodSheet() {
+    _openChoiceSheet(
+        '분위기·태그',
+        (refresh) => [
+              _buildSectionLabel('분위기'),
+              _buildHostVibeChips(refresh),
+              const SizedBox(height: 20),
+              _buildSectionLabel('추천 태그'),
+              _buildHostExampleTagChips(refresh),
+            ]);
+  }
+
+  /// 대분류 카드. 가로로 밀지 않고 여섯 개를 한눈에 보인다. 글자가 크면 두 칸씩.
+  Widget _buildHostMainCategoryCards(VoidCallback refresh) {
+    final columns =
+        MediaQuery.textScalerOf(context).scale(OomuTokens.fs12) > 14 ? 2 : 3;
+    final sheetWidth = math.min(
+        MediaQuery.sizeOf(context).width, OomuTokens.appFrameMaxWidth);
+    // 카드 안에서 이름이 쓸 수 있는 폭: 시트 좌우 40, 카드 사이 8, 카드 안쪽 16 을 뺀다.
+    final labelWidth = (sheetWidth - 40 - 8 * (columns - 1)) / columns - 16;
+    final cats = OOMUCategoryData.mainCategories;
+    return Column(
+      children: [
+        for (var i = 0; i < cats.length; i += columns)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 8),
+            // 같은 줄의 카드는 높이를 맞춘다. 높이는 글자 크기를 따라 늘어난다.
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var j = i; j < i + columns; j++) ...[
+                    if (j > i) const SizedBox(width: 8),
+                    Expanded(
+                      child: j < cats.length
+                          ? _buildHostMainCategoryCard(
+                              cats[j], labelWidth, refresh)
+                          : const SizedBox(),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildHostMainCategoryCard(
+      OOMUMainCategory cat, double labelWidth, VoidCallback refresh) {
+    final isSelected = _selectedMainCategory == cat.name;
+    return GestureDetector(
+      key: ValueKey('mainCat:${cat.name}'),
+      onTap: () {
+        setState(() {
+          _selectedMainCategory = cat.name;
+          _selectedSubCategory = cat.subCategories.first.name;
+        });
+        refresh();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        constraints: const BoxConstraints(minHeight: 96),
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? textPrimary : surfaceColor,
+          borderRadius: BorderRadius.circular(OomuTokens.r16),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // 장식 이모지 대신 같은 의미의 Material 아이콘(iconData) 사용
+            Icon(cat.iconData,
+                size: OomuTokens.fs22,
+                color: isSelected ? OomuTokens.surface : textSecondary),
+            const SizedBox(height: 6),
+            Builder(builder: (labelContext) {
+              final labelStyle = TextStyle(
+                color: isSelected ? OomuTokens.surface : textPrimary,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                fontSize: OomuTokens.fs12,
+              );
+              return Text(
+                // 어절 중간에서 끊기지 않게('스포/츠') 띄어쓰기에서만 줄을 나눈다(#58 OA1).
+                BalancedText.keepAll(
+                  cat.name,
+                  DefaultTextStyle.of(labelContext).style.merge(labelStyle),
+                  MediaQuery.textScalerOf(labelContext),
+                  labelWidth,
+                ),
+                textAlign: TextAlign.center,
+                style: labelStyle,
+                // '액티비티 & 스포츠'가 잘리지 않게 세 줄까지 허용
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 분위기 (지금 내 상황 Vibe)
+  Widget _buildHostVibeChips(VoidCallback refresh) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: OOMUCategoryData.vibes.map((v) {
+        final isSelected = _selectedVibe == v.title;
+        return ChoiceChip(
+          label: Text(v.title),
+          selected: isSelected,
+          showCheckmark: false,
+          side: BorderSide.none,
+          backgroundColor: surfaceColor,
+          selectedColor: textPrimary,
+          labelStyle: TextStyle(
+            color: isSelected ? OomuTokens.surface : textPrimary,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+            fontSize: OomuTokens.fs14,
+          ),
+          onSelected: (val) {
+            if (val) setState(() => _selectedVibe = v.title);
+            refresh();
+          },
+        );
+      }).toList(),
+    );
+  }
+
   Widget _buildScheduleSection() {
     final dateText = _selectedDate != null
         ? '${_selectedDate!.month}월 ${_selectedDate!.day}일'
@@ -1151,113 +1259,78 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         ? '${_selectedTime!.hour < 12 ? "오전" : "오후"} ${_selectedTime!.hourOfPeriod == 0 ? 12 : _selectedTime!.hourOfPeriod}:${_selectedTime!.minute.toString().padLeft(2, '0')}'
         : '시간 선택';
 
+    // 아래 '어디서' 라벨 줄(44)이 여백을 더해 주므로 바닥 여백은 12.
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24.0),
+      padding: const EdgeInsets.only(bottom: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                '모임 일시',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: OomuTokens.fs14,
-                  color: textSecondary,
-                ),
-              ),
-              FilterChip(
-                label: const Text('일정 협의'),
-                selected: _isScheduleFlexible,
-                selectedColor: OomuTokens.primarySubtle,
-                onSelected: (val) {
-                  setState(() {
-                    _isScheduleFlexible = val;
-                    if (val) _scheduleError = null;
-                  });
-                },
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: _pickDate,
-                  borderRadius: BorderRadius.circular(OomuTokens.r12),
-                  child: Container(
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: surfaceColor,
-                      borderRadius: BorderRadius.circular(OomuTokens.r12),
-                      border: Border.all(
-                        color: _scheduleError != null
-                            ? OomuTokens.error
-                            : OomuTokens.border,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.calendar_today_rounded,
-                            size: 18, color: accentColor),
-                        const SizedBox(width: 8),
-                        Text(
-                          dateText,
-                          style: TextStyle(
-                            fontSize: OomuTokens.fs14,
-                            fontWeight: FontWeight.w600,
-                            color: _selectedDate != null
-                                ? textPrimary
-                                : OomuTokens.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
+          // 라벨 줄 높이 44 = '일정 협의' 터치영역. 제목 칸 아래 여백(12)과 합쳐 간격 24.
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  '언제',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: OomuTokens.fs14,
+                    color: textSecondary,
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: InkWell(
-                  onTap: _pickTime,
-                  borderRadius: BorderRadius.circular(OomuTokens.r12),
-                  child: Container(
-                    height: 52,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: surfaceColor,
-                      borderRadius: BorderRadius.circular(OomuTokens.r12),
-                      border: Border.all(
-                        color: _scheduleError != null
-                            ? OomuTokens.error
-                            : OomuTokens.border,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(Icons.schedule_rounded,
-                            size: 18, color: accentColor),
-                        const SizedBox(width: 8),
-                        Text(
-                          timeText,
-                          style: TextStyle(
-                            fontSize: OomuTokens.fs14,
-                            fontWeight: FontWeight.w600,
-                            color: _selectedTime != null
-                                ? textPrimary
-                                : OomuTokens.textMuted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                FilterChip(
+                  label: const Text('일정 협의'),
+                  labelStyle: TextStyle(
+                      fontSize: OomuTokens.fs14,
+                      fontWeight: FontWeight.w700,
+                      color: _isScheduleFlexible ? textPrimary : textSecondary),
+                  labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  selected: _isScheduleFlexible,
+                  side: BorderSide.none,
+                  backgroundColor: OomuTokens.surface,
+                  selectedColor: surfaceColor,
+                  onSelected: (val) {
+                    setState(() {
+                      _isScheduleFlexible = val;
+                      if (val) _scheduleError = null;
+                    });
+                  },
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
+          // 글자가 커서 반 칸에 안 들어가면 날짜·시각을 두 줄로 놓는다.
+          LayoutBuilder(builder: (boxContext, constraints) {
+            // 반 칸에서 글자가 쓸 수 있는 폭: 안쪽 여백 32, 아이콘 18, 사이 8 을 뺀다.
+            final room = (constraints.maxWidth - 8) / 2 - 58;
+            final stacked = _scheduleTextWidth(boxContext, dateText) > room ||
+                _scheduleTextWidth(boxContext, timeText) > room;
+            final dateBox = InkWell(
+              onTap: _pickDate,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+              child: _buildScheduleBox(Icons.calendar_today_rounded, dateText,
+                  _selectedDate != null),
+            );
+            final timeBox = InkWell(
+              onTap: _pickTime,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+              child: _buildScheduleBox(
+                  Icons.schedule_rounded, timeText, _selectedTime != null),
+            );
+            if (stacked) {
+              return Column(
+                  children: [dateBox, const SizedBox(height: 8), timeBox]);
+            }
+            return Row(
+              children: [
+                Expanded(child: dateBox),
+                const SizedBox(width: 8),
+                Expanded(child: timeBox),
+              ],
+            );
+          }),
           if (_scheduleError != null) ...[
             const SizedBox(height: 6),
             Text(
@@ -1274,7 +1347,59 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     );
   }
 
+  TextStyle _scheduleTextStyle(bool picked) => TextStyle(
+        fontSize: OomuTokens.fs16,
+        fontWeight: FontWeight.w500,
+        color: picked ? textPrimary : OomuTokens.textMuted,
+      );
+
+  double _scheduleTextWidth(BuildContext context, String text) {
+    final painter = TextPainter(
+      text: TextSpan(
+          text: text,
+          style: DefaultTextStyle.of(context)
+              .style
+              .merge(_scheduleTextStyle(true))),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
+  }
+
+  Widget _buildScheduleBox(IconData icon, String text, bool picked) {
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 52),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(OomuTokens.r12),
+        border: _scheduleError != null
+            ? Border.all(color: OomuTokens.error)
+            : null,
+      ),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: textSecondary),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _scheduleTextStyle(picked),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _openPlaceSearchModal() async {
+    _dropFocus();
     final result = await showModalBottomSheet<PlaceSearchResult>(
       context: context,
       isScrollControlled: true,
@@ -1358,25 +1483,50 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
 
   Widget _buildLocationField(BuildContext context) {
     final hasError = _locationError != null;
+    // '지도에서 고르기'는 라벨 줄에 둔다. 입력칸 안에 두면 장소 이름이 잘린다.
+    final mapButton = GestureDetector(
+      onTap: _openPlaceSearchModal,
+      behavior: HitTestBehavior.opaque,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 44),
+        child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Padding(
+            // 오른쪽 8 = '일정 협의' 칩 안쪽 여백. 두 글자의 오른쪽 끝을 맞춘다.
+            padding: const EdgeInsets.only(left: 16, right: 8),
+            child: Text('지도에서 고르기',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                    fontSize: OomuTokens.fs14,
+                    fontWeight: FontWeight.w700,
+                    color: textSecondary)),
+          ),
+        ),
+      ),
+    );
     return Padding(
       padding: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('모임 장소',
-              style: TextStyle(
-                  fontSize: OomuTokens.fs14,
-                  fontWeight: FontWeight.bold,
-                  color: textSecondary)),
-          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text('어디서',
+                  style: TextStyle(
+                      fontSize: OomuTokens.fs14,
+                      fontWeight: FontWeight.w600,
+                      color: textSecondary)),
+              Flexible(child: mapButton),
+            ],
+          ),
           Container(
             decoration: BoxDecoration(
               color: surfaceColor,
               borderRadius: BorderRadius.circular(OomuTokens.r12),
-              border: Border.all(
-                color: hasError ? OomuTokens.error : OomuTokens.border,
-                width: hasError ? 1.5 : 1.0,
-              ),
+              border: hasError ? Border.all(color: OomuTokens.error) : null,
             ),
             child: Row(
               children: [
@@ -1385,16 +1535,21 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                     controller: _locationController,
                     focusNode: _locationFocusNode,
                     style: TextStyle(
-                        fontSize: OomuTokens.fs14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: OomuTokens.fs16,
+                        fontWeight: FontWeight.w500,
                         color: textPrimary),
                     decoration: InputDecoration(
-                      hintText: '장소 직접 입력 (예: 스타벅스 홍대점)',
+                      // 바탕색은 바깥 Container 가 칠한다
+                      filled: false,
+                      hintText: '장소 이름이나 주소',
                       hintStyle: TextStyle(
-                          fontSize: OomuTokens.fs14,
+                          fontSize: OomuTokens.fs16,
+                          fontWeight: FontWeight.w400,
                           color: OomuTokens.textMuted),
-                      prefixIcon: Icon(Icons.location_on,
-                          color: OomuTokens.primary, size: 22),
+                      prefixIcon: Icon(Icons.location_on_outlined,
+                          color: textSecondary, size: 20),
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       suffixIcon: _locationController.text.isNotEmpty
                           ? IconButton(
                               icon: Icon(Icons.clear,
@@ -1431,31 +1586,6 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                     },
                   ),
                 ),
-                GestureDetector(
-                  onTap: _openPlaceSearchModal,
-                  child: Container(
-                    margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 10),
-                    decoration: BoxDecoration(
-                      color: OomuTokens.primarySubtle,
-                      borderRadius: BorderRadius.circular(OomuTokens.r12),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.map_rounded,
-                            size: 16, color: OomuTokens.primary),
-                        const SizedBox(width: 4),
-                        Text('지도 선택',
-                            style: TextStyle(
-                                fontSize: OomuTokens.fs12,
-                                fontWeight: FontWeight.bold,
-                                color: OomuTokens.primary)),
-                      ],
-                    ),
-                  ),
-                ),
               ],
             ),
           ),
@@ -1481,101 +1611,20 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
               ),
             ),
           ],
-          if (_selectedPlaceLat != null && _selectedPlaceLng != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: OomuTokens.surface,
-                borderRadius: BorderRadius.circular(OomuTokens.r16),
-                border: Border.all(color: OomuTokens.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(OomuTokens.r16),
-                    ),
-                    child: SizedBox(
-                      height: 175,
-                      width: double.infinity,
-                      child: NaverMapView(
-                        locationName: _locationController.text.trim().isNotEmpty
-                            ? _locationController.text.trim()
-                            : (globalData.userLocation.value.isNotEmpty
-                                ? globalData.userLocation.value
-                                : '모임 장소 위치'),
-                        lat: _selectedPlaceLat!,
-                        lng: _selectedPlaceLng!,
-                        height: 175,
-                        hideActions: true,
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 10),
-                    child: Row(
-                      children: [
-                        Icon(Icons.place_rounded,
-                            size: 16, color: OomuTokens.primary),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _locationController.text.trim().isNotEmpty
-                                    ? _locationController.text.trim()
-                                    : (globalData.userLocation.value.isNotEmpty
-                                        ? '${globalData.userLocation.value} 중심 위치'
-                                        : '장소를 입력하면 마커가 자동 이동합니다'),
-                                style: TextStyle(
-                                    fontSize: OomuTokens.fs14,
-                                    fontWeight: FontWeight.bold,
-                                    color: textPrimary),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (_selectedPlaceAddress.isNotEmpty)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 2),
-                                  child: Text(
-                                    _selectedPlaceAddress,
-                                    style: TextStyle(
-                                      fontSize: OomuTokens.fs12,
-                                      color: textSecondary,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                        if (_selectedPlaceDistanceLabel.isNotEmpty)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: OomuTokens.primarySubtle,
-                              borderRadius:
-                                  BorderRadius.circular(OomuTokens.r8),
-                            ),
-                            child: Text(
-                              _selectedPlaceDistanceLabel,
-                              style: TextStyle(
-                                fontSize: OomuTokens.fs11,
-                                fontWeight: FontWeight.w700,
-                                color: OomuTokens.primary,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
+          // 지도 미리보기는 뺐다(#110 B안). 고른 곳이 맞는지는 주소·거리 글로 확인한다.
+          if (_selectedPlaceLat != null &&
+              _selectedPlaceLng != null &&
+              (_selectedPlaceAddress.isNotEmpty ||
+                  _selectedPlaceDistanceLabel.isNotEmpty)) ...[
+            const SizedBox(height: 8),
+            Text(
+              [_selectedPlaceAddress, _selectedPlaceDistanceLabel]
+                  .where((s) => s.isNotEmpty)
+                  .join(' · '),
+              key: const ValueKey('placeCaption'),
+              style: TextStyle(
+                fontSize: OomuTokens.fs13,
+                color: textSecondary,
               ),
             ),
           ],
@@ -1585,6 +1634,12 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     );
   }
 
+  /// 입력칸 테두리. 평소에는 없고(바탕색으로 구분), 쓰는 중·오류에만 1px.
+  OutlineInputBorder _fieldBorder(Color? color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(OomuTokens.r12),
+        borderSide: color == null ? BorderSide.none : BorderSide(color: color),
+      );
+
   Widget _buildTextField(
     String label,
     TextEditingController controller,
@@ -1593,57 +1648,40 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     FocusNode? focusNode,
     String? errorText,
     ValueChanged<String>? onChanged,
+    double bottom = 24,
+    EdgeInsets scrollPadding = const EdgeInsets.all(20),
   }) {
     final hasError = errorText != null;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 24.0),
+      padding: EdgeInsets.only(bottom: bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: OomuTokens.fs14,
-                  color: textSecondary)),
-          const SizedBox(height: 8),
+          _buildSectionLabel(label),
           TextField(
             controller: controller,
             focusNode: focusNode,
             maxLines: maxLines,
             onChanged: onChanged,
+            scrollPadding: scrollPadding,
             style: TextStyle(
                 color: textPrimary,
-                fontSize: OomuTokens.fs14,
-                fontWeight: FontWeight.w600),
+                fontSize: OomuTokens.fs16,
+                fontWeight: FontWeight.w500),
             decoration: InputDecoration(
               hintText: hint,
               hintStyle: TextStyle(
                   color: OomuTokens.textMuted,
-                  fontSize: OomuTokens.fs14,
-                  fontWeight: FontWeight.normal),
+                  fontSize: OomuTokens.fs16,
+                  fontWeight: FontWeight.w400),
               fillColor: surfaceColor,
               filled: true,
-              enabledBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(OomuTokens.r12),
-                borderSide: BorderSide(
-                  color: hasError ? OomuTokens.error : OomuTokens.border,
-                  width: hasError ? 1.5 : 1.0,
-                ),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(OomuTokens.r12),
-                borderSide: BorderSide(
-                  color: hasError ? OomuTokens.error : OomuTokens.border,
-                  width: hasError ? 1.5 : 1.0,
-                ),
-              ),
-              focusedBorder: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(OomuTokens.r12),
-                borderSide: BorderSide(
-                  color: hasError ? OomuTokens.error : accentColor,
-                  width: 1.5,
-                ),
-              ),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              enabledBorder: _fieldBorder(hasError ? OomuTokens.error : null),
+              border: _fieldBorder(hasError ? OomuTokens.error : null),
+              focusedBorder:
+                  _fieldBorder(hasError ? OomuTokens.error : textPrimary),
             ),
           ),
           if (hasError) ...[
@@ -1662,42 +1700,57 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     );
   }
 
-  Widget _buildSettingRow(String title, String value, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        margin: const EdgeInsets.only(bottom: 12),
-        decoration: BoxDecoration(
-          color: surfaceColor,
-          borderRadius: BorderRadius.circular(OomuTokens.r16),
+  /// 띄어쓰기에서만 줄을 나눈다(글자가 클 때 '무/관'처럼 끊기지 않게).
+  Widget _keepAllText(String text, TextStyle style) => LayoutBuilder(
+        builder: (context, constraints) => Text(
+          BalancedText.keepAll(
+              text,
+              DefaultTextStyle.of(context).style.merge(style),
+              MediaQuery.textScalerOf(context),
+              constraints.maxWidth),
+          style: style,
         ),
+      );
+
+  Widget _buildSettingRow(String title, String value, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(title,
-                style: TextStyle(
-                    fontSize: OomuTokens.fs16,
-                    fontWeight: FontWeight.w700,
-                    color: textPrimary)),
-            Row(
-              children: [
-                Text(value,
-                    style: TextStyle(
-                        fontSize: OomuTokens.fs15,
-                        fontWeight: FontWeight.w600,
-                        color: accentColor)),
-                const SizedBox(width: 4),
-                Icon(Icons.chevron_right, color: textSecondary, size: 20),
-              ],
+            // 한 줄에 안 들어가면(긴 값·글자 크게) 값이 제목 아래로 내려간다. 잘라 내지 않는다.
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Text(title,
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w600,
+                          color: textPrimary)),
+                  _keepAllText(
+                      value,
+                      TextStyle(
+                          fontSize: OomuTokens.fs15,
+                          fontWeight: FontWeight.w500,
+                          color: textSecondary)),
+                ],
+              ),
             ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right,
+                color: OomuTokens.textMuted, size: 20),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildHostSubCategoryChips() {
+  Widget _buildHostSubCategoryChips([VoidCallback? refresh]) {
     final mainCat = OOMUCategoryData.mainCategories.firstWhere(
       (m) => m.name == _selectedMainCategory,
       orElse: () => OOMUCategoryData.mainCategories.first,
@@ -1711,7 +1764,10 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
         return ChoiceChip(
           label: Text(sub.name),
           selected: isSelected,
-          selectedColor: OomuTokens.primary,
+          showCheckmark: false,
+          side: BorderSide.none,
+          backgroundColor: surfaceColor,
+          selectedColor: textPrimary,
           labelStyle: TextStyle(
             color: isSelected ? OomuTokens.surface : textPrimary,
             fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
@@ -1719,13 +1775,14 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
           ),
           onSelected: (val) {
             if (val) setState(() => _selectedSubCategory = sub.name);
+            refresh?.call();
           },
         );
       }).toList(),
     );
   }
 
-  Widget _buildHostExampleTagChips() {
+  Widget _buildHostExampleTagChips([VoidCallback? refresh]) {
     final mainCat = OOMUCategoryData.mainCategories.firstWhere(
       (m) => m.name == _selectedMainCategory,
       orElse: () => OOMUCategoryData.mainCategories.first,
@@ -1736,10 +1793,17 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
       orElse: () => mainCat.subCategories.first,
     );
 
+    // 다른 종류에서 고른 태그도 보여야 여기서 뺄 수 있다.
+    final tags = [
+      ...currentSub.exampleTags,
+      ..._selectedCustomTags
+          .where((t) => !currentSub.exampleTags.contains(t)),
+    ];
+
     return Wrap(
       spacing: 6,
       runSpacing: 6,
-      children: currentSub.exampleTags.map((tag) {
+      children: tags.map((tag) {
         final isAdded = _selectedCustomTags.contains(tag);
         return ActionChip(
           avatar: Icon(
@@ -1748,14 +1812,12 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
             color: isAdded ? OomuTokens.surface : textSecondary,
           ),
           label: Text(tag),
-          backgroundColor:
-              isAdded ? OomuTokens.textPrimary : OomuTokens.surface,
-          side: BorderSide(
-              color: isAdded ? OomuTokens.textPrimary : OomuTokens.border),
+          backgroundColor: isAdded ? OomuTokens.textPrimary : surfaceColor,
+          side: BorderSide.none,
           labelStyle: TextStyle(
             color: isAdded ? OomuTokens.surface : textPrimary,
-            fontSize: OomuTokens.fs12,
-            fontWeight: isAdded ? FontWeight.bold : FontWeight.normal,
+            fontSize: OomuTokens.fs13,
+            fontWeight: isAdded ? FontWeight.bold : FontWeight.w500,
           ),
           onPressed: () {
             setState(() {
@@ -1765,6 +1827,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                 _selectedCustomTags.add(tag);
               }
             });
+            refresh?.call();
           },
         );
       }).toList(),
