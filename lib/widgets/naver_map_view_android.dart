@@ -172,6 +172,7 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
   _MapPhase _phase = _MapPhase.loading;
   Timer? _timeout;
   String? _loadedUrl;
+  bool _loadedCompact = false;
   final String _frameId = DateTime.now().microsecondsSinceEpoch.toString();
 
   bool get _isCompact =>
@@ -243,6 +244,7 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
     }
     final url = _currentUrl();
     _loadedUrl = url;
+    _loadedCompact = _isCompact;
     _timeout?.cancel();
     _timeout = Timer(kNaverMapLoadTimeout, () {
       if (mounted && _phase == _MapPhase.loading) {
@@ -330,12 +332,11 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
   void didUpdateWidget(covariant AndroidNaverMapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (_controller == null || _phase == _MapPhase.failed) return;
-    if (_isCompact) {
-      // 점 마커 모드는 같은 지도를 다시 열지 않고 메시지로 갱신한다.
-      if (_loadedUrl != null && _loadedUrl == _currentUrl()) {
-        unawaited(_postCompactUpdate());
-        return;
-      }
+    if (_isCompact && _loadedCompact) {
+      // 점 마커 모드는 중심·확대·마커·선택이 바뀌어도 같은 지도를 다시 열지 않고 메시지로 갱신한다
+      // (웹과 같다. 다시 열면 지도가 깜박이고 네이버 인증을 또 받는다).
+      unawaited(_postCompactUpdate());
+      return;
     }
     if (_loadedUrl != _currentUrl()) {
       setState(() => _phase = _MapPhase.loading);

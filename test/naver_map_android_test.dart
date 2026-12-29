@@ -384,6 +384,33 @@ void main() {
       expect(updates().last, contains('m2'));
     });
 
+    testWidgets('점 마커 모드는 중심·확대·이름이 바뀌어도 지도를 다시 열지 않는다', (tester) async {
+      await _pumpMap(tester, compact: true, selectedId: 'm1');
+      ctrl().navigation!.onPageFinished!(kNaverMapPageUrl);
+      await tester.pump();
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: NaverMapView(
+            lat: 37.60,
+            lng: 127.10,
+            locationName: '다른 장소',
+            height: 300,
+            width: 336,
+            markers: _markers,
+            selectedMarkerId: 'm2',
+            zoomLevel: 5,
+            compactMarkers: true,
+            onMarkerTap: (_, __) {},
+          ),
+        ),
+      ));
+      await tester.pump();
+      expect(ctrl().loaded.length, 1);
+      final last = ctrl().scripts.where((s) => s.startsWith('window.postMessage(')).last;
+      expect(last, contains('37.6'));
+      expect(last, contains('m2'));
+    });
+
     testWidgets('점 마커 모드: 지도가 준비됐다는 메시지를 받으면 다시 한 번 보낸다', (tester) async {
       await _pumpMap(tester, compact: true);
       final fid =
