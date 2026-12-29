@@ -4,12 +4,15 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' as foundation;
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
 import '../utils/login_options.dart';
+import '../utils/naver_app_login.dart';
 import '../utils/web_redirect_helper.dart';
 import '../widgets/balanced_text.dart';
 import '../widgets/bouncy_tap.dart';
@@ -57,6 +60,18 @@ class _LoginScreenState extends State<LoginScreen>
 
   bool _isLoading = false;
   bool _hasProcessedOAuthCode = false;
+
+  // 안드로이드 앱에서 네이버 로그인을 마치고 oomu://naver/callback 으로 돌아오는 길(#175)
+  late final NaverAppLoginFlow _naverApp = NaverAppLoginFlow(
+    exchange: (code, state) async {
+      _showLoading('네이버 공식 인증 정보 확인 중...');
+      await authService.handleNaverOAuthCode(code, state);
+    },
+  );
+  StreamSubscription<Uri>? _appLinkSub;
+  bool get _isAndroidApp =>
+      !kIsWeb &&
+      foundation.defaultTargetPlatform == foundation.TargetPlatform.android;
 
   // 스플래시 진입 및 프로그레스 바 컨트롤러
   late AnimationController _splashAnimController;
@@ -112,10 +127,12 @@ class _LoginScreenState extends State<LoginScreen>
     }
 
     _checkOAuthRedirect();
+    _listenNaverAppLink();
   }
 
   @override
   void dispose() {
+    _appLinkSub?.cancel();
     _splashTimer?.cancel();
     _feCountdownTimer?.cancel();
     _splashAnimController.dispose();
@@ -132,6 +149,43 @@ class _LoginScreenState extends State<LoginScreen>
     _fePhoneCtrl.dispose();
     _feCodeCtrl.dispose();
     super.dispose();
+  }
+
+  /// 안드로이드 앱: 네이버 로그인을 마치고 oomu://naver/callback 으로 돌아온 링크를 받는다(#175).
+  void _listenNaverAppLink() {
+    if (!_isAndroidApp) return;
+    try {
+      _appLinkSub = AppLinks().uriLinkStream.listen(
+        _onNaverAppLink,
+        onError: (Object e) =>
+            debugPrint('[LoginScreen] 앱 링크 수신 오류: ${e.runtimeType}'),
+      );
+    } catch (e) {
+      debugPrint('[LoginScreen] 앱 링크 수신을 켜지 못함: ${e.runtimeType}');
+    }
+  }
+
+  Future<void> _onNaverAppLink(Uri link) async {
+    final result = await _naverApp.handle(link);
+    if (!mounted || result == NaverAppLoginResult.ignored) return;
+    _hideLoading();
+    switch (result) {
+      case NaverAppLoginResult.success:
+        _showToast('네이버로 로그인했어요.');
+        _navigateHome();
+      case NaverAppLoginResult.cancelled:
+        setState(() => _currentStage = 2);
+        _showToast('네이버 로그인을 취소했어요.');
+      case NaverAppLoginResult.stateMismatch:
+        _showToast('네이버 로그인을 확인하지 못했어요. 버튼을 다시 눌러 주세요.');
+      case NaverAppLoginResult.failed:
+        final e = _naverApp.lastError;
+        _showToast(e is NaverLoginException
+            ? '$e'
+            : '네이버 로그인이 잠시 안 돼요. 잠시 후 다시 해주세요.');
+      case NaverAppLoginResult.ignored:
+        break;
+    }
   }
 
   // OAuth 리다이렉트 콜백 감지 (카카오/네이버)
@@ -660,6 +714,14 @@ class _LoginScreenState extends State<LoginScreen>
     final redirectUri = Uri.encodeComponent(currentUrl);
     final state = 'naver_${DateTime.now().millisecondsSinceEpoch}';
     const clientId = '8GUg95zrKv0Cw6g4aTmi';
+    if (_isAndroidApp) {
+      // 앱에는 웹 주소가 없다. 네이버 -> 웹 콜백 -> oomu://naver/callback 으로 앱에 돌아온다(#175).
+      final appState = _naverApp.begin();
+      final opened = await redirectToExternalUrl(
+          naverAppAuthorizeUri(clientId: clientId, state: appState).toString());
+      if (!opened) _showToast('네이버 로그인 화면을 열지 못했어요. 잠시 후 다시 해주세요.');
+      return;
+    }
     final naverAuthUrl =
         'https://nid.naver.com/oauth2.0/authorize?response_type=code&client_id=$clientId&redirect_uri=$redirectUri&state=$state';
 
