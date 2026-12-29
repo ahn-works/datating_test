@@ -7,6 +7,29 @@
   <meta name="description" content="내 동네에서 가볼 곳을 발견하고, 취향이 맞는 이웃과 함께하는 OOMU">
   <meta name="theme-color" content="#FFFFFF">
   <link rel="icon" type="image/png" href="favicon.png"/>
+  <script>
+    // 안드로이드 앱에서 시작한 네이버 로그인(#175): 네이버가 이 주소로 돌려보내면 앱(oomu://naver/callback)으로 넘긴다.
+    // 앱에서 시작한 로그인만 state 가 naverapp_ 로 시작한다. 웹 로그인은 이 블록을 지나 아래 그대로 진행된다.
+    (function () {
+      if (!/[?&]state=naverapp_[A-Za-z0-9_]+/.test(location.search)) return;
+      var target = 'oomu://naver/callback' + location.search;
+      document.open();
+      document.write('<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="referrer" content="no-referrer">' +
+        '<title>OOMU</title></head><body style="margin:0;padding:24px;background:#FFFFFF;color:#1A1A1A;' +
+        'font-family:-apple-system,BlinkMacSystemFont,Pretendard,Roboto,sans-serif;text-align:center;">' +
+        '<div style="max-width:360px;margin:96px auto 0;">' +
+        '<div style="font-size:20px;font-weight:700;margin-bottom:8px;">앱으로 돌아가는 중이에요</div>' +
+        '<div style="font-size:14px;color:#6B6B6B;margin-bottom:24px;">앱이 열리지 않으면 아래 버튼을 눌러 주세요.</div>' +
+        '<a id="oomu-open-app" style="display:block;box-sizing:border-box;height:48px;line-height:48px;border-radius:12px;' +
+        'background:#F25767;color:#FFFFFF;font-size:16px;font-weight:600;text-decoration:none;">앱으로 돌아가기</a>' +
+        '</div></body></html>');
+      document.close();
+      var open = document.getElementById('oomu-open-app');
+      if (open) open.setAttribute('href', target);
+      try { location.replace(target); } catch (e) { /* 막히면 버튼으로 연다 */ }
+    })();
+  </script>
   <link rel="preload" as="script" href="main.dart.js">
   <title>OOMU · 우리 동네 모임</title>
   <script>
