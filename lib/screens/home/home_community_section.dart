@@ -680,6 +680,8 @@ class _HomeCommunitySectionState extends State<HomeCommunitySection> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => UserProfileScreen(
+                                // 글에 적힌 uid 를 넘긴다. 없으면 프로필이 닉네임으로 찾다 실패해 책갈피 버튼이 사라진다(#85).
+                                userId: authorUid.isEmpty ? null : authorUid,
                                 userName: authorName,
                                 userAvatar: authorAvatar,
                                 userLocation: post['location']?.toString(),
