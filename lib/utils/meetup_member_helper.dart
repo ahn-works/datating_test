@@ -262,11 +262,20 @@ class MeetupMemberHelper {
   /// 내가 모임장인가(uid, 옛 문서는 방장 닉네임). '내 모임 > 내가 연 모임' 탭과 같은 기준.
   static bool isHostedByMe(Map<String, dynamic> data,
       {required String uid, String nick = ''}) {
-    final hostUid = (data['hostUid'] ?? data['creatorId'] ?? '').toString();
-    final hostName = (data['hostName'] ?? data['host'] ?? '').toString();
-    return (uid.isNotEmpty && hostUid == uid) ||
-        (nick.isNotEmpty && hostName == nick);
+    final hostUid = hostUidOf(data);
+    // 방장 uid 가 적혀 있으면 uid 로만 본다. 닉네임은 겹칠 수 있어, 닉네임이 같다고
+    // 남의 모임을 내가 연 모임으로 보지 않는다(#157). 닉네임은 uid 가 없는 옛 문서에서만 쓴다.
+    if (hostUid.isNotEmpty) return uid.isNotEmpty && hostUid == uid;
+    return nick.isNotEmpty && hostNameOf(data) == nick;
   }
+
+  /// 방장 uid(옛 문서는 creatorId). 없으면 빈 문자열.
+  static String hostUidOf(Map<String, dynamic> data) =>
+      (data['hostUid'] ?? data['creatorId'] ?? '').toString();
+
+  /// 방장 닉네임(옛 문서는 host). 없으면 빈 문자열.
+  static String hostNameOf(Map<String, dynamic> data) =>
+      (data['hostName'] ?? data['host'] ?? '').toString();
 
   /// 내가 모임장이 아닌 모임의 참여자인가. '내 모임 > 참여 예정' 탭의 기준(이슈 #30).
   static bool isGuestMember(Map<String, dynamic> data,
@@ -288,12 +297,17 @@ class MeetupMemberHelper {
     required String uid,
     String nick = '',
     bool Function(String id)? isLeft,
+    // 차단한 방장의 모임은 '내 모임' 탭에서 숨기므로 숫자에서도 뺀다(#157).
+    bool Function(String hostUid, String hostName)? isHostBlocked,
   }) {
     final seen = <String>{};
     for (final m in meetups) {
       final id = (m['id'] ?? '').toString();
       if (id.isEmpty || seen.contains(id)) continue;
       if (isLeft != null && isLeft(id)) continue;
+      if (isHostBlocked != null && isHostBlocked(hostUidOf(m), hostNameOf(m))) {
+        continue;
+      }
       if (isHostedByMe(m, uid: uid, nick: nick) ||
           isGuestMember(m, uid: uid, nick: nick)) {
         seen.add(id);
