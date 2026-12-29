@@ -427,6 +427,37 @@ void main() {
       expect(sentBatches.last.first, _num(1000));
     });
 
+    test('멈춘 이유를 알려 준다: 한도, 실패, 1500개 상한은 이유 없음 (#218)', () async {
+      final nums = [for (var i = 0; i < 1100; i++) _num(i)];
+      reply = (n) => n == 2
+          ? const ContactSyncResponse(ContactSyncStatus.limit)
+          : const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      var o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(o.complete, isFalse);
+      expect(o.stoppedBy, ContactBlockStatus.limit);
+
+      store.checked.clear();
+      sends = 0; // reply 의 n 은 누적 호출 횟수라서 실행마다 되돌린다
+      reply = (n) => n == 2
+          ? const ContactSyncResponse(ContactSyncStatus.failed)
+          : const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(o.stoppedBy, ContactBlockStatus.failed);
+
+      store.checked.clear();
+      reply = (_) =>
+          const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      o = await run(_FakeSource(ContactAccess.granted,
+          [for (var i = 0; i < 1700; i++) _num(i)]));
+      expect(o.complete, isFalse);
+      expect(o.stoppedBy, isNull); // 한 번에 보내는 상한이라 오류가 아니다
+
+      store.checked.clear();
+      o = await run(_FakeSource(ContactAccess.granted, [_num(1)]));
+      expect(o.complete, isTrue);
+      expect(o.stoppedBy, isNull);
+    });
+
     test('연락처 순서가 바뀌어도 번호는 같은 순서(작은 번호부터)로 나눠 보낸다 (#212)', () async {
       final nums = [for (var i = 0; i < 700; i++) _num(i)].reversed.toList();
       await run(_FakeSource(ContactAccess.granted, nums));
@@ -546,16 +577,20 @@ void main() {
     late List<String> server;
     late _FakeSource source;
 
-    ContactBlockDeps deps({bool supported = true}) => ContactBlockDeps(
+    ContactBlockDeps deps(
+            {bool supported = true,
+            Future<ContactSyncResponse> Function(List<String>)? send}) =>
+        ContactBlockDeps(
           source: source,
           store: store,
           supported: supported,
           readBlockedUids: (_) async => List<String>.from(server),
-          send: (_) async {
-            server.addAll(['u1', 'u2']);
-            return const ContactSyncResponse(ContactSyncStatus.ok,
-                matched: 2, added: 2);
-          },
+          send: send ??
+              (_) async {
+                server.addAll(['u1', 'u2']);
+                return const ContactSyncResponse(ContactSyncStatus.ok,
+                    matched: 2, added: 2);
+              },
         );
 
     Future<void> open(WidgetTester t, ContactBlockDeps d) async {
@@ -699,6 +734,48 @@ void main() {
       expect(find.textContaining('휴대폰 번호 1600개 중 1500개까지 확인했어요'), findsOneWidget);
       expect(find.textContaining('다시 누르면 이어서 확인해요'), findsOneWidget);
       expect(find.textContaining('일부만 확인했어요'), findsNothing);
+    });
+
+    testWidgets('두 번째 묶음에서 하루 한도에 걸리면 한도 때문이라고 알려 준다 (#218)', (t) async {
+      source.numbers = [for (var i = 0; i < 1100; i++) _num(i)];
+      var calls = 0;
+      await open(
+          t,
+          deps(send: (_) async {
+            calls++;
+            return calls == 1
+                ? const ContactSyncResponse(ContactSyncStatus.ok,
+                    matched: 0, added: 0)
+                : const ContactSyncResponse(ContactSyncStatus.limit);
+          }));
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('오늘 한도에 걸려 휴대폰 번호 1100개 중 500개까지 확인했어요'),
+          findsOneWidget);
+      expect(find.textContaining('내일 이어서 확인해요'), findsOneWidget);
+    });
+
+    testWidgets('연결이 끊겨 중간에 멈추면 다시 누르라고 알려 준다 (#218)', (t) async {
+      source.numbers = [for (var i = 0; i < 1100; i++) _num(i)];
+      var calls = 0;
+      await open(
+          t,
+          deps(send: (_) async {
+            calls++;
+            return calls == 1
+                ? const ContactSyncResponse(ContactSyncStatus.ok,
+                    matched: 0, added: 0)
+                : const ContactSyncResponse(ContactSyncStatus.failed);
+          }));
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('중간에 멈췄어요'), findsOneWidget);
+      expect(find.textContaining('다시 누르면 이어서 확인해요'), findsOneWidget);
+      expect(find.textContaining('한도'), findsNothing);
     });
 
     testWidgets('이 폰이 기억한 지인이 있으면 화면을 열자마자 모두 해제가 보인다', (t) async {

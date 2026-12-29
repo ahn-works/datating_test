@@ -337,7 +337,14 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
           body = '연락처에서 찾은 ${o.matched}명은 이미 차단돼 있어요.';
         }
         if (!o.complete) {
-          body += ' 휴대폰 번호 ${o.total}개 중 ${o.checked}개까지 확인했어요. 다시 누르면 이어서 확인해요.';
+          final upTo = '휴대폰 번호 ${o.total}개 중 ${o.checked}개까지 확인했어요.';
+          if (o.stoppedBy == ContactBlockStatus.limit) {
+            body += ' 오늘 한도에 걸려 $upTo 내일 이어서 확인해요.';
+          } else if (o.stoppedBy != null) {
+            body += ' 중간에 멈췄어요. $upTo 다시 누르면 이어서 확인해요.';
+          } else {
+            body += ' $upTo 다시 누르면 이어서 확인해요.';
+          }
         }
         if (!o.tracked) body += ' 이 폰에 기록하지 못해 모두 해제가 안 될 수 있어요.';
         return (title, body);

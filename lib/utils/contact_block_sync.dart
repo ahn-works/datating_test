@@ -228,13 +228,17 @@ class ContactBlockOutcome {
   /// 휴대폰 번호 [total]개 중 앞에서부터 [checked]개까지 확인했다(개수만, 번호는 아니다).
   final int checked;
   final int total;
+
+  /// 중간에 멈춘 이유(한도·실패 등). 한 번에 보내는 상한(1,500개) 때문에 끝난 것이면 null.
+  final ContactBlockStatus? stoppedBy;
   const ContactBlockOutcome(this.status,
       {this.matched = 0,
       this.added = 0,
       this.tracked = true,
       this.complete = true,
       this.checked = 0,
-      this.total = 0});
+      this.total = 0,
+      this.stoppedBy});
 }
 
 /// 새로 들어온 번호표 = 서버 처리 뒤 목록 − 처리 전 목록. 내가 직접 차단했던 사람은 들어오지 않는다.
@@ -345,7 +349,8 @@ Future<ContactBlockOutcome> runContactBlockSync({
       tracked: tracked,
       complete: complete,
       checked: reached,
-      total: all.length);
+      total: all.length,
+      stoppedBy: stopped);
 }
 
 /// 내가 직접 차단하거나 직접 푼 사람은 '연락처로 차단한 사람' 기억에서 뺀다.
