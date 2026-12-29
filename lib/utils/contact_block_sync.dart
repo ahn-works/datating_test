@@ -218,6 +218,8 @@ Future<ContactBlockOutcome> runContactBlockSync({
   required Future<List<String>> Function() readBlockedUids,
   required Future<ContactSyncResponse> Function(List<String> phones) send,
   required void Function(List<String> uids) applyBlockedUids,
+  // 서버 값을 읽는 일이 끝나지 않아도 '찾는 중'에서 멈추지 않게 한다(오프라인 등).
+  Duration readTimeout = const Duration(seconds: 15),
 }) async {
   final access = await source.requestAccess();
   switch (access) {
@@ -242,7 +244,7 @@ Future<ContactBlockOutcome> runContactBlockSync({
   // 처리 전 목록을 못 읽으면 보내지 않는다(무엇이 새로 들어왔는지 알 수 없게 된다).
   final List<String> before;
   try {
-    before = await readBlockedUids();
+    before = await readBlockedUids().timeout(readTimeout);
   } catch (e) {
     debugPrint('차단 목록 읽기 실패: ${e.runtimeType}');
     return const ContactBlockOutcome(ContactBlockStatus.failed);
@@ -274,7 +276,7 @@ Future<ContactBlockOutcome> runContactBlockSync({
 
   var tracked = true;
   try {
-    final after = await readBlockedUids();
+    final after = await readBlockedUids().timeout(readTimeout);
     final fresh = newlyBlockedUids(before, after);
     if (fresh.isNotEmpty) {
       final kept = await store.load(ownerUid);

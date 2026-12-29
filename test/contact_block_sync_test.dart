@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -171,12 +172,13 @@ void main() {
     });
 
     Future<ContactBlockOutcome> run(_FakeSource src,
-        {Future<List<String>> Function()? read}) {
+        {Future<List<String>> Function()? read, Duration? readTimeout}) {
       return runContactBlockSync(
         ownerUid: 'me',
         source: src,
         store: store,
         readBlockedUids: read ?? () async => List<String>.from(server),
+        readTimeout: readTimeout ?? const Duration(seconds: 15),
         send: (phones) async {
           sends++;
           batchSizes.add(phones.length);
@@ -245,6 +247,30 @@ void main() {
           read: () async => throw Exception('offline'));
       expect(o.status, ContactBlockStatus.failed);
       expect(sends, 0);
+    });
+
+    test('처리 전 목록 읽기가 끝나지 않으면 제한 시간 뒤 실패로 돌려주고 보내지 않는다', () async {
+      final o = await run(_FakeSource(ContactAccess.granted, [_num(1)]),
+          read: () => Completer<List<String>>().future,
+          readTimeout: const Duration(milliseconds: 20));
+      expect(o.status, ContactBlockStatus.failed);
+      expect(sends, 0);
+    });
+
+    test('처리 뒤 목록 읽기가 끝나지 않으면 차단은 끝났고 기억만 못 했다고 알린다', () async {
+      var reads = 0;
+      final o = await run(_FakeSource(ContactAccess.granted, [_num(1)]),
+          read: () {
+            reads++;
+            return reads == 1
+                ? Future.value(<String>['manual'])
+                : Completer<List<String>>().future;
+          },
+          readTimeout: const Duration(milliseconds: 20));
+      expect(o.status, ContactBlockStatus.done);
+      expect(o.tracked, isFalse);
+      expect(sends, 1);
+      expect(store.saves, 0);
     });
 
     test('한도 초과·실패는 저장을 바꾸지 않는다', () async {
