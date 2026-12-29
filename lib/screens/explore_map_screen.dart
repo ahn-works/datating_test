@@ -9,6 +9,7 @@ import '../services/naver_map_service.dart';
 import '../widgets/naver_map_view.dart';
 import '../utils/app_image.dart';
 import '../utils/current_spot.dart';
+import '../utils/explore_start.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
 import '../utils/meetup_distance.dart';
@@ -46,6 +47,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   double _currentLat = 34.7677;
   double _currentLng = 127.6534;
   String _currentSpotName = '여수시 화장동 (성산공원)';
+  // 처음 보여 준 곳이 사용자의 동네가 아니라 앱의 기본 위치인가. 그 이름은 '모임 열기'에 넘기지 않는다(#186).
+  bool _spotIsDefault = false;
 
   String _selectedRadius = '3km';
   String _selectedCategory = '전체';
@@ -114,32 +117,17 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialLat != null && widget.initialLng != null) {
-      _currentLat = widget.initialLat!;
-      _currentLng = widget.initialLng!;
-      if (widget.initialSpotName != null) {
-        _currentSpotName = widget.initialSpotName!;
-      }
-    } else {
-      final userLoc = globalData.userLocation.value.trim();
-      final coords = LocationHelper.findCoordsForLocation(
-          userLoc.isNotEmpty ? userLoc : '영등포구 신길동');
-      if (coords != null) {
-        _currentLat = coords['lat']!;
-        _currentLng = coords['lng']!;
-        _currentSpotName = userLoc.isNotEmpty ? userLoc : '영등포구 신길동';
-      } else if (userLoc.contains('여수') ||
-          userLoc.contains('화장동') ||
-          userLoc.contains('전남')) {
-        _currentLat = 34.7677;
-        _currentLng = 127.6534;
-        _currentSpotName = '여수시 화장동 (성산공원)';
-      } else {
-        _currentLat = 37.5113;
-        _currentLng = 126.9214;
-        _currentSpotName = '영등포구 신길동';
-      }
-    }
+    final start = resolveExploreStart(
+      userLocation: globalData.userLocation.value,
+      initialLat: widget.initialLat,
+      initialLng: widget.initialLng,
+      initialSpotName: widget.initialSpotName,
+      findCoords: LocationHelper.findCoordsForLocation,
+    );
+    _currentLat = start.lat;
+    _currentLng = start.lng;
+    _currentSpotName = start.name;
+    _spotIsDefault = start.isDefault;
   }
 
   @override
@@ -147,6 +135,13 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
     _searchController.dispose();
     super.dispose();
   }
+
+  /// '모임 열기'에 넘길 장소. 앱의 기본 위치는 사용자의 동네가 아니므로 넘기지 않는다(#186).
+  HostPrefill _hostPrefill() => hostPrefillForSpot(
+      name: _currentSpotName,
+      lat: _currentLat,
+      lng: _currentLng,
+      isDefault: _spotIsDefault);
 
   // 검색 또는 핫스팟 클릭 시 지도 이동
   Future<void> _moveToLocation(double lat, double lng, String name) async {
@@ -156,6 +151,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       _currentLat = lat;
       _currentLng = lng;
       _currentSpotName = name;
+      _spotIsDefault = false;
     });
   }
 
@@ -374,6 +370,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       final loc = (m['location'] ?? '').toString();
       if (loc.isNotEmpty) {
         _currentSpotName = loc;
+        _spotIsDefault = false;
       }
     });
     if (openDetail && mounted) {
@@ -423,11 +420,14 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => OOMUHostScreen(
-                    initialLocation: hostPrefill(_currentSpotName),
-                    initialLat: _currentLat,
-                    initialLng: _currentLng,
-                  ),
+                  builder: (_) {
+                    final prefill = _hostPrefill();
+                    return OOMUHostScreen(
+                      initialLocation: prefill.location,
+                      initialLat: prefill.lat,
+                      initialLng: prefill.lng,
+                    );
+                  },
                 ),
               );
             },
@@ -960,11 +960,14 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => OOMUHostScreen(
-                                    initialLocation: hostPrefill(_currentSpotName),
-                                    initialLat: _currentLat,
-                                    initialLng: _currentLng,
-                                  ),
+                                  builder: (_) {
+                                    final prefill = _hostPrefill();
+                                    return OOMUHostScreen(
+                                      initialLocation: prefill.location,
+                                      initialLat: prefill.lat,
+                                      initialLng: prefill.lng,
+                                    );
+                                  },
                                 ),
                               );
                             },
