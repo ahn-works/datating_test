@@ -940,7 +940,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                       style: TextStyle(
                           fontSize: OomuTokens.fs13,
                           color: OomuTokens.textSecondary)),
-                  Text('• 문의 이메일: support@oomu.app',
+                  Text('• 문의 이메일: codenmode@gmail.com',
                       style: TextStyle(
                           fontSize: OomuTokens.fs13,
                           color: OomuTokens.textSecondary)),
@@ -1138,9 +1138,8 @@ class PrivacyPolicyDetailScreen extends StatelessWidget {
           '이용자는 언제든지 등록되어 있는 자신의 개인정보를 조회하거나 수정할 수 있으며, 회원 탈퇴를 통해 개인정보의 수집 및 이용에 대한 동의를 철회할 수 있습니다.\n\n'
           '7. 개인정보 보호책임자 및 고충처리 문의처\n'
           '회사는 개인정보 처리에 관한 업무를 총괄해서 책임지고, 개인정보 처리와 관련한 정보주체의 불만처리 및 피해구제 등을 위하여 아래와 같이 개인정보 보호책임자를 지정하고 있습니다:\n'
-          '• 개인정보 보호책임자: OOMU 개인정보보호팀\n'
-          '• 담당 부서: 서비스 운영팀\n'
-          '• 문의 이메일: support@oomu.app\n'
+          '• 개인정보 보호책임자: 코드앤무드\n'
+          '• 문의 이메일: codenmode@gmail.com\n'
           '• 문의 창구: 앱 내 고객센터 1:1 문의',
           style: TextStyle(
               fontSize: OomuTokens.fs14,
