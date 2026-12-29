@@ -45,6 +45,8 @@ SAFE_EMAIL_ALLOWLIST = {
     'cleanPhone@oomu.app',
     'choyeon@test.oomu.app',
     'github-actions@github.com',
+    # 개인정보 처리방침·약관·삭제 안내에 일부러 공개하는 회사 문의 이메일(대표님 12/29 지시, #181). 이 주소 하나만 허용한다.
+    'codenmode@gmail.com',
 }
 
 KNOWN_KAKAO_KEYS = [
