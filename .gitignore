@@ -53,7 +53,8 @@ windows/
 
 backups/
 *.gz
-node_modules/
+# 슬래시 없이 적어야 node_modules 가 폴더가 아닌 심볼릭 링크일 때도 걸러진다(#217 검수 지적)
+node_modules
 *serviceAccount*.json
 *.key.json
 scripts/delete_ghost_users.js
