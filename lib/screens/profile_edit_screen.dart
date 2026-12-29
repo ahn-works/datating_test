@@ -215,7 +215,7 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
     if (parsedAge < 19 || parsedAge > 99) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-            content: Text('올바른 나이를 입력해주세요 (20세 이상).'),
+            content: Text('올바른 나이를 입력해주세요 (만 19세 이상).'),
             behavior: SnackBarBehavior.floating),
       );
       return;

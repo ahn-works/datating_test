@@ -340,6 +340,10 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
           final upTo = '휴대폰 번호 ${o.total}개 중 ${o.checked}개까지 확인했어요.';
           if (o.stoppedBy == ContactBlockStatus.limit) {
             body += ' 오늘 한도에 걸려 $upTo 내일 이어서 확인해요.';
+          } else if (o.stoppedBy == ContactBlockStatus.needLogin) {
+            body += ' 로그인이 풀려 멈췄어요. $upTo 다시 로그인한 뒤 누르면 이어서 확인해요.';
+          } else if (o.stoppedBy == ContactBlockStatus.tooMany) {
+            body += ' 한 번에 확인할 수 있는 수를 넘어 멈췄어요. $upTo 잠시 뒤 다시 누르면 이어서 확인해요.';
           } else if (o.stoppedBy != null) {
             body += ' 중간에 멈췄어요. $upTo 다시 누르면 이어서 확인해요.';
           } else {

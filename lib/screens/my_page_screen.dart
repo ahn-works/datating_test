@@ -49,11 +49,19 @@ class _MyPageScreenState extends State<MyPageScreen> {
   // '참여한 모임' 숫자(참여 중인 남의 모임 + 내가 연 모임). users 문서의 joinedMeetupsCount 는
   // 아무도 갱신하지 않아 항상 0 이었다(이슈 #30). 모임 문서에서 직접 센다.
   int? _joinedLive;
+  // 마지막으로 읽은 모임 문서. 나간 방·차단 목록이 늦게 들어오면 이걸로 다시 센다(#157).
+  List<Map<String, dynamic>> _joinedSource = const [];
+  bool _joinedSourceLoaded = false;
 
   @override
   void initState() {
     super.initState();
     globalData.currentUserId.addListener(_loadJoinedCount);
+    // 나간 방·차단 목록은 늦게 도착할 수 있다. 도착하면 이미 읽은 모임으로 다시 센다.
+    oomuChatStore.addListener(_recountJoined);
+    globalData.blockedUids.addListener(_recountJoined);
+    globalData.blockedUsers.addListener(_recountJoined);
+    oomuChatStore.syncWithCurrentUser();
     _loadJoinedCount();
     // 배지 숫자용 선읽기: 실패해도 화면은 그대로 두고(0 으로 보임) 로그만 남긴다.
     bookmarkStore.ensureLoaded().catchError((Object e) {
@@ -64,12 +72,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
   @override
   void dispose() {
     globalData.currentUserId.removeListener(_loadJoinedCount);
+    oomuChatStore.removeListener(_recountJoined);
+    globalData.blockedUids.removeListener(_recountJoined);
+    globalData.blockedUsers.removeListener(_recountJoined);
     super.dispose();
   }
 
   Future<void> _loadJoinedCount() async {
     final uid = globalData.activeUserId.trim();
     if (Firebase.apps.isEmpty || uid.isEmpty || uid == 'guest') {
+      _joinedSource = const [];
+      _joinedSourceLoaded = false;
       if (mounted && _joinedLive != null) setState(() => _joinedLive = null);
       return;
     }
@@ -91,18 +104,32 @@ class _MyPageScreenState extends State<MyPageScreen> {
           meetups.add({...d.data(), 'id': d.id});
         }
       }
-      final count = MeetupMemberHelper.countJoinedMeetups(
-        meetups,
-        uid: uid,
-        nick: nick,
-        isLeft: oomuChatStore.isRoomLeft,
-      );
       if (mounted && uid == globalData.activeUserId.trim()) {
-        setState(() => _joinedLive = count);
+        _joinedSource = meetups;
+        _joinedSourceLoaded = true;
+        _recountJoined();
       }
     } catch (e) {
       debugPrint('[MyPage] 참여한 모임 개수 조회 실패: $e');
     }
+  }
+
+  /// 읽어 둔 모임으로 '참여한 모임' 숫자를 다시 센다(나간 방·차단이 바뀌었을 때).
+  void _recountJoined() {
+    final uid = globalData.activeUserId.trim();
+    // 아직 모임을 읽기 전이면(또는 로그아웃 상태면) 세지 않는다. 읽은 결과가 0건이면 0 으로 센다.
+    if (!mounted || !_joinedSourceLoaded || uid.isEmpty || uid == 'guest') {
+      return;
+    }
+    final count = MeetupMemberHelper.countJoinedMeetups(
+      _joinedSource,
+      uid: uid,
+      nick: globalData.userNickname.value.trim(),
+      isLeft: oomuChatStore.isRoomLeft,
+      isHostBlocked: (hostUid, hostName) =>
+          globalData.isTargetBlocked(uid: hostUid, nickname: hostName),
+    );
+    if (count != _joinedLive) setState(() => _joinedLive = count);
   }
 
   List<String> _parseSafeList(dynamic value, List<String> defaultValue) {

@@ -43,6 +43,40 @@ void main() {
           MeetupMemberHelper.countJoinedMeetups(list, uid: 'me', nick: '나'), 1);
     });
 
+    // #157: 방장 uid 가 적혀 있으면 uid 로만 본다. 닉네임이 같은 다른 사람의 모임을 내가 연 모임으로 세지 않는다.
+    test('방장 uid 가 있고 내 것이 아니면 닉네임이 같아도 내가 연 모임이 아니다 (#157)', () {
+      final other = m('a', host: 'someone-else', hostName: '나');
+      expect(MeetupMemberHelper.isHostedByMe(other, uid: 'me', nick: '나'), isFalse);
+      expect(
+          MeetupMemberHelper.countJoinedMeetups([other], uid: 'me', nick: '나'), 0);
+      // 내가 멤버로 들어 있다면 '남의 모임에 참여'로는 센다
+      final joined = m('b', host: 'someone-else', hostName: '나', participantIds: ['me']);
+      expect(
+          MeetupMemberHelper.countJoinedMeetups([joined], uid: 'me', nick: '나'), 1);
+      expect(MeetupMemberHelper.isGuestMember(joined, uid: 'me', nick: '나'), isTrue);
+    });
+
+    test('차단한 방장의 모임은 세지 않는다 - 내 모임 탭에서 숨기는 것과 같은 기준 (#157)', () {
+      final list = [
+        m('a', host: 'blocked', participantIds: ['me']),
+        m('b', host: 'ok', participantIds: ['me']),
+        m('c', host: 'me'),
+      ];
+      expect(MeetupMemberHelper.countJoinedMeetups(list, uid: 'me'), 3);
+      expect(
+          MeetupMemberHelper.countJoinedMeetups(list,
+              uid: 'me', isHostBlocked: (uid, name) => uid == 'blocked'),
+          2);
+    });
+
+    test('방장 닉네임으로 차단한 경우도 센다고 하지 않는다 (#157)', () {
+      final list = [m('a', host: '', hostName: '조심', participantIds: ['me'])];
+      expect(
+          MeetupMemberHelper.countJoinedMeetups(list,
+              uid: 'me', isHostBlocked: (uid, name) => name == '조심'),
+          0);
+    });
+
     test('참여 예정 탭 기준(isGuestMember)은 그대로 내가 연 모임을 뺀다', () {
       final mine = m('a', host: 'me', participantIds: ['me']);
       expect(MeetupMemberHelper.isGuestMember(mine, uid: 'me'), isFalse);

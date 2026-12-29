@@ -52,8 +52,12 @@ class _MemStore implements ContactBlockStore {
   int saves = 0;
   int checkedSaves = 0;
   bool failChecked = false;
+  bool failLoadChecked = false;
   @override
-  Future<int> loadChecked(String ownerUid) async => checked[ownerUid] ?? 0;
+  Future<int> loadChecked(String ownerUid) async {
+    if (failLoadChecked) throw Exception('disk');
+    return checked[ownerUid] ?? 0;
+  }
   @override
   Future<void> saveChecked(String ownerUid, int count) async {
     if (failChecked) throw Exception('disk');
@@ -503,6 +507,17 @@ void main() {
       expect(o.complete, isTrue);
     });
 
+    test('확인한 위치를 읽지 못하면 처음부터 확인하고 결과는 막히지 않는다 (#223)', () async {
+      store.checked['me'] = 3; // 읽을 수 있었다면 3번째부터 시작했을 위치
+      store.failLoadChecked = true;
+      final nums = [for (var i = 0; i < 10; i++) _num(i)];
+      final o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [10], reason: '처음부터 열 개를 모두 보낸다');
+      expect(o.status, ContactBlockStatus.done);
+      expect(o.complete, isTrue);
+      expect(o.checked, 10);
+    });
+
     test('확인한 위치를 저장하지 못해도 결과는 그대로 보여 준다 (#212)', () async {
       store.failChecked = true;
       final o = await run(_FakeSource(ContactAccess.granted, [_num(1)]));
@@ -776,6 +791,43 @@ void main() {
       expect(find.textContaining('중간에 멈췄어요'), findsOneWidget);
       expect(find.textContaining('다시 누르면 이어서 확인해요'), findsOneWidget);
       expect(find.textContaining('한도'), findsNothing);
+    });
+
+    Future<void> stopAtSecondBatch(WidgetTester t, ContactSyncStatus why) async {
+      source.numbers = [for (var i = 0; i < 1100; i++) _num(i)];
+      var calls = 0;
+      await open(
+          t,
+          deps(send: (_) async {
+            calls++;
+            return calls == 1
+                ? const ContactSyncResponse(ContactSyncStatus.ok,
+                    matched: 0, added: 0)
+                : ContactSyncResponse(why);
+          }));
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+    }
+
+    testWidgets('로그인이 풀려 멈추면 다시 로그인하라고 알려 준다 (#223)', (t) async {
+      await stopAtSecondBatch(t, ContactSyncStatus.needLogin);
+      expect(find.textContaining('로그인이 풀려'), findsOneWidget);
+      expect(find.textContaining('다시 로그인'), findsOneWidget);
+      expect(find.textContaining('휴대폰 번호 1100개 중 500개까지 확인했어요'),
+          findsOneWidget);
+      expect(find.textContaining('한도'), findsNothing);
+      expect(find.textContaining('중간에 멈췄어요'), findsNothing);
+    });
+
+    testWidgets('한 번에 너무 많이 보내 멈추면 그 이유를 알려 준다 (#223)', (t) async {
+      await stopAtSecondBatch(t, ContactSyncStatus.tooMany);
+      expect(find.textContaining('한 번에 확인할 수 있는 수를 넘어'), findsOneWidget);
+      expect(find.textContaining('휴대폰 번호 1100개 중 500개까지 확인했어요'),
+          findsOneWidget);
+      expect(find.textContaining('다시 로그인'), findsNothing);
+      expect(find.textContaining('중간에 멈췄어요'), findsNothing);
     });
 
     testWidgets('이 폰이 기억한 지인이 있으면 화면을 열자마자 모두 해제가 보인다', (t) async {
