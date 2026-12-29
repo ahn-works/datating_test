@@ -292,6 +292,19 @@ Future<ContactBlockOutcome> runContactBlockSync({
       matched: matched, added: added, tracked: tracked, complete: complete);
 }
 
+/// 내가 직접 차단하거나 직접 푼 사람은 '연락처로 차단한 사람' 기억에서 뺀다.
+/// 그래야 '모두 해제'가 내가 직접 고른 사람을 같이 풀지 않는다.
+Future<void> forgetContactBlocks(
+  String ownerUid,
+  Iterable<String> uids, {
+  ContactBlockStore store = const PrefsContactBlockStore(),
+}) async {
+  final gone = uids.toSet();
+  final kept = await store.load(ownerUid);
+  final next = kept.where((u) => !gone.contains(u)).toList();
+  if (next.length != kept.length) await store.save(ownerUid, next);
+}
+
 /// '모두 해제': 이 폰이 기억한 계정만 푼다. 직접 차단한 사람은 건드리지 않는다.
 /// 풀기에 성공하면 기억 목록을 비운다. 푼 계정 수를 돌려준다.
 Future<int> releaseContactBlocks({

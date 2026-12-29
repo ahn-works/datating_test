@@ -152,6 +152,65 @@ void main() {
     });
   });
 
+  group('직접 차단·해제하면 연락처로 차단한 기억에서 뺀다 (#213)', () {
+    late String savedUser;
+    setUp(() {
+      SharedPreferences.setMockInitialValues({
+        'contact_blocked_uids_me': ['a', 'b'],
+      });
+      savedUser = globalData.currentUserId.value;
+      globalData.currentUserId.value = 'me';
+      globalData.blockedUids.value = ['a', 'b'];
+    });
+    tearDown(() {
+      globalData.currentUserId.value = savedUser;
+      globalData.blockedUids.value = [];
+    });
+
+    Future<List<String>> remembered([String owner = 'me']) async {
+      await pumpEventQueue();
+      return const PrefsContactBlockStore().load(owner);
+    }
+
+    test('직접 푼 사람은 기억에서 빠진다', () async {
+      globalData.unblockUid('a');
+      expect(await remembered(), ['b']);
+    });
+
+    test('이미 차단된 사람을 직접 차단해도 기억에서 빠진다(내가 고른 사람이 된다)', () async {
+      globalData.blockUid('b');
+      expect(await remembered(), ['a']);
+    });
+
+    test('기억에 없는 사람을 차단·해제해도 기억은 그대로다', () async {
+      globalData.blockUid('c');
+      globalData.unblockUid('c');
+      expect(await remembered(), ['a', 'b']);
+    });
+
+    test('다른 계정의 기억은 건드리지 않는다', () async {
+      SharedPreferences.setMockInitialValues({
+        'contact_blocked_uids_me': ['a'],
+        'contact_blocked_uids_other': ['a'],
+      });
+      globalData.unblockUid('a');
+      expect(await remembered(), isEmpty);
+      expect(await remembered('other'), ['a']);
+    });
+
+    test('로그인하지 않은 상태에서는 아무것도 저장하지 않고 예외도 없다', () async {
+      globalData.currentUserId.value = 'guest';
+      globalData.blockUid('a');
+      globalData.unblockUid('b');
+      expect(await remembered(), ['a', 'b']);
+    });
+
+    test('forgetContactBlocks 는 지정한 번호표만 뺀다', () async {
+      await forgetContactBlocks('me', ['a', 'zzz']);
+      expect(await const PrefsContactBlockStore().load('me'), ['b']);
+    });
+  });
+
   group('연락처 불러오기 흐름', () {
     late _MemStore store;
     late List<String> server; // 서버에 저장된 내 차단 목록(가짜)
