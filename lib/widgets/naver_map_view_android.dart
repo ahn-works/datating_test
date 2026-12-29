@@ -170,6 +170,10 @@ class AndroidNaverMapView extends StatefulWidget {
 class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
   WebViewController? _controller;
   _MapPhase _phase = _MapPhase.loading;
+  // 페이지가 안 열려서(오류) 실패가 된 경우. 안드로이드 WebView 는 오류 뒤에도 오류 페이지를 다 그리면
+  // onPageFinished 를 부르므로, 이때는 준비 상태로 돌아가지 않는다. 20초 시간 초과로 실패한 뒤 뒤늦게
+  // 정상으로 열린 경우와 구분한다(뒤늦게 열리면 전처럼 지도를 보여 준다).
+  bool _failedByError = false;
   Timer? _timeout;
   String? _loadedUrl;
   bool _loadedCompact = false;
@@ -245,6 +249,7 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
     final url = _currentUrl();
     _loadedUrl = url;
     _loadedCompact = _isCompact;
+    _failedByError = false;
     _timeout?.cancel();
     _timeout = Timer(kNaverMapLoadTimeout, () {
       if (mounted && _phase == _MapPhase.loading) {
@@ -260,6 +265,7 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
   }
 
   void _fail() {
+    _failedByError = true;
     _timeout?.cancel();
     if (mounted) setState(() => _phase = _MapPhase.failed);
   }
@@ -279,6 +285,7 @@ class _AndroidNaverMapViewState extends State<AndroidNaverMapView> {
 
   Future<void> _onPageFinished(String url) async {
     if (!mounted) return;
+    if (_failedByError) return; // 오류 페이지가 그려진 것이지 지도가 열린 것이 아니다
     _timeout?.cancel();
     setState(() => _phase = _MapPhase.ready);
     try {

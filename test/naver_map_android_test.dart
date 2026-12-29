@@ -322,6 +322,28 @@ void main() {
       expect(find.byKey(const ValueKey('naver_map_retry')), findsNothing);
     });
 
+    testWidgets('페이지가 안 열린 뒤 오류 화면 때문에 페이지 완료가 불려도 실패 상태를 유지한다', (tester) async {
+      // 안드로이드 WebView 는 오류가 난 뒤에도 오류 페이지를 다 그리면 onPageFinished 를 부른다.
+      await _pumpMap(tester);
+      ctrl().navigation!.onWebResourceError!(const WebResourceError(
+          errorCode: -2, description: 'net::ERR_INTERNET_DISCONNECTED', isForMainFrame: true));
+      await tester.pump();
+      ctrl().navigation!.onPageFinished!(kNaverMapPageUrl);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('naver_map_retry')), findsOneWidget);
+      expect(find.byKey(const ValueKey('fake_webview')), findsNothing);
+      // 메시지 통로도 열지 않는다(오류 페이지에 스크립트를 넣지 않는다)
+      expect(ctrl().scripts, isEmpty);
+
+      // 다시 불러오기 뒤에는 정상 흐름대로 준비 상태가 된다
+      await tester.tap(find.byKey(const ValueKey('naver_map_retry')));
+      await tester.pump();
+      ctrl().navigation!.onPageFinished!(kNaverMapPageUrl);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('naver_map_retry')), findsNothing);
+      expect(find.byKey(const ValueKey('fake_webview')), findsOneWidget);
+    });
+
     testWidgets('지도 조각 하나 못 받은 것은 실패로 보지 않는다', (tester) async {
       await _pumpMap(tester);
       ctrl().navigation!.onWebResourceError!(const WebResourceError(
@@ -335,6 +357,16 @@ void main() {
       await _pumpMap(tester);
       await tester.pump(kNaverMapLoadTimeout + const Duration(seconds: 1));
       expect(find.byKey(const ValueKey('naver_map_retry')), findsOneWidget);
+    });
+
+    testWidgets('20초가 지나 실패로 본 뒤 뒤늦게 정상으로 열리면 지도를 다시 보여 준다', (tester) async {
+      await _pumpMap(tester);
+      await tester.pump(kNaverMapLoadTimeout + const Duration(seconds: 1));
+      expect(find.byKey(const ValueKey('naver_map_retry')), findsOneWidget);
+      ctrl().navigation!.onPageFinished!(kNaverMapPageUrl);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('naver_map_retry')), findsNothing);
+      expect(find.byKey(const ValueKey('fake_webview')), findsOneWidget);
     });
 
     testWidgets('열린 뒤에는 시간이 지나도 실패로 바뀌지 않는다', (tester) async {
