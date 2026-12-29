@@ -379,6 +379,123 @@ async function runTests() {
     assert.strictEqual(res.status, 401);
   });
 
+  // #28: 연락처 일괄 차단. 번호로 가입자를 찾아 내 차단 목록에 넣고, 명수만 돌려준다.
+  const num = (n) => phone.slice(0, -1) + String(n); // 같은 형식의 다른 번호
+  const contactFixture = (opts = {}) => {
+    const store = new Map(opts.store || []);
+    const writes = [];
+    const docRef = (path) => ({
+      path,
+      get: async () => ({ exists: store.has(path), data: () => store.get(path) }),
+      set: async (data, o) => { writes.push({ path, data }); store.set(path, o?.merge ? { ...(store.get(path) || {}), ...data } : data); }
+    });
+    const contacts = opts.contacts || []; // [{ uid, phone }]
+    const db = {
+      collection: (name) => ({ doc: (id) => docRef(`${name}/${id}`) }),
+      getAll: async (...refs) => Promise.all(refs.map((r) => r.get())),
+      collectionGroup: (name) => {
+        assert.strictEqual(name, 'private');
+        return { where: (field, op, values) => {
+          assert.deepStrictEqual([field, op], ['phone', 'in']);
+          assert.ok(values.length <= 30, 'in 조회는 30개까지');
+          return { get: async () => ({ docs: contacts.filter((c) => values.includes(c.phone))
+            .map((c) => ({ id: 'contact', ref: { parent: { parent: { id: c.uid } } } })) }) };
+        } };
+      },
+      runTransaction: async (fn) => fn({ get: (ref) => ref.get(), set: (ref, data, o) => ref.set(data, o) })
+    };
+    const alive = new Set(opts.alive || []);
+    const auth = { getUser: async (uid) => {
+      if (alive.has(uid)) return { uid };
+      throw Object.assign(new Error('none'), { code: 'auth/user-not-found' });
+    } };
+    const fieldValue = { arrayUnion: (...uids) => ({ union: uids }) };
+    return { store, writes, db, auth, fieldValue };
+  };
+  const syncOf = (f, list, now = Date.parse('2026-12-28T00:00:00Z')) =>
+    app.syncContactBlocks(f.db, f.auth, 'me', list, now, f.fieldValue);
+  const blockedWrite = (f) => f.writes.find((w) => w.path === 'user_states/me');
+
+  await test('normalizeContactPhones: 다양한 표기를 010 형식으로 맞추고 중복·잘못된 번호는 버린다', async () => {
+    const dashed = phone.replace(/(\d{3})(\d{4})(\d{4})/, '$1-$2-$3');
+    const intl = '+82 ' + phone.slice(1);
+    const got = app.normalizeContactPhones([phone, dashed, intl, '02-123-4567', '', null, 12345]);
+    assert.deepStrictEqual([...got], [phone]);
+  });
+
+  await test('syncContactBlocks: 등록부(해시)에 있는 가입자를 내 차단 목록에 넣고 명수만 돌려준다', async () => {
+    const f = contactFixture({ alive: ['friend'], store: [[`phone_claims/${app.phoneClaimId(num(1))}`, { uid: 'friend' }]] });
+    const r = await syncOf(f, [num(1), num(2)]);
+    assert.deepStrictEqual(r, { ok: true, matched: 1, added: 1 });
+    assert.deepStrictEqual(blockedWrite(f).data, { blockedUids: { union: ['friend'] } });
+  });
+
+  await test('syncContactBlocks: 옛 가입자(연락처 문서)도 찾는다', async () => {
+    const f = contactFixture({ alive: ['old'], contacts: [{ uid: 'old', phone: num(3) }] });
+    const r = await syncOf(f, [num(3)]);
+    assert.deepStrictEqual(r, { ok: true, matched: 1, added: 1 });
+    assert.deepStrictEqual(blockedWrite(f).data, { blockedUids: { union: ['old'] } });
+  });
+
+  await test('syncContactBlocks: 내 번호와 탈퇴한 계정은 세지 않고, 이미 차단한 계정은 다시 넣지 않는다', async () => {
+    const f = contactFixture({
+      alive: ['me', 'kept'],
+      contacts: [{ uid: 'me', phone: num(1) }, { uid: 'gone', phone: num(2) }, { uid: 'kept', phone: num(3) }],
+      store: [['user_states/me', { blockedUids: ['kept'] }]]
+    });
+    const r = await syncOf(f, [num(1), num(2), num(3)]);
+    assert.deepStrictEqual(r, { ok: true, matched: 1, added: 0 });
+    assert.strictEqual(blockedWrite(f), undefined, '새로 넣을 계정이 없으면 쓰지 않는다');
+  });
+
+  await test('syncContactBlocks: 번호와 상대 계정 정보를 어디에도 적지 않는다(응답은 명수 둘뿐)', async () => {
+    const f = contactFixture({ alive: ['friend'], contacts: [{ uid: 'friend', phone: num(1) }] });
+    const r = await syncOf(f, [num(1)]);
+    assert.deepStrictEqual(Object.keys(r).sort(), ['added', 'matched', 'ok']);
+    const dump = JSON.stringify(f.writes);
+    for (const n of [num(1), num(1).slice(1)]) assert.ok(!dump.includes(n), '번호가 저장 내용에 들어갔다');
+    assert.ok(f.writes.every((w) => w.path.startsWith('contact_sync_limits/') || w.path === 'user_states/me'));
+  });
+
+  await test('syncContactBlocks: 하루 3번까지, 날이 바뀌면 다시, 쓸 번호가 없으면 횟수를 쓰지 않는다', async () => {
+    const f = contactFixture({ alive: [] });
+    for (let i = 0; i < 3; i++) assert.strictEqual((await syncOf(f, [num(1)])).ok, true);
+    assert.deepStrictEqual(await syncOf(f, [num(1)]), { ok: false, code: 'LIMIT' });
+    assert.strictEqual((await syncOf(f, [num(1)], Date.parse('2026-12-29T00:00:00Z'))).ok, true);
+    const g = contactFixture({ alive: [] });
+    for (let i = 0; i < 5; i++) assert.deepStrictEqual(await syncOf(g, ['', '02-123-4567']), { ok: true, matched: 0, added: 0 });
+    assert.strictEqual(g.writes.length, 0);
+  });
+
+  await test('syncContactBlocks: 하루는 한국 시간 자정에 바뀐다(UTC 자정이 아님, #217)', async () => {
+    // 한국 시간 12/28 23:59:59 = UTC 14:59:59. 3번 쓰고, 같은 한국 날짜 안에서는 막힌다.
+    const f = contactFixture({ alive: [] });
+    const beforeMidnight = Date.parse('2026-12-28T14:59:59Z');
+    for (let i = 0; i < 3; i++) assert.strictEqual((await syncOf(f, [num(1)], beforeMidnight)).ok, true);
+    assert.deepStrictEqual(await syncOf(f, [num(1)], beforeMidnight), { ok: false, code: 'LIMIT' });
+    // 한국 시간 12/29 00:00:00 = UTC 15:00:00 → 새 날이라 다시 쓸 수 있다.
+    assert.strictEqual((await syncOf(f, [num(1)], Date.parse('2026-12-28T15:00:00Z'))).ok, true);
+    // 반대로 UTC 자정(한국 시간 오전 9시)에는 아직 같은 날이라 초기화되지 않는다.
+    const g = contactFixture({ alive: [] });
+    const beforeUtcMidnight = Date.parse('2026-12-28T23:59:59Z'); // 한국 12/29 08:59:59
+    for (let i = 0; i < 3; i++) assert.strictEqual((await syncOf(g, [num(1)], beforeUtcMidnight)).ok, true);
+    assert.deepStrictEqual(await syncOf(g, [num(1)], Date.parse('2026-12-29T00:00:00Z')), { ok: false, code: 'LIMIT' });
+  });
+
+  await test('syncContactBlocks: 500개를 넘기면 거절하고 아무것도 쓰지 않는다', async () => {
+    const f = contactFixture({ alive: [] });
+    assert.deepStrictEqual(await syncOf(f, Array(501).fill(num(1))), { ok: false, code: 'TOO_MANY' });
+    assert.deepStrictEqual(await syncOf(f, 'x'), { ok: false, code: 'TOO_MANY' });
+    assert.strictEqual(f.writes.length, 0);
+    const ok = await syncOf(f, Array(500).fill(num(1)));
+    assert.strictEqual(ok.ok, true);
+  });
+
+  await test('POST /api/contacts/block-sync 는 로그인한 계정만', async () => {
+    const res = await request('/api/contacts/block-sync', { method: 'POST', body: { phones: [phone] } });
+    assert.strictEqual(res.status, 401);
+  });
+
   // #55: 이메일 찾기 — 가린 이메일만, 소셜 가입은 가입 방식만.
   await test('maskEmail / describeAccount: 앞 3글자만 남기고, 소셜 가짜 이메일은 숨긴다', async () => {
     assert.strictEqual(app.maskEmail('sample11@example.com'), 'sam*****@example.com');
