@@ -58,7 +58,8 @@ void main() {
       await _openAuthorProfile(tester, _post({}));
       final profile =
           tester.widget<UserProfileScreen>(find.byType(UserProfileScreen));
-      expect((profile.userId ?? '').isEmpty, isTrue);
+      // 빈 문자열이 아니라 null 이어야 신고 대상이 닉네임으로 떨어진다(user_profile_screen 의 targetId).
+      expect(profile.userId, isNull);
       expect(profile.userName, '김민서');
     });
   });
