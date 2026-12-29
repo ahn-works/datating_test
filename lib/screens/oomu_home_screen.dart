@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../data/oomu_categories.dart';
 import '../ui/oomu_tokens.dart';
@@ -1483,6 +1484,21 @@ Expanded(
 
   @override
   Widget build(BuildContext context) {
+    // 안드로이드 뒤로 가기(#179): 다른 탭에서는 앱을 닫지 않고 홈(모임) 탭으로 먼저 돌아간다.
+    // 홈 탭에서 한 번 더 누르면 앱을 나간다. 웹은 브라우저 뒤로 가기를 전과 같이 둔다.
+    return PopScope(
+      canPop: kIsWeb || _homeDashboardTab == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (mounted && _homeDashboardTab != 0) {
+          setState(() => _homeDashboardTab = 0);
+        }
+      },
+      child: _buildHomeScaffold(context),
+    );
+  }
+
+  Widget _buildHomeScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: OomuTokens.background,
       // 글래스 메뉴바 뒤로 화면 내용이 비치도록 본문을 바 아래까지 늘린다(2026-11-30 시안 B)
