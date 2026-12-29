@@ -1,8 +1,67 @@
 import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
+import 'naver_map_view_android.dart';
 
+/// 안드로이드 앱은 앱 안 WebView 로 네이버 지도를 보여 준다(#177). 그 밖(시험·iOS 등)과
+/// 안드로이드에서 지도를 못 불러왔을 때는 아래 자리표시 상자를 그대로 쓴다.
 Widget buildNaverMapWidget({
+  required double lat,
+  required double lng,
+  required String locationName,
+  required double height,
+  required double width,
+  bool hideActions = false,
+  List<Map<String, dynamic>>? markers,
+  String? selectedMarkerId,
+  int zoomLevel = 3,
+  void Function(String markerId, bool shouldOpenDetail)? onMarkerTap,
+  bool compactMarkers = false,
+}) {
+  if (useNaverMapWebView()) {
+    return AndroidNaverMapView(
+      lat: lat,
+      lng: lng,
+      locationName: locationName,
+      height: height,
+      width: width,
+      hideActions: hideActions,
+      markers: markers,
+      selectedMarkerId: selectedMarkerId,
+      zoomLevel: zoomLevel,
+      onMarkerTap: onMarkerTap,
+      compactMarkers: compactMarkers,
+      fallbackBuilder: (_) => _buildPlaceholderMap(
+        lat: lat,
+        lng: lng,
+        locationName: locationName,
+        height: height,
+        width: width,
+        hideActions: hideActions,
+        markers: markers,
+        selectedMarkerId: selectedMarkerId,
+        zoomLevel: zoomLevel,
+        onMarkerTap: onMarkerTap,
+        compactMarkers: compactMarkers,
+      ),
+    );
+  }
+  return _buildPlaceholderMap(
+    lat: lat,
+    lng: lng,
+    locationName: locationName,
+    height: height,
+    width: width,
+    hideActions: hideActions,
+    markers: markers,
+    selectedMarkerId: selectedMarkerId,
+    zoomLevel: zoomLevel,
+    onMarkerTap: onMarkerTap,
+    compactMarkers: compactMarkers,
+  );
+}
+
+Widget _buildPlaceholderMap({
   required double lat,
   required double lng,
   required String locationName,

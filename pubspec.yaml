@@ -16,6 +16,7 @@ dependencies:
   kpostal: ^2.0.0
   http: any
   url_launcher: any
+  webview_flutter: ^4.10.0
   flutter_map: any
   latlong2: any
   image_picker: any
@@ -30,6 +31,7 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^2.0.0
   network_image_mock: ^2.1.1
+  webview_flutter_platform_interface: ^2.10.0
 flutter:
   uses-material-design: true
   assets:
