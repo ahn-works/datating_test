@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/solapi_sms_service.dart';
@@ -693,6 +694,20 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    // 안드로이드 뒤로 가기(#179): 회원가입(3)·이메일 찾기(4)에서는 앱을 닫지 않고 로그인(2)으로 돌아간다.
+    // 입력값은 State 의 컨트롤러에 있어서 단계만 바뀌고 남는다. 웹은 브라우저 뒤로 가기를 전과 같이 둔다.
+    final backToLogin = _currentStage == 3 || _currentStage == 4;
+    return PopScope(
+      canPop: kIsWeb || !backToLogin,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        if (mounted && backToLogin) _goToStage(2);
+      },
+      child: _buildLoginScaffold(context),
+    );
+  }
+
+  Widget _buildLoginScaffold(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
     final isDesktop = screenWidth > 540;
     final isSplash = _currentStage == 0;

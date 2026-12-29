@@ -4,6 +4,7 @@ import '../ui/oomu_sheet.dart';
 import '../widgets/phone_verification_field.dart';
 import '../widgets/birth_date_sheet.dart';
 import '../utils/birth_date.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:kpostal/kpostal.dart';
@@ -23,7 +24,12 @@ import 'profile_taste_setup_screen.dart';
 /// 신규 회원 프로필 등록 및 수정 화면
 class ProfileSetupScreen extends StatefulWidget {
   final bool isEditing;
-  const ProfileSetupScreen({super.key, this.isEditing = false});
+
+  /// 시작할 단계(1~4). 화면 시험에서 2~4단계로 바로 들어갈 때만 쓴다.
+  @visibleForTesting
+  final int initialStep;
+  const ProfileSetupScreen(
+      {super.key, this.isEditing = false, this.initialStep = 1});
 
   @override
   State<ProfileSetupScreen> createState() => _ProfileSetupScreenState();
@@ -88,6 +94,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   @override
   void initState() {
     super.initState();
+    _currentStep = widget.initialStep.clamp(1, 4);
     _loadInitialUserData();
   }
 
@@ -714,6 +721,19 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 안드로이드 뒤로 가기(#179): 화면 위쪽 뒤로 버튼과 똑같이 움직인다.
+    // 2~4단계는 앞 단계로(입력값은 State 에 남는다), 1단계는 닫기·"다음에 할까요?" 확인.
+    // 웹은 브라우저 뒤로 가기를 전과 같이 둔다.
+    return PopScope(
+      canPop: kIsWeb,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _onPrevStep();
+      },
+      child: _buildSetupScaffold(context),
+    );
+  }
+
+  Widget _buildSetupScaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
