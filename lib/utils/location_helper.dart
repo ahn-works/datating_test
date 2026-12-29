@@ -217,4 +217,124 @@ class LocationHelper {
     }
     return best;
   }
+
+  /// 동네 표에 없는 지역의 도시 중심(#186). 사용자의 동네 글자에서 도시 이름이 가장 앞에 나오는 곳을 고르고,
+  /// 도시 이름이 없으면 시·도 이름으로 그 도의 중심 도시를 고른다. 모르면 null.
+  /// 좌표는 시청 부근의 근사값이다(동네 단위 정밀도가 아님).
+  static CityCenter? findCityCenter(String locText) {
+    final clean = locText.trim();
+    if (clean.isEmpty) return null;
+
+    // 광주광역시와 경기 광주시는 글자가 겹친다. '광주시'가 있고 광역시가 아니면 경기 광주.
+    if (clean.contains('광주시') && !clean.contains('광주광역시')) {
+      return _cityCenterByKey('경기 광주');
+    }
+    for (final tier in [_cityCenters, _provinceCenters]) {
+      Map<String, dynamic>? best;
+      var bestAt = clean.length + 1;
+      for (final c in tier) {
+        final key = c['key'] as String;
+        final at = clean.indexOf(key);
+        if (at < 0) continue;
+        if (at < bestAt ||
+            (at == bestAt && key.length > (best!['key'] as String).length)) {
+          best = c;
+          bestAt = at;
+        }
+      }
+      if (best != null) return _toCityCenter(best);
+    }
+    return null;
+  }
+
+  static CityCenter? _cityCenterByKey(String key) {
+    for (final c in _cityCenters) {
+      if (c['key'] == key) return _toCityCenter(c);
+    }
+    return null;
+  }
+
+  static CityCenter _toCityCenter(Map<String, dynamic> c) => CityCenter(
+        name: (c['name'] ?? c['key']) as String,
+        lat: (c['lat'] as num).toDouble(),
+        lng: (c['lng'] as num).toDouble(),
+      );
+
+  /// 도시 중심 (시청 부근 근사값). 동네 표에 없는 동네의 지도 시작 위치용.
+  static const List<Map<String, dynamic>> _cityCenters = [
+    {'key': '서울', 'lat': 37.5665, 'lng': 126.9780},
+    {'key': '부산', 'lat': 35.1796, 'lng': 129.0756},
+    {'key': '대구', 'lat': 35.8714, 'lng': 128.6014},
+    {'key': '인천', 'lat': 37.4563, 'lng': 126.7052},
+    {'key': '광주', 'lat': 35.1595, 'lng': 126.8526},
+    {'key': '대전', 'lat': 36.3504, 'lng': 127.3845},
+    {'key': '울산', 'lat': 35.5384, 'lng': 129.3114},
+    {'key': '세종', 'lat': 36.4800, 'lng': 127.2890},
+    {'key': '수원', 'lat': 37.2636, 'lng': 127.0286},
+    {'key': '성남', 'lat': 37.4200, 'lng': 127.1267},
+    {'key': '고양', 'lat': 37.6584, 'lng': 126.8320},
+    {'key': '용인', 'lat': 37.2411, 'lng': 127.1776},
+    {'key': '부천', 'lat': 37.5034, 'lng': 126.7660},
+    {'key': '안산', 'lat': 37.3219, 'lng': 126.8309},
+    {'key': '안양', 'lat': 37.3943, 'lng': 126.9568},
+    {'key': '남양주', 'lat': 37.6360, 'lng': 127.2165},
+    {'key': '화성', 'lat': 37.1995, 'lng': 126.8312},
+    {'key': '평택', 'lat': 36.9921, 'lng': 127.1128},
+    {'key': '의정부', 'lat': 37.7381, 'lng': 127.0337},
+    {'key': '파주', 'lat': 37.7599, 'lng': 126.7770},
+    {'key': '김포', 'lat': 37.6153, 'lng': 126.7156},
+    {'key': '시흥', 'lat': 37.3800, 'lng': 126.8030},
+    {'key': '하남', 'lat': 37.5393, 'lng': 127.2148},
+    {'key': '경기 광주', 'lat': 37.4295, 'lng': 127.2550},
+    {'key': '춘천', 'lat': 37.8813, 'lng': 127.7298},
+    {'key': '원주', 'lat': 37.3422, 'lng': 127.9202},
+    {'key': '강릉', 'lat': 37.7519, 'lng': 128.8761},
+    {'key': '청주', 'lat': 36.6424, 'lng': 127.4890},
+    {'key': '충주', 'lat': 36.9910, 'lng': 127.9260},
+    {'key': '천안', 'lat': 36.8151, 'lng': 127.1139},
+    {'key': '아산', 'lat': 36.7898, 'lng': 127.0019},
+    {'key': '전주', 'lat': 35.8242, 'lng': 127.1480},
+    {'key': '익산', 'lat': 35.9483, 'lng': 126.9577},
+    {'key': '군산', 'lat': 35.9676, 'lng': 126.7369},
+    {'key': '목포', 'lat': 34.8118, 'lng': 126.3922},
+    {'key': '순천', 'lat': 34.9507, 'lng': 127.4872},
+    {'key': '광양', 'lat': 34.9407, 'lng': 127.6959},
+    {'key': '포항', 'lat': 36.0190, 'lng': 129.3435},
+    {'key': '경주', 'lat': 35.8562, 'lng': 129.2247},
+    {'key': '구미', 'lat': 36.1195, 'lng': 128.3446},
+    {'key': '안동', 'lat': 36.5684, 'lng': 128.7294},
+    {'key': '창원', 'lat': 35.2280, 'lng': 128.6811},
+    {'key': '김해', 'lat': 35.2285, 'lng': 128.8894},
+    {'key': '진주', 'lat': 35.1800, 'lng': 128.1076},
+    {'key': '양산', 'lat': 35.3350, 'lng': 129.0370},
+    {'key': '거제', 'lat': 34.8806, 'lng': 128.6211},
+    {'key': '제주', 'lat': 33.4996, 'lng': 126.5312},
+    {'key': '서귀포', 'lat': 33.2541, 'lng': 126.5600},
+  ];
+
+  /// 도시 이름이 없고 시·도 이름만 있을 때 쓰는 그 도의 중심 도시(도청 소재지 또는 가장 큰 도시).
+  /// 전남은 지도 탐색이 기존대로 여수 기본 위치를 쓰므로 넣지 않는다.
+  static const List<Map<String, dynamic>> _provinceCenters = [
+    {'key': '경기', 'lat': 37.2636, 'lng': 127.0286},
+    {'key': '강원', 'lat': 37.8813, 'lng': 127.7298},
+    {'key': '충북', 'lat': 36.6424, 'lng': 127.4890},
+    {'key': '충청북도', 'name': '충북', 'lat': 36.6424, 'lng': 127.4890},
+    {'key': '충남', 'lat': 36.8151, 'lng': 127.1139},
+    {'key': '충청남도', 'name': '충남', 'lat': 36.8151, 'lng': 127.1139},
+    {'key': '전북', 'lat': 35.8242, 'lng': 127.1480},
+    {'key': '전라북도', 'name': '전북', 'lat': 35.8242, 'lng': 127.1480},
+    {'key': '경북', 'lat': 36.5684, 'lng': 128.7294},
+    {'key': '경상북도', 'name': '경북', 'lat': 36.5684, 'lng': 128.7294},
+    {'key': '경남', 'lat': 35.2280, 'lng': 128.6811},
+    {'key': '경상남도', 'name': '경남', 'lat': 35.2280, 'lng': 128.6811},
+  ];
+}
+
+
+/// 동네 표에 없는 지역의 도시 중심(#186).
+class CityCenter {
+  final String name;
+  final double lat;
+  final double lng;
+  const CityCenter({required this.name, required this.lat, required this.lng});
 }

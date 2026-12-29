@@ -13,8 +13,8 @@ void main() {
       expect(s.lat, closeTo(34.7604, 0.001));
     });
 
-    test('표에 없는 부산 동네는 기본 위치(서울)에서 시작하고 기본값이라고 알린다', () {
-      final s = resolveExploreStart(userLocation: '부산 해운대구 온천동');
+    test('표에 없고 도시도 모르는 동네는 기본 위치(서울)에서 시작하고 기본값이라고 알린다', () {
+      final s = resolveExploreStart(userLocation: '어딘가 모를 곳');
       expect(s.isDefault, isTrue);
       expect(s.name, '영등포구 신길동'); // 지도가 실제로 보여 주는 곳의 이름
     });

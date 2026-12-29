@@ -28,7 +28,7 @@ const double _seoulLng = 126.9214;
 const String _seoulName = '영등포구 신길동';
 
 /// 지도 탐색을 열 때 처음 보여 줄 곳. 사용자의 동네가 동네 좌표표에 있으면 거기서 시작하고,
-/// 없으면 기본 위치(여수 동네면 여수, 아니면 서울)에서 시작하되 기본값이라고 알린다.
+/// 없으면 도시 중심 → 여수 기본 위치 → 서울 순서로 정하되 기본값이라고 알린다.
 ExploreStart resolveExploreStart({
   required String userLocation,
   double? initialLat,
@@ -54,6 +54,13 @@ ExploreStart resolveExploreStart({
       name: userLoc.isNotEmpty ? userLoc : _seoulName,
       isDefault: userLoc.isEmpty,
     );
+  }
+  // 동네 표에는 없지만 도시를 알 수 있으면 그 도시 중심에서 시작한다(#186). 동네 단위가 아니므로
+  // 기본값(isDefault)으로 두어 '모임 열기'에는 넘기지 않는다.
+  final city = LocationHelper.findCityCenter(userLoc);
+  if (city != null) {
+    return ExploreStart(
+        lat: city.lat, lng: city.lng, name: city.name, isDefault: true);
   }
   if (userLoc.contains('여수') || userLoc.contains('화장동') || userLoc.contains('전남')) {
     return const ExploreStart(
