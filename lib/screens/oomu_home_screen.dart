@@ -23,6 +23,7 @@ import 'my_page_screen.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_spot_screen.dart';
 import '../utils/location_helper.dart';
+import '../utils/device_position.dart';
 import '../utils/meetup_distance.dart';
 import '../utils/meetup_schedule.dart';
 import 'oomu_chat_room_screen.dart';
@@ -251,7 +252,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
   bool _isMeetupsLoading = true;
   Object? _meetupsError;
   bool _showAllMeetups = false;
-  Position? _devicePosition;
+  ({double lat, double lng})? _devicePosition;
   bool _isListView = false;
   bool _isSubCategoryExpanded = false;
 
@@ -959,11 +960,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
           permission != LocationPermission.always) {
         return;
       }
-      final position = await Geolocator.getCurrentPosition(
-        locationSettings:
-            const LocationSettings(timeLimit: Duration(seconds: 6)),
-      );
-      if (mounted) {
+      // 상세·채팅·장소 검색과 같은 방식으로 잰다(낮은 정확도·7초 제한·5분 안의 마지막 위치 대체, #35·#180).
+      final position = await measureDevicePosition();
+      if (mounted && position != null) {
         setState(() => _devicePosition = position);
       }
     } catch (_) {
@@ -979,8 +978,8 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     // 상세·지도 탐색과 같은 공용 계산(#34): 기기 위치 → 없으면 설정한 동네 기준.
     final d = position != null
         ? MeetupDistance.between(
-            fromLat: position.latitude,
-            fromLng: position.longitude,
+            fromLat: position.lat,
+            fromLng: position.lng,
             toLat: coords.lat,
             toLng: coords.lng,
             fromDevice: true,
