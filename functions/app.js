@@ -349,7 +349,7 @@ async function syncContactBlocks(db, auth, myUid, rawPhones, now = Date.now(), f
   const phones = [...normalizeContactPhones(rawPhones)];
   if (!phones.length) return { ok: true, matched: 0, added: 0 }; // 쓸 번호가 없으면 하루 횟수도 쓰지 않는다
 
-  const today = new Date(now).toISOString().slice(0, 10);
+  const today = kstDay(now); // 하루는 한국 시간 자정에 바뀐다(#217). UTC 날짜로 세면 오전 9시에 바뀐다
   const counter = db.collection('contact_sync_limits').doc(myUid);
   const allowed = await db.runTransaction(async (tx) => {
     const snap = await tx.get(counter);

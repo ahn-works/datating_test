@@ -467,6 +467,21 @@ async function runTests() {
     assert.strictEqual(g.writes.length, 0);
   });
 
+  await test('syncContactBlocks: 하루는 한국 시간 자정에 바뀐다(UTC 자정이 아님, #217)', async () => {
+    // 한국 시간 12/28 23:59:59 = UTC 14:59:59. 3번 쓰고, 같은 한국 날짜 안에서는 막힌다.
+    const f = contactFixture({ alive: [] });
+    const beforeMidnight = Date.parse('2026-12-28T14:59:59Z');
+    for (let i = 0; i < 3; i++) assert.strictEqual((await syncOf(f, [num(1)], beforeMidnight)).ok, true);
+    assert.deepStrictEqual(await syncOf(f, [num(1)], beforeMidnight), { ok: false, code: 'LIMIT' });
+    // 한국 시간 12/29 00:00:00 = UTC 15:00:00 → 새 날이라 다시 쓸 수 있다.
+    assert.strictEqual((await syncOf(f, [num(1)], Date.parse('2026-12-28T15:00:00Z'))).ok, true);
+    // 반대로 UTC 자정(한국 시간 오전 9시)에는 아직 같은 날이라 초기화되지 않는다.
+    const g = contactFixture({ alive: [] });
+    const beforeUtcMidnight = Date.parse('2026-12-28T23:59:59Z'); // 한국 12/29 08:59:59
+    for (let i = 0; i < 3; i++) assert.strictEqual((await syncOf(g, [num(1)], beforeUtcMidnight)).ok, true);
+    assert.deepStrictEqual(await syncOf(g, [num(1)], Date.parse('2026-12-29T00:00:00Z')), { ok: false, code: 'LIMIT' });
+  });
+
   await test('syncContactBlocks: 500개를 넘기면 거절하고 아무것도 쓰지 않는다', async () => {
     const f = contactFixture({ alive: [] });
     assert.deepStrictEqual(await syncOf(f, Array(501).fill(num(1))), { ok: false, code: 'TOO_MANY' });
