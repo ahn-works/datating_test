@@ -23,6 +23,9 @@ enum ContactAccess { granted, denied, blocked, unsupported }
 abstract class ContactSource {
   Future<ContactAccess> requestAccess();
   Future<List<String>> readPhoneNumbers();
+
+  /// 권한을 영구 거절했을 때 휴대폰의 앱 설정 화면을 연다.
+  Future<void> openSettings();
 }
 
 /// 안드로이드 앱에서만 쓴다. 웹·아이폰은 아직 지원하지 않는다(권한 문구 등록 전이라 호출하면 안 된다).
@@ -48,6 +51,9 @@ class DeviceContactSource implements ContactSource {
         return ContactAccess.denied;
     }
   }
+
+  @override
+  Future<void> openSettings() => FlutterContacts.permissions.openSettings();
 
   @override
   Future<List<String>> readPhoneNumbers() async {

@@ -254,6 +254,29 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     if (outcome.status == ContactBlockStatus.done && outcome.added > 0) {
       _toast('${outcome.added}명을 차단했어요');
     }
+    if (outcome.status == ContactBlockStatus.permissionBlocked) {
+      await _askOpenContactSettings();
+    }
+  }
+
+  /// 권한을 "다시 묻지 않음"으로 거절한 경우: 앱이 다시 물을 수 없으니 설정 화면으로 안내한다.
+  Future<void> _askOpenContactSettings() async {
+    if (!mounted) return;
+    final open = await OomuSheet.confirm(
+      context,
+      title: '연락처 권한이 꺼져 있어요',
+      message: '휴대폰 설정에서 연락처를 허용하면 쓸 수 있어요.',
+      confirmLabel: '설정 열기',
+      cancelLabel: '나중에',
+      confirmColor: OomuTokens.coral,
+    );
+    if (!open || !mounted) return;
+    try {
+      await _contactDeps.source.openSettings();
+    } catch (e) {
+      debugPrint('연락처 설정 열기 실패: ${e.runtimeType}');
+      if (mounted) _toast('설정을 열지 못했어요. 휴대폰 설정에서 직접 허용해 주세요.');
+    }
   }
 
   /// 이 폰이 기억한 '연락처로 차단한 지인'만 한 번에 푼다. 직접 차단한 사람은 그대로 둔다.

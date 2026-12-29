@@ -23,7 +23,15 @@ class _FakeSource implements ContactSource {
   List<String> numbers;
   int asked = 0;
   int read = 0;
+  int openedSettings = 0;
+  bool openFails = false;
   _FakeSource(this.access, this.numbers);
+
+  @override
+  Future<void> openSettings() async {
+    openedSettings++;
+    if (openFails) throw Exception('no settings app');
+  }
 
   @override
   Future<ContactAccess> requestAccess() async {
@@ -520,6 +528,57 @@ void main() {
       expect(find.text('연락처를 허용하지 않았어요'), findsOneWidget);
       expect(find.byKey(const ValueKey('contact-release-row')), findsNothing);
       expect(source.read, 0);
+    });
+
+    testWidgets('권한이 영구 거절이면 설정 열기를 권하고, 누르면 설정을 연다 (#214)', (t) async {
+      source.access = ContactAccess.blocked;
+      await open(t, deps());
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      expect(find.text('설정 열기'), findsOneWidget);
+      expect(source.openedSettings, 0);
+      await t.tap(find.widgetWithText(TextButton, '설정 열기'));
+      await t.pumpAndSettle();
+      expect(source.openedSettings, 1);
+      expect(source.read, 0); // 설정을 여는 것과 번호 읽기는 별개다
+    });
+
+    testWidgets('설정 열기 시트에서 나중에를 누르면 설정을 열지 않는다 (#214)', (t) async {
+      source.access = ContactAccess.blocked;
+      await open(t, deps());
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, '나중에'));
+      await t.pumpAndSettle();
+      expect(source.openedSettings, 0);
+      expect(find.text('연락처 권한이 꺼져 있어요'), findsOneWidget); // 결과 카드는 남는다
+    });
+
+    testWidgets('설정을 열지 못하면 직접 허용하라고 알려 준다 (#214)', (t) async {
+      source.access = ContactAccess.blocked;
+      source.openFails = true;
+      await open(t, deps());
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.widgetWithText(TextButton, '설정 열기'));
+      await t.pumpAndSettle();
+      expect(find.text('설정을 열지 못했어요. 휴대폰 설정에서 직접 허용해 주세요.'), findsOneWidget);
+    });
+
+    testWidgets('한 번 거절(다시 물을 수 있음)에서는 설정 열기를 보여 주지 않는다 (#214)', (t) async {
+      source.access = ContactAccess.denied;
+      await open(t, deps());
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      expect(find.text('설정 열기'), findsNothing);
     });
 
     testWidgets('이 폰이 기억한 지인이 있으면 화면을 열자마자 모두 해제가 보인다', (t) async {
