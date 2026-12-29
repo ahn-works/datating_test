@@ -101,5 +101,10 @@ jobs:
         run: npm install --no-save --no-audit --no-fund
         working-directory: functions
 
+      # 서버 프록시 시험(functions/test/proxy.test.js). 이 단계가 없으면 서버 코드를 고쳐도 CI 초록이 서버 시험 통과를 뜻하지 않는다(#216).
+      - name: Server unit tests
+        run: npm test
+        working-directory: functions
+
       - name: Account deletion emulator tests
         run: npm run test:account-deletion
