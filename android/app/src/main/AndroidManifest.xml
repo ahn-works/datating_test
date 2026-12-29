@@ -4,6 +4,8 @@
     <!-- Fine and coarse location for neighborhood GPS verification -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <!-- 연락처에서 아는 사람 찾기(선택 기능, #28). 번호는 서버에 저장하지 않는다. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
 
     <application
         android:label="OOMU"

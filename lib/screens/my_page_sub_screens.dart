@@ -1,7 +1,9 @@
 import '../services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../ui/oomu_sheet.dart';
 import '../ui/oomu_tokens.dart';
+import '../utils/contact_block_sync.dart';
 import '../utils/global_data.dart';
 
 class SimpleListScreen extends StatelessWidget {
@@ -42,7 +44,9 @@ class SimpleListScreen extends StatelessWidget {
 }
 
 class BlockManageScreen extends StatefulWidget {
-  const BlockManageScreen({super.key});
+  /// 테스트에서만 넘긴다. 비어 있으면 실제 폰 연락처·서버를 쓴다.
+  final ContactBlockDeps? contactDeps;
+  const BlockManageScreen({super.key, this.contactDeps});
 
   @override
   State<BlockManageScreen> createState() => _BlockManageScreenState();
@@ -51,6 +55,35 @@ class BlockManageScreen extends StatefulWidget {
 class _BlockManageScreenState extends State<BlockManageScreen> {
   final TextEditingController _nameCtrl = TextEditingController();
   final TextEditingController _phoneCtrl = TextEditingController();
+
+  // 연락처에서 찾기(#28): 진행 중 표시 · 마지막 결과 · 이 폰이 기억한 '연락처로 차단한 지인' 수
+  late final ContactBlockDeps _contactDeps =
+      widget.contactDeps ?? ContactBlockDeps.device();
+  // 직접 번호 입력 줄과 옛 목록은 번호를 평문으로 저장하고 아무도 막지 못해서 화면에서 감춘다(대표님 12/28).
+  // 코드·기존 데이터는 그대로 둔다. 다시 보이려면 true 로 바꾼다.
+  static const bool _showLegacyPhoneBlock = false;
+  bool _contactBusy = false;
+  bool _contactReleasing = false;
+  ContactBlockOutcome? _contactOutcome;
+  int _contactTracked = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContactTracked();
+  }
+
+  Future<void> _loadContactTracked() async {
+    final uid = globalData.activeUserId;
+    if (globalData.isGuest) return;
+    try {
+      final saved = await _contactDeps.store.load(uid);
+      if (!mounted) return;
+      setState(() => _contactTracked = saved.length);
+    } catch (e) {
+      debugPrint('연락처 차단 기록 읽기 실패: ${e.runtimeType}');
+    }
+  }
 
   @override
   void dispose() {
@@ -87,34 +120,356 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
     _phoneCtrl.clear();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('연락처 지인이 차단됐어요. 모임·피드·추천에서 서로 노출되지 않습니다.'),
+        content: Text('연락처 지인이 차단됐어요. 이 사람의 모임과 글은 내 화면에 나오지 않아요.'),
       ),
     );
   }
 
-  void _bulkSyncSampleAcquaintances() {
-    final added = globalData.addBulkBlockedAcquaintancePhones([
-      {
-        'name': '직장동료_김대리',
-        'phone': ['010', '0000', '0101'].join()
-      },
-      {
-        'name': '팀장님_박팀장',
-        'phone': ['010', '0000', '0202'].join()
-      },
-      {
-        'name': '동창_이준호',
-        'phone': ['010', '0000', '0303'].join()
-      },
-    ]);
+  void _toast(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          added > 0
-              ? '연락처 지인 $added명이 일괄 차단 등록됐어요 (양방향 노출 완벽 차단).'
-              : '이미 등록된 연락처 지인 목록입니다.',
+      SnackBar(content: Text(message)),
+    );
+  }
+
+  /// 권한을 받기 전에 한 번 설명한다. '연락처 허용하고 찾기'를 누르면 true.
+  Future<bool> _askContactIntro() async {
+    final ok = await OomuSheet.show<bool>(
+      context: context,
+      builder: (ctx) => OomuSheet(
+        title: '연락처에서 아는 사람을 찾을까요?',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(OomuTokens.pagePadding,
+              OomuTokens.s16, OomuTokens.pagePadding, OomuTokens.s20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                '연락처에서 찾기로 보낸 번호는 서버에 저장하지 않아요. 확인이 끝나면 바로 버려요.\n'
+                '찾은 사람은 내 차단 목록에만 들어가요. 상대에게는 알리지 않아요.\n'
+                '허용하지 않아도 앱은 그대로 쓸 수 있어요.',
+                style: TextStyle(
+                  fontSize: OomuTokens.fs14,
+                  height: 1.6,
+                  color: OomuTokens.textBody,
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s12),
+              Container(
+                padding: const EdgeInsets.all(OomuTokens.s12),
+                decoration: BoxDecoration(
+                  color: OomuTokens.surfaceMuted,
+                  borderRadius: BorderRadius.circular(OomuTokens.r12),
+                ),
+                child: const Text(
+                  '아직 가입하지 않은 지인은 차단되지 않아요.',
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs13,
+                    color: OomuTokens.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s20),
+              SizedBox(
+                height: 48,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: OomuTokens.coral,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
+                    ),
+                  ),
+                  child: const Text(
+                    '연락처 허용하고 찾기',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs15,
+                      fontWeight: FontWeight.w600,
+                      color: OomuTokens.surface,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: OomuTokens.s8),
+              SizedBox(
+                height: 48,
+                child: TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text(
+                    '나중에',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs15,
+                      fontWeight: FontWeight.w600,
+                      color: OomuTokens.textSecondary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+    return ok == true;
+  }
+
+  /// 연락처에서 아는 사람 찾기: 안내 → 권한 → 서버 확인 → 결과 안내.
+  Future<void> _findFromContacts() async {
+    if (_contactBusy) return;
+    if (globalData.isGuest) {
+      _toast('로그인한 뒤에 쓸 수 있어요.');
+      return;
+    }
+    if (!await _askContactIntro()) return;
+    if (!mounted) return;
+    setState(() => _contactBusy = true);
+    final uid = globalData.activeUserId;
+    ContactBlockOutcome outcome;
+    try {
+      outcome = await runContactBlockSync(
+        ownerUid: uid,
+        source: _contactDeps.source,
+        store: _contactDeps.store,
+        readBlockedUids: () => _contactDeps.readBlockedUids(uid),
+        send: _contactDeps.send,
+        applyBlockedUids: (uids) => globalData.blockedUids.value = uids,
+      );
+    } catch (e) {
+      debugPrint('연락처 불러오기 실패: ${e.runtimeType}');
+      outcome = const ContactBlockOutcome(ContactBlockStatus.failed);
+    }
+    var tracked = _contactTracked;
+    try {
+      tracked = (await _contactDeps.store.load(uid)).length;
+    } catch (e) {
+      debugPrint('연락처 차단 기록 읽기 실패: ${e.runtimeType}');
+    }
+    if (!mounted) return;
+    setState(() {
+      _contactBusy = false;
+      _contactOutcome = outcome;
+      _contactTracked = tracked;
+    });
+    if (outcome.status == ContactBlockStatus.done && outcome.added > 0) {
+      _toast('${outcome.added}명을 차단했어요');
+    }
+    if (outcome.status == ContactBlockStatus.permissionBlocked) {
+      await _askOpenContactSettings();
+    }
+  }
+
+  /// 권한을 "다시 묻지 않음"으로 거절한 경우: 앱이 다시 물을 수 없으니 설정 화면으로 안내한다.
+  Future<void> _askOpenContactSettings() async {
+    if (!mounted) return;
+    final open = await OomuSheet.confirm(
+      context,
+      title: '연락처 권한이 꺼져 있어요',
+      message: '휴대폰 설정에서 연락처를 허용하면 쓸 수 있어요.',
+      confirmLabel: '설정 열기',
+      cancelLabel: '나중에',
+      confirmColor: OomuTokens.coral,
+    );
+    if (!open || !mounted) return;
+    try {
+      await _contactDeps.source.openSettings();
+    } catch (e) {
+      debugPrint('연락처 설정 열기 실패: ${e.runtimeType}');
+      if (mounted) _toast('설정을 열지 못했어요. 휴대폰 설정에서 직접 허용해 주세요.');
+    }
+  }
+
+  /// 이 폰이 기억한 '연락처로 차단한 지인'만 한 번에 푼다. 직접 차단한 사람은 그대로 둔다.
+  Future<void> _releaseContactBlocks() async {
+    final count = _contactTracked;
+    final ok = await OomuSheet.confirm(
+      context,
+      title: '연락처로 차단한 지인을 모두 풀까요?',
+      message: '$count명이 다시 내 화면에 보여요. 직접 차단한 사람은 그대로 차단돼요.',
+      confirmLabel: '모두 해제',
+      confirmColor: OomuTokens.textPrimary,
+    );
+    if (!ok || !mounted || _contactBusy) return;
+    setState(() {
+      _contactBusy = true;
+      _contactReleasing = true;
+    });
+    final uid = globalData.activeUserId;
+    try {
+      final released = await releaseContactBlocks(
+        ownerUid: uid,
+        store: _contactDeps.store,
+        // 연결이 끊기면 저장이 끝나지 않고 기다리기만 하므로 15초에서 멈추고 알린다.
+        unblock: (uids) => globalData
+            .unblockUids(uids)
+            .timeout(const Duration(seconds: 15)),
+      );
+      if (!mounted) return;
+      setState(() {
+        _contactBusy = false;
+        _contactReleasing = false;
+        _contactTracked = 0;
+        _contactOutcome = null;
+      });
+      _toast('$released명의 차단을 풀었어요');
+    } catch (e) {
+      debugPrint('연락처 차단 해제 실패: ${e.runtimeType}');
+      if (!mounted) return;
+      setState(() {
+        _contactBusy = false;
+        _contactReleasing = false;
+      });
+      _toast('차단을 풀지 못했어요. 인터넷을 확인하고 다시 해 주세요.');
+    }
+  }
+
+  /// 결과 한 줄(제목, 설명). 실패는 다시 눌러 볼 수 있게 문구만 보여 준다.
+  (String, String) _contactOutcomeText(ContactBlockOutcome o) {
+    switch (o.status) {
+      case ContactBlockStatus.done:
+        var title = '연락처에서 가입한 지인을 찾지 못했어요';
+        var body = '아직 가입하지 않은 지인은 차단되지 않아요.';
+        if (o.added > 0) {
+          title = '연락처에서 ${o.added}명을 차단했어요';
+          body = '누가 차단됐는지는 보이지 않아요. 이 사람들의 모임과 글은 내 화면에 나오지 않아요.';
+        } else if (o.matched > 0) {
+          title = '새로 차단한 지인은 없어요';
+          body = '연락처에서 찾은 ${o.matched}명은 이미 차단돼 있어요.';
+        }
+        if (!o.complete) {
+          final upTo = '휴대폰 번호 ${o.total}개 중 ${o.checked}개까지 확인했어요.';
+          if (o.stoppedBy == ContactBlockStatus.limit) {
+            body += ' 오늘 한도에 걸려 $upTo 내일 이어서 확인해요.';
+          } else if (o.stoppedBy != null) {
+            body += ' 중간에 멈췄어요. $upTo 다시 누르면 이어서 확인해요.';
+          } else {
+            body += ' $upTo 다시 누르면 이어서 확인해요.';
+          }
+        }
+        if (!o.tracked) body += ' 이 폰에 기록하지 못해 모두 해제가 안 될 수 있어요.';
+        return (title, body);
+      case ContactBlockStatus.noContacts:
+        return ('연락처에 휴대폰 번호가 없어요', '번호가 저장된 연락처가 있어야 찾을 수 있어요.');
+      case ContactBlockStatus.permissionDenied:
+        return ('연락처를 허용하지 않았어요', '허용하지 않아도 다른 기능은 그대로 쓸 수 있어요.');
+      case ContactBlockStatus.permissionBlocked:
+        return ('연락처 권한이 꺼져 있어요', '휴대폰 설정에서 연락처를 허용하면 쓸 수 있어요.');
+      case ContactBlockStatus.unsupported:
+        return ('이 기기에서는 쓸 수 없어요', '연락처 불러오기는 안드로이드 앱에서 쓸 수 있어요.');
+      case ContactBlockStatus.needLogin:
+        return ('로그인이 필요해요', '로그인한 뒤에 다시 해 주세요.');
+      case ContactBlockStatus.limit:
+        return ('오늘은 더 불러올 수 없어요', '연락처 500개마다 1번씩, 하루 3번까지 확인해요. 내일 다시 해 주세요.');
+      case ContactBlockStatus.tooMany:
+        return ('연락처가 너무 많아요', '한 번에 확인할 수 있는 수를 넘었어요.');
+      case ContactBlockStatus.failed:
+        return ('지인 계정을 확인하지 못했어요', '잠시 후 다시 시도해 주세요.');
+    }
+  }
+
+  Widget _buildContactResult() {
+    final outcome = _contactOutcome;
+    final ok = outcome?.status == ContactBlockStatus.done;
+    final texts = outcome == null ? null : _contactOutcomeText(outcome);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_contactBusy) ...[
+          const SizedBox(height: OomuTokens.s12),
+          Container(
+            key: const ValueKey('contact-skeleton'),
+            height: 44,
+            decoration: BoxDecoration(
+              color: OomuTokens.surface,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+            ),
+          ),
+        ] else if (texts != null) ...[
+          const SizedBox(height: OomuTokens.s12),
+          Container(
+            key: const ValueKey('contact-result'),
+            padding: const EdgeInsets.all(OomuTokens.s12),
+            decoration: BoxDecoration(
+              color: ok ? OomuTokens.successBg : OomuTokens.warningBg,
+              borderRadius: BorderRadius.circular(OomuTokens.r12),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  texts.$1,
+                  style: TextStyle(
+                    fontSize: OomuTokens.fs14,
+                    fontWeight: FontWeight.w600,
+                    color: ok ? OomuTokens.success : OomuTokens.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  texts.$2,
+                  style: const TextStyle(
+                    fontSize: OomuTokens.fs12,
+                    height: 1.4,
+                    color: OomuTokens.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (_contactTracked > 0) ...[
+          const SizedBox(height: OomuTokens.s12),
+          Row(
+            key: const ValueKey('contact-release-row'),
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '연락처로 차단한 지인 $_contactTracked명',
+                      style: const TextStyle(
+                        fontSize: OomuTokens.fs14,
+                        fontWeight: FontWeight.w600,
+                        color: OomuTokens.textPrimary,
+                      ),
+                    ),
+                    const Text(
+                      '한 명씩은 풀 수 없어요',
+                      style: TextStyle(
+                        fontSize: OomuTokens.fs12,
+                        color: OomuTokens.textMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: OomuTokens.s12),
+              SizedBox(
+                height: 44,
+                child: OutlinedButton(
+                  onPressed: _contactBusy ? null : _releaseContactBlocks,
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: OomuTokens.lineStrong),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(OomuTokens.r12),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                  child: const Text(
+                    '모두 해제',
+                    style: TextStyle(
+                      fontSize: OomuTokens.fs14,
+                      fontWeight: FontWeight.w600,
+                      color: OomuTokens.textPrimary,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ],
     );
   }
 
@@ -169,7 +524,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                           ),
                           SizedBox(height: 2),
                           Text(
-                            '등록한 전화번호의 지인·직장동료·전 연인은 동네 모임, 커뮤니티, 소개팅에서 서로에게 절대 노출되지 않습니다.',
+                            '연락처에 있는 사람이 가입했다면 내 화면에서 숨겨요. 그 사람의 모임과 글이 나오지 않아요.',
                             style: TextStyle(
                               fontSize: OomuTokens.fs12,
                               color: OomuTokens.textSecondary,
@@ -185,27 +540,56 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: _bulkSyncSampleAcquaintances,
+                    onPressed: _contactDeps.supported && !_contactBusy
+                        ? _findFromContacts
+                        : null,
                     icon: const Icon(Icons.contacts_rounded,
                         size: 16, color: OomuTokens.surface),
-                    label: const Text(
-                      '내 연락처 지인 일괄 불러와 차단하기',
-                      style: TextStyle(
-                        fontSize: OomuTokens.fs13,
-                        fontWeight: FontWeight.w700,
+                    label: Text(
+                      _contactBusy
+                          ? (_contactReleasing ? '푸는 중이에요' : '찾는 중이에요')
+                          : '연락처에서 찾기',
+                      style: const TextStyle(
+                        fontSize: OomuTokens.fs15,
+                        fontWeight: FontWeight.w600,
                         color: OomuTokens.surface,
                       ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: OomuTokens.coral,
+                      disabledBackgroundColor: OomuTokens.lineStrong,
                       elevation: 0,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      minimumSize: const Size.fromHeight(48),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(OomuTokens.r12),
                       ),
                     ),
                   ),
                 ),
+                if (!_contactDeps.supported)
+                  const Padding(
+                    padding: EdgeInsets.only(top: OomuTokens.s8),
+                    child: Text(
+                      '연락처 불러오기는 안드로이드 앱에서 쓸 수 있어요.',
+                      style: TextStyle(
+                        fontSize: OomuTokens.fs12,
+                        color: OomuTokens.textMuted,
+                      ),
+                    ),
+                  ),
+                if (_contactDeps.supported)
+                  const Padding(
+                    padding: EdgeInsets.only(top: OomuTokens.s8),
+                    child: Text(
+                      '연락처 500개마다 1번씩, 하루 3번까지 확인해요',
+                      style: TextStyle(
+                        fontSize: OomuTokens.fs12,
+                        color: OomuTokens.textMuted,
+                      ),
+                    ),
+                  ),
+                _buildContactResult(),
+                if (_showLegacyPhoneBlock) ...[
                 const SizedBox(height: 12),
                 Row(
                   children: [
@@ -282,9 +666,11 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                     ),
                   ],
                 ),
+                ],
               ],
             ),
           ),
+          if (_showLegacyPhoneBlock) ...[
           const SizedBox(height: 18),
           ValueListenableBuilder<List<Map<String, String>>>(
             valueListenable: globalData.blockedAcquaintancePhones,
@@ -304,7 +690,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                         ),
                       ),
                       const Text(
-                        '양방향 숨김 적용 중',
+                        '내 화면에서 숨김',
                         style: TextStyle(
                           fontSize: OomuTokens.fs12,
                           fontWeight: FontWeight.w600,
@@ -366,7 +752,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
                                     ),
                                   ),
                                   Text(
-                                    '${_maskPhone(phone)} · 양방향 노출 차단됨',
+                                    '${_maskPhone(phone)} · 내 화면에서 숨김',
                                     style: const TextStyle(
                                       fontSize: OomuTokens.fs12,
                                       color: OomuTokens.textSecondary,
@@ -411,6 +797,7 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
               );
             },
           ),
+        ],
           const SizedBox(height: 22),
           const Divider(height: 1, color: OomuTokens.border),
           const SizedBox(height: 16),
@@ -940,7 +1327,7 @@ class _InquiryDetailScreenState extends State<InquiryDetailScreen> {
                       style: TextStyle(
                           fontSize: OomuTokens.fs13,
                           color: OomuTokens.textSecondary)),
-                  Text('• 문의 이메일: support@oomu.app',
+                  Text('• 문의 이메일: codenmode@gmail.com',
                       style: TextStyle(
                           fontSize: OomuTokens.fs13,
                           color: OomuTokens.textSecondary)),
@@ -1138,9 +1525,8 @@ class PrivacyPolicyDetailScreen extends StatelessWidget {
           '이용자는 언제든지 등록되어 있는 자신의 개인정보를 조회하거나 수정할 수 있으며, 회원 탈퇴를 통해 개인정보의 수집 및 이용에 대한 동의를 철회할 수 있습니다.\n\n'
           '7. 개인정보 보호책임자 및 고충처리 문의처\n'
           '회사는 개인정보 처리에 관한 업무를 총괄해서 책임지고, 개인정보 처리와 관련한 정보주체의 불만처리 및 피해구제 등을 위하여 아래와 같이 개인정보 보호책임자를 지정하고 있습니다:\n'
-          '• 개인정보 보호책임자: OOMU 개인정보보호팀\n'
-          '• 담당 부서: 서비스 운영팀\n'
-          '• 문의 이메일: support@oomu.app\n'
+          '• 개인정보 보호책임자: 코드앤무드\n'
+          '• 문의 이메일: codenmode@gmail.com\n'
           '• 문의 창구: 앱 내 고객센터 1:1 문의',
           style: TextStyle(
               fontSize: OomuTokens.fs14,

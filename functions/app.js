@@ -329,6 +329,78 @@ async function optionalAuthUid(req) {
   }
 }
 
+// #28: 연락처 일괄 차단. 앱이 보낸 번호들로 가입자를 찾아 '내' 차단 목록(user_states.blockedUids)에 넣는다.
+// 번호는 이 요청 안에서만 쓰고 저장·로그하지 않는다. 응답에는 명수만 담는다(누가 가입자인지 알려 주지 않는다).
+const CONTACT_SYNC_MAX = 500;
+const CONTACT_SYNC_DAILY = 3;
+
+function normalizeContactPhones(list) {
+  const out = new Set();
+  for (const item of Array.isArray(list) ? list : []) {
+    const raw = String(item ?? '').replace(/[^0-9]/g, '');
+    const phone = raw.startsWith('82') ? '0' + raw.slice(2) : raw;
+    if (/^010\d{8}$/.test(phone)) out.add(phone);
+  }
+  return out;
+}
+
+async function syncContactBlocks(db, auth, myUid, rawPhones, now = Date.now(), fieldValue = admin.firestore.FieldValue) {
+  if (!Array.isArray(rawPhones) || rawPhones.length > CONTACT_SYNC_MAX) return { ok: false, code: 'TOO_MANY' };
+  const phones = [...normalizeContactPhones(rawPhones)];
+  if (!phones.length) return { ok: true, matched: 0, added: 0 }; // 쓸 번호가 없으면 하루 횟수도 쓰지 않는다
+
+  const today = kstDay(now); // 하루는 한국 시간 자정에 바뀐다(#217). UTC 날짜로 세면 오전 9시에 바뀐다
+  const counter = db.collection('contact_sync_limits').doc(myUid);
+  const allowed = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(counter);
+    const count = snap.exists && snap.data().date === today ? (snap.data().count || 0) : 0;
+    if (count >= CONTACT_SYNC_DAILY) return false;
+    tx.set(counter, { date: today, count: count + 1 }, { merge: true });
+    return true;
+  });
+  if (!allowed) return { ok: false, code: 'LIMIT' };
+
+  const owners = new Set();
+  for (let i = 0; i < phones.length; i += 100) { // 새로 인증한 번호: 해시 등록부
+    const refs = phones.slice(i, i + 100).map((ph) => db.collection('phone_claims').doc(phoneClaimId(ph)));
+    for (const snap of await db.getAll(...refs)) {
+      if (snap.exists && snap.data().uid) owners.add(snap.data().uid);
+    }
+  }
+  for (let i = 0; i < phones.length; i += 30) { // 옛 가입자: 연락처 문서
+    const result = await db.collectionGroup('private').where('phone', 'in', phones.slice(i, i + 30)).get();
+    for (const doc of result.docs) {
+      const uid = doc.id === 'contact' ? doc.ref?.parent?.parent?.id : null;
+      if (uid) owners.add(uid);
+    }
+  }
+  owners.delete(myUid);
+
+  const alive = [];
+  for (const uid of owners) {
+    if (await accountExists(auth, uid)) alive.push(uid); // 탈퇴한 계정은 세지 않는다
+  }
+  const stateRef = db.collection('user_states').doc(myUid);
+  const state = await stateRef.get();
+  const already = new Set(state.exists && Array.isArray(state.data().blockedUids) ? state.data().blockedUids : []);
+  const added = alive.filter((uid) => !already.has(uid));
+  if (added.length) await stateRef.set({ blockedUids: fieldValue.arrayUnion(...added) }, { merge: true });
+  return { ok: true, matched: alive.length, added: added.length };
+}
+
+app.post('/api/contacts/block-sync', async (req, res) => {
+  if (!(await requireUser(req, res))) return;
+  try {
+    const r = await syncContactBlocks(getDb(), admin.auth(), req.authUid, req.body?.phones);
+    if (r.code === 'TOO_MANY') return res.status(400).json({ error: '연락처는 한 번에 500개까지 보낼 수 있어요.', code: r.code });
+    if (r.code === 'LIMIT') return res.status(429).json({ error: '오늘은 더 불러올 수 없어요. 내일 다시 해 주세요.', code: r.code });
+    return res.json({ matched: r.matched, added: r.added });
+  } catch (error) {
+    console.error('[Contact Block Sync]', error?.code || 'failed'); // 번호·메시지는 남기지 않는다
+    return res.status(503).json({ error: '지인 계정을 확인하지 못했어요. 잠시 후 다시 시도해 주세요.' });
+  }
+});
+
 // -------------------------------------------------------------
 // 0. Health Check
 // -------------------------------------------------------------
@@ -1198,6 +1270,8 @@ module.exports.ensureNaverUser = ensureNaverUser;
 module.exports.isPhoneRegistered = isPhoneRegistered;
 module.exports.phoneClaimId = phoneClaimId;
 module.exports.isPhoneTakenByOther = isPhoneTakenByOther;
+module.exports.normalizeContactPhones = normalizeContactPhones;
+module.exports.syncContactBlocks = syncContactBlocks;
 module.exports.claimPhone = claimPhone;
 module.exports.consumePhoneCode = consumePhoneCode;
 module.exports.maskEmail = maskEmail;

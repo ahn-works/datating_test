@@ -1,6 +1,10 @@
+import 'dart:async' show unawaited;
+
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'contact_block_sync.dart' show forgetContactBlocks;
 
 class GlobalData {
   static final GlobalData _instance = GlobalData._internal();
@@ -572,9 +576,20 @@ class GlobalData {
     return uid.isNotEmpty && uid != 'guest' && Firebase.apps.isNotEmpty;
   }
 
+  /// 직접 차단·해제한 사람은 '연락처로 차단한 사람' 기억에서 뺀다('모두 해제'가 건드리지 않게).
+  /// 실패해도 차단·해제 자체에는 영향이 없다.
+  void _forgetContactBlock(String uid) {
+    final owner = activeUserId.trim();
+    if (owner.isEmpty || owner == 'guest' || uid.isEmpty) return;
+    unawaited(forgetContactBlocks(owner, [uid]).catchError((Object e) {
+      debugPrint('[GlobalData] 연락처 차단 기억 정리 실패: ${e.runtimeType}');
+    }));
+  }
+
   void blockUid(String uid, {String? reason}) {
     final cleanUid = uid.trim();
     if (cleanUid.isEmpty || cleanUid == 'guest') return;
+    _forgetContactBlock(cleanUid);
     final current = List<String>.from(blockedUids.value);
     if (!current.contains(cleanUid)) {
       current.add(cleanUid);
@@ -613,6 +628,7 @@ class GlobalData {
 
   void unblockUid(String uid) {
     final cleanUid = uid.trim();
+    _forgetContactBlock(cleanUid);
     final current = List<String>.from(blockedUids.value);
     if (current.contains(cleanUid)) {
       current.remove(cleanUid);
@@ -629,6 +645,24 @@ class GlobalData {
         }
       }
     }
+  }
+
+  /// 여러 계정을 한 번에 푼다('연락처로 차단한 지인 모두 해제'). 서버에는 쓰기 한 번만 보낸다.
+  /// 서버 저장이 실패하면 예외를 올리고 화면 목록도 바꾸지 않는다(풀린 척하지 않게).
+  Future<void> unblockUids(Iterable<String> uids) async {
+    final clean = uids.map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
+    if (clean.isEmpty) return;
+    if (_canSyncUserDoc) {
+      await FirebaseFirestore.instance
+          .collection('user_states')
+          .doc(activeUserId)
+          .set({
+        'blockedUids': FieldValue.arrayRemove(clean.toList()),
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    }
+    blockedUids.value =
+        blockedUids.value.where((u) => !clean.contains(u)).toList();
   }
 
   void blockUser(String nickname, {String? reason}) {
