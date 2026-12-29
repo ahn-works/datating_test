@@ -336,7 +336,9 @@ class _BlockManageScreenState extends State<BlockManageScreen> {
           title = '새로 차단한 지인은 없어요';
           body = '연락처에서 찾은 ${o.matched}명은 이미 차단돼 있어요.';
         }
-        if (!o.complete) body += ' 연락처가 많아 일부만 확인했어요.';
+        if (!o.complete) {
+          body += ' 휴대폰 번호 ${o.total}개 중 ${o.checked}개까지 확인했어요. 다시 누르면 이어서 확인해요.';
+        }
         if (!o.tracked) body += ' 이 폰에 기록하지 못해 모두 해제가 안 될 수 있어요.';
         return (title, body);
       case ContactBlockStatus.noContacts:

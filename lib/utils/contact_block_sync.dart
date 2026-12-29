@@ -82,7 +82,7 @@ const int contactSyncMax = 500;
 
 /// 서버는 묶음(500개) 1개를 1회로 세고 하루 3회까지만 받는다(CONTACT_SYNC_DAILY).
 /// 한 번 누를 때 보내는 최대 묶음 수. 번호가 1001개 이상이면 한 번에 하루 한도를 2~3회 쓴다.
-/// 이보다 많은 번호는 보내지 않는다(항상 앞 1500개만 확인한다. 뒤쪽 이어 확인은 후속 과제).
+/// 이보다 많은 번호는 이번에 보내지 않고, 다음에 누르면 이어서 확인한다(확인한 개수를 이 폰이 기억한다).
 const int contactSyncMaxBatches = 3;
 
 enum ContactSyncStatus { ok, limit, tooMany, needLogin, failed }
@@ -153,12 +153,17 @@ Future<ContactSyncResponse> requestContactBlockSync(
 abstract class ContactBlockStore {
   Future<List<String>> load(String ownerUid);
   Future<void> save(String ownerUid, List<String> uids);
+
+  /// 연락처 번호를 작은 번호부터 몇 개까지 확인했는지. 개수만 기억하고 번호는 기억하지 않는다.
+  Future<int> loadChecked(String ownerUid);
+  Future<void> saveChecked(String ownerUid, int count);
 }
 
 class PrefsContactBlockStore implements ContactBlockStore {
   const PrefsContactBlockStore();
 
   static String _key(String ownerUid) => 'contact_blocked_uids_$ownerUid';
+  static String _checkedKey(String ownerUid) => 'contact_sync_checked_$ownerUid';
 
   @override
   Future<List<String>> load(String ownerUid) async {
@@ -173,6 +178,22 @@ class PrefsContactBlockStore implements ContactBlockStore {
       await p.remove(_key(ownerUid));
     } else {
       await p.setStringList(_key(ownerUid), uids);
+    }
+  }
+
+  @override
+  Future<int> loadChecked(String ownerUid) async {
+    final p = await SharedPreferences.getInstance();
+    return p.getInt(_checkedKey(ownerUid)) ?? 0;
+  }
+
+  @override
+  Future<void> saveChecked(String ownerUid, int count) async {
+    final p = await SharedPreferences.getInstance();
+    if (count <= 0) {
+      await p.remove(_checkedKey(ownerUid));
+    } else {
+      await p.setInt(_checkedKey(ownerUid), count);
     }
   }
 }
@@ -201,13 +222,19 @@ class ContactBlockOutcome {
   /// 새로 차단된 계정을 이 폰에 기억했는지. false 면 '모두 해제'로 풀 수 없을 수 있다.
   final bool tracked;
 
-  /// false 면 번호가 많아 일부만 확인했거나, 중간에 한 묶음이 실패했다.
+  /// false 면 번호가 많아 일부만 확인했거나, 중간에 한 묶음이 실패했다. 다시 누르면 이어서 확인한다.
   final bool complete;
+
+  /// 휴대폰 번호 [total]개 중 앞에서부터 [checked]개까지 확인했다(개수만, 번호는 아니다).
+  final int checked;
+  final int total;
   const ContactBlockOutcome(this.status,
       {this.matched = 0,
       this.added = 0,
       this.tracked = true,
-      this.complete = true});
+      this.complete = true,
+      this.checked = 0,
+      this.total = 0});
 }
 
 /// 새로 들어온 번호표 = 서버 처리 뒤 목록 − 처리 전 목록. 내가 직접 차단했던 사람은 들어오지 않는다.
@@ -239,13 +266,22 @@ Future<ContactBlockOutcome> runContactBlockSync({
       break;
   }
 
-  final all = normalizeContactNumbers(await source.readPhoneNumbers());
+  // 연락처 순서가 바뀌어도 같은 순서로 나누도록 작은 번호부터 정렬한다.
+  final all = normalizeContactNumbers(await source.readPhoneNumbers())..sort();
   if (all.isEmpty) {
     return const ContactBlockOutcome(ContactBlockStatus.noContacts);
   }
   const cap = contactSyncMax * contactSyncMaxBatches;
-  var complete = all.length <= cap;
-  final phones = all.length > cap ? all.sublist(0, cap) : all;
+  // 지난번에 확인한 개수부터 이어서 보낸다. 끝까지 봤거나 연락처가 줄었으면 처음부터 다시 본다.
+  var start = 0;
+  try {
+    start = await store.loadChecked(ownerUid);
+  } catch (e) {
+    debugPrint('확인한 위치 읽기 실패: ${e.runtimeType}');
+  }
+  if (start < 0 || start >= all.length) start = 0;
+  final upTo = start + cap > all.length ? all.length : start + cap;
+  final phones = all.sublist(start, upTo);
 
   // 처리 전 목록을 못 읽으면 보내지 않는다(무엇이 새로 들어왔는지 알 수 없게 된다).
   final List<String> before;
@@ -259,6 +295,7 @@ Future<ContactBlockOutcome> runContactBlockSync({
   var matched = 0;
   var added = 0;
   var okBatches = 0;
+  var sentOk = 0;
   ContactBlockStatus? stopped;
   for (var i = 0; i < phones.length; i += contactSyncMax) {
     final end =
@@ -274,11 +311,19 @@ Future<ContactBlockOutcome> runContactBlockSync({
       break;
     }
     okBatches++;
+    sentOk += end - i;
     matched += res.matched;
     added += res.added;
   }
   if (okBatches == 0) return ContactBlockOutcome(stopped!);
-  if (stopped != null) complete = false;
+  final reached = start + sentOk;
+  final complete = reached >= all.length;
+  try {
+    // 끝까지 봤으면 0 으로 돌려 다음에는 처음부터 본다(새로 가입한 지인을 찾기 위해).
+    await store.saveChecked(ownerUid, complete ? 0 : reached);
+  } catch (e) {
+    debugPrint('확인한 위치 저장 실패: ${e.runtimeType}');
+  }
 
   var tracked = true;
   try {
@@ -295,7 +340,12 @@ Future<ContactBlockOutcome> runContactBlockSync({
     tracked = false;
   }
   return ContactBlockOutcome(ContactBlockStatus.done,
-      matched: matched, added: added, tracked: tracked, complete: complete);
+      matched: matched,
+      added: added,
+      tracked: tracked,
+      complete: complete,
+      checked: reached,
+      total: all.length);
 }
 
 /// 내가 직접 차단하거나 직접 푼 사람은 '연락처로 차단한 사람' 기억에서 뺀다.

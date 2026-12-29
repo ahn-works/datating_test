@@ -48,7 +48,18 @@ class _FakeSource implements ContactSource {
 
 class _MemStore implements ContactBlockStore {
   final Map<String, List<String>> data = {};
+  final Map<String, int> checked = {};
   int saves = 0;
+  int checkedSaves = 0;
+  bool failChecked = false;
+  @override
+  Future<int> loadChecked(String ownerUid) async => checked[ownerUid] ?? 0;
+  @override
+  Future<void> saveChecked(String ownerUid, int count) async {
+    if (failChecked) throw Exception('disk');
+    checkedSaves++;
+    checked[ownerUid] = count;
+  }
   @override
   Future<List<String>> load(String ownerUid) async =>
       List<String>.from(data[ownerUid] ?? const []);
@@ -147,6 +158,22 @@ void main() {
       expect(await s.load('a'), isEmpty);
       expect(await s.load('b'), ['z']);
     });
+
+    test('확인한 위치는 개수로만, 계정마다 따로 저장하고 0 이면 지운다 (#212)', () async {
+      SharedPreferences.setMockInitialValues({});
+      const s = PrefsContactBlockStore();
+      expect(await s.loadChecked('a'), 0);
+      await s.saveChecked('a', 1500);
+      await s.saveChecked('b', 200);
+      expect(await s.loadChecked('a'), 1500);
+      expect(await s.loadChecked('b'), 200);
+      await s.saveChecked('a', 0);
+      expect(await s.loadChecked('a'), 0);
+      expect(await s.loadChecked('b'), 200);
+      final p = await SharedPreferences.getInstance();
+      expect(p.getKeys().where((k) => k.startsWith('contact_sync_checked_')),
+          ['contact_sync_checked_b']);
+    });
   });
 
   group('GlobalData.unblockUids', () {
@@ -224,6 +251,7 @@ void main() {
     late List<String> server; // 서버에 저장된 내 차단 목록(가짜)
     late int sends;
     late List<int> batchSizes;
+    late List<List<String>> sentBatches;
     late List<String> applied;
     ContactSyncResponse Function(int call) reply = (_) =>
         const ContactSyncResponse(ContactSyncStatus.ok, matched: 2, added: 2);
@@ -233,6 +261,7 @@ void main() {
       server = ['manual'];
       sends = 0;
       batchSizes = [];
+      sentBatches = [];
       applied = [];
       reply = (_) =>
           const ContactSyncResponse(ContactSyncStatus.ok, matched: 2, added: 2);
@@ -249,6 +278,7 @@ void main() {
         send: (phones) async {
           sends++;
           batchSizes.add(phones.length);
+          sentBatches.add(List<String>.from(phones));
           final r = reply(sends);
           if (r.status == ContactSyncStatus.ok && r.added > 0) {
             server.addAll([for (var i = 0; i < r.added; i++) 'n$sends$i']);
@@ -370,6 +400,84 @@ void main() {
       final o = await run(_FakeSource(ContactAccess.granted, nums));
       expect(batchSizes, [500, 500, 500]);
       expect(o.complete, isFalse);
+    });
+
+    test('1600개: 첫 번째는 1500개까지, 두 번째는 이어서 100개, 세 번째는 처음부터 (#212)', () async {
+      final nums = [for (var i = 0; i < 1600; i++) _num(i)];
+      reply = (_) =>
+          const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      var o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [500, 500, 500]);
+      expect(o.complete, isFalse);
+      expect(o.checked, 1500);
+      expect(o.total, 1600);
+      expect(store.checked['me'], 1500);
+
+      batchSizes.clear();
+      o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [100]);
+      expect(sentBatches.last.first, _num(1500)); // 1501번째부터
+      expect(o.complete, isTrue);
+      expect(o.checked, 1600);
+      expect(store.checked['me'], 0); // 끝까지 봤으니 다음에는 처음부터
+
+      batchSizes.clear();
+      o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [500, 500, 500]);
+      expect(sentBatches.last.first, _num(1000));
+    });
+
+    test('연락처 순서가 바뀌어도 번호는 같은 순서(작은 번호부터)로 나눠 보낸다 (#212)', () async {
+      final nums = [for (var i = 0; i < 700; i++) _num(i)].reversed.toList();
+      await run(_FakeSource(ContactAccess.granted, nums));
+      expect(sentBatches[0].first, _num(0));
+      expect(sentBatches[0].last, _num(499));
+      expect(sentBatches[1].first, _num(500));
+    });
+
+    test('중간에 한도에 걸리면 끝난 묶음까지만 기억하고 다음에 이어서 보낸다 (#212)', () async {
+      final nums = [for (var i = 0; i < 1100; i++) _num(i)];
+      reply = (n) => n == 2
+          ? const ContactSyncResponse(ContactSyncStatus.limit)
+          : const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      var o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(o.complete, isFalse);
+      expect(o.checked, 500);
+      expect(store.checked['me'], 500);
+
+      reply = (_) =>
+          const ContactSyncResponse(ContactSyncStatus.ok, matched: 0, added: 0);
+      batchSizes.clear();
+      o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [500, 100]);
+      expect(o.complete, isTrue);
+      expect(store.checked['me'], 0);
+    });
+
+    test('첫 묶음부터 실패하면 확인한 위치를 바꾸지 않는다 (#212)', () async {
+      store.checked['me'] = 700;
+      reply = (_) => const ContactSyncResponse(ContactSyncStatus.failed);
+      final nums = [for (var i = 0; i < 1600; i++) _num(i)];
+      final o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(o.status, ContactBlockStatus.failed);
+      expect(store.checked['me'], 700);
+      expect(store.checkedSaves, 0);
+    });
+
+    test('연락처가 줄어 저장된 위치가 목록보다 크면 처음부터 확인한다 (#212)', () async {
+      store.checked['me'] = 5000;
+      final nums = [for (var i = 0; i < 10; i++) _num(i)];
+      final o = await run(_FakeSource(ContactAccess.granted, nums));
+      expect(batchSizes, [10]);
+      expect(o.complete, isTrue);
+    });
+
+    test('확인한 위치를 저장하지 못해도 결과는 그대로 보여 준다 (#212)', () async {
+      store.failChecked = true;
+      final o = await run(_FakeSource(ContactAccess.granted, [_num(1)]));
+      expect(o.status, ContactBlockStatus.done);
+      expect(o.added, 2);
+      expect(o.tracked, isTrue);
     });
 
     test('서버 처리는 끝났는데 결과를 못 읽으면 기억 못 했다고 알린다', () async {
@@ -579,6 +687,18 @@ void main() {
       await t.tap(find.text('연락처 허용하고 찾기'));
       await t.pumpAndSettle();
       expect(find.text('설정 열기'), findsNothing);
+    });
+
+    testWidgets('연락처가 많아 일부만 확인하면 몇 개까지 봤는지와 이어서 확인한다고 알려 준다 (#212)', (t) async {
+      source.numbers = [for (var i = 0; i < 1600; i++) _num(i)];
+      await open(t, deps());
+      await t.tap(find.text('연락처에서 찾기'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('연락처 허용하고 찾기'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('휴대폰 번호 1600개 중 1500개까지 확인했어요'), findsOneWidget);
+      expect(find.textContaining('다시 누르면 이어서 확인해요'), findsOneWidget);
+      expect(find.textContaining('일부만 확인했어요'), findsNothing);
     });
 
     testWidgets('이 폰이 기억한 지인이 있으면 화면을 열자마자 모두 해제가 보인다', (t) async {
