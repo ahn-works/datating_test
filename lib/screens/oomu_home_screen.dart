@@ -1615,21 +1615,28 @@ Expanded(
     );
   }
 
+  // 커뮤니티·발견 탭은 앱바가 없어 상태바 아래에서 시작하게 한다(#193).
   Widget _buildCommunityDashboard() {
-    return HomeCommunitySection(
-      currentLocation: _currentLocation,
-      initialPosts: _getActiveCommunityPosts(),
+    return SafeArea(
+      bottom: false,
+      child: HomeCommunitySection(
+        currentLocation: _currentLocation,
+        initialPosts: _getActiveCommunityPosts(),
+      ),
     );
   }
 
   Widget _buildDiscoveryDashboard() {
-    return Builder(
-      builder: (context) => ListView(
-        padding:
-            EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
-        children: [
-          OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
-        ],
+    return SafeArea(
+      bottom: false,
+      child: Builder(
+        builder: (context) => ListView(
+          padding:
+              EdgeInsets.only(bottom: homeListBottomPadding(context), top: 8),
+          children: [
+            OomuDiscoveryLifestyleHub(currentLocation: _currentLocation),
+          ],
+        ),
       ),
     );
   }
