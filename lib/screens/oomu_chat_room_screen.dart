@@ -12,6 +12,7 @@ import '../ui/oomu_avatar.dart';
 import '../widgets/live_profile.dart';
 import '../ui/oomu_tokens.dart';
 import '../utils/app_image.dart';
+import '../utils/device_position.dart';
 import '../utils/global_data.dart';
 import '../utils/gps_cutoff.dart';
 import '../widgets/naver_map_view.dart';
@@ -283,7 +284,8 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       if (permission == LocationPermission.denied) {
         permission =
             await Geolocator.requestPermission().timeout(gpsPermissionCutoff);
-        if (permission == LocationPermission.denied) {
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
           ScaffoldMessenger.of(context)
               .showSnackBar(const SnackBar(content: Text('위치 권한이 거부됐어요.')));
           return;
@@ -291,24 +293,20 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
       }
       ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('현재 위치를 빠르게 가져오는 중입니다...')));
-      Position? position;
-      try {
-        position = await Geolocator.getLastKnownPosition().timeout(
-          const Duration(milliseconds: 400),
-          onTimeout: () => null,
-        );
-      } catch (err) { debugPrint('[oomu_chat_room_screen] 실패를 무시했음: $err'); }
-      position ??= await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low,
-        timeLimit: const Duration(milliseconds: 1800),
-      ).timeout(gpsCutoff);
+      // 새로 재고, 못 재면 5분 안의 마지막 위치만 쓴다. 한참 전 위치를 '현재 위치'로 보내지 않는다(#180).
+      final position = await measureDevicePosition();
+      if (!mounted) return;
+      if (position == null) {
+        _showFailure('현재 위치를 확인하지 못했어요. 위치는 전송하지 않았어요.');
+        return;
+      }
       final String naverMapUrl =
-          'https://map.naver.com/p/search/${Uri.encodeComponent('내 현재 위치')}?c=${position.longitude},${position.latitude},16,0,0,0,dh';
+          'https://map.naver.com/p/search/${Uri.encodeComponent('내 현재 위치')}?c=${position.lng},${position.lat},16,0,0,0,dh';
 
       _addMessage({
         'type': 'location',
-        'latitude': position.latitude,
-        'longitude': position.longitude,
+        'latitude': position.lat,
+        'longitude': position.lng,
         'mapUrl': naverMapUrl,
       });
     } catch (_) {

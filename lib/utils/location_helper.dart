@@ -1,6 +1,7 @@
 import '../services/naver_map_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
+import 'device_position.dart';
 import 'gps_cutoff.dart';
 
 class LocationHelper {
@@ -27,7 +28,7 @@ class LocationHelper {
     }
   }
 
-  /// GPS 권한 확인 및 요청 후 현재 위치 읍·면·동 반환 (초고속 캐시 + 1.8초 엄격 타임아웃)
+  /// GPS 권한 확인 및 요청 후 현재 위치 읍·면·동 반환 (30초 캐시 + 새 위치 측정, 한참 전 위치는 쓰지 않음)
   static Future<String?> getCurrentDongName() async {
     // 0. 30초 이내 캐시된 동네 이름 즉시 반환
     if (_cachedDongName != null && _cachedDongTime != null) {
@@ -51,8 +52,9 @@ class LocationHelper {
         onTimeout: () => LocationPermission.denied,
       );
       if (permission == LocationPermission.denied) {
+        // 권한 창에 사람이 답할 시간을 준다(1.5초면 창을 읽기도 전에 끊겼다, #180).
         permission = await Geolocator.requestPermission().timeout(
-          const Duration(milliseconds: 1500),
+          gpsPermissionCutoff,
           onTimeout: () => LocationPermission.denied,
         );
         if (permission == LocationPermission.denied ||
@@ -62,27 +64,18 @@ class LocationHelper {
         }
       }
 
-      // 1. 기기 마지막 캐시 좌표 우선 조회 (0.1초 내 즉시 반환)
-      Position? position;
-      try {
-        position = await Geolocator.getLastKnownPosition().timeout(
-          const Duration(milliseconds: 400),
-          onTimeout: () => null,
-        );
-      } catch (_) {}
-
-      // 2. 캐시 없으면 최대 1.8초 이내 빠른 측정 (low accuracy로 즉각 락온)
-      position ??= await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low,
-        timeLimit: const Duration(milliseconds: 1800),
-      ).timeout(gpsCutoff);
+      // 1. 새 위치 측정 (못 재면 5분 안의 마지막 위치만 사용)
+      final position = await measureDevicePosition();
+      if (position == null) {
+        debugPrint('[LocationHelper] 기기 위치를 읽지 못했다.');
+        return _cachedDongName;
+      }
 
       debugPrint(
-          '[LocationHelper] Got coordinates: ${position.latitude}, ${position.longitude}');
+          '[LocationHelper] Got coordinates: ${position.lat}, ${position.lng}');
 
-      // 3. 역지오코딩 시도 (네이버 지도 서비스, 최대 1.5초 타임아웃)
-      final reverseName =
-          await _reverseGeocode(position.latitude, position.longitude);
+      // 2. 역지오코딩 시도 (네이버 지도 서비스, 최대 1.5초 타임아웃)
+      final reverseName = await _reverseGeocode(position.lat, position.lng);
       if (reverseName != null && reverseName.trim().isNotEmpty) {
         _cachedDongName = reverseName;
         _cachedDongTime = DateTime.now();

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../services/naver_map_service.dart';
 import '../ui/oomu_tokens.dart';
+import '../utils/device_position.dart';
 import '../utils/global_data.dart';
 import '../utils/gps_cutoff.dart';
 import '../utils/location_helper.dart';
@@ -517,23 +518,21 @@ class _PlaceSearchMapModalState extends State<PlaceSearchMapModal> {
         return;
       }
 
-      Position? position;
-      try {
-        position = await Geolocator.getLastKnownPosition().timeout(
-          const Duration(milliseconds: 400),
-          onTimeout: () => null,
+      // 새로 재고, 못 재면 5분 안의 마지막 위치만 쓴다. 한참 전 위치로 지도를 옮기지 않는다(#180).
+      final position = await measureDevicePosition();
+      if (!mounted) return;
+      if (position == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('현재 위치를 가져오지 못했습니다.')),
         );
-      } catch (err) { debugPrint('[place_search_map_modal] 실패를 무시했음: $err'); }
-      position ??= await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low,
-        timeLimit: const Duration(milliseconds: 1800),
-      ).timeout(gpsCutoff);
+        return;
+      }
 
-      final newLatLng = LatLng(position.latitude, position.longitude);
+      final newLatLng = LatLng(position.lat, position.lng);
       _selectedLatLng = newLatLng;
       _searchAnchor = newLatLng;
-      final region = await NaverMapService.coordToRegionName(
-          position.latitude, position.longitude);
+      final region =
+          await NaverMapService.coordToRegionName(position.lat, position.lng);
       if (!mounted) return;
       // 동네 이름을 못 찾았으면 예전 동네(다른 곳일 수 있음)를 붙이지 않는다.
       _setSearchRegion(region ?? '');

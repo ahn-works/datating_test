@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
+import 'device_position.dart';
 import 'location_helper.dart';
 
 /// 동네 이름을 못 찾았을 때 쓰는 이름. 장소 이름이 아니므로 저장하지 않는다.
@@ -92,7 +93,7 @@ Future<({double lat, double lng})?> readDevicePosition({
       Geolocator.checkPermission,
   Future<LocationPermission> Function() requestPermission =
       Geolocator.requestPermission,
-  Future<Position> Function() measure = _measure,
+  Future<Position> Function() measure = measureCurrentPosition,
   Future<Position?> Function() lastKnown = Geolocator.getLastKnownPosition,
 }) async {
   try {
@@ -108,31 +109,10 @@ Future<({double lat, double lng})?> readDevicePosition({
         permission == LocationPermission.deniedForever) {
       return null;
     }
-    Position? position;
-    try {
-      // 웹의 geolocator(4.1.4)는 timeLimit 을 1000배로 넘겨서 직접 끊는다.
-      position = await measure().timeout(const Duration(seconds: 7));
-    } catch (e) {
-      debugPrint('[current_spot] 새 위치 측정 실패, 마지막 위치를 본다: $e');
-      position = await lastKnown().timeout(const Duration(seconds: 1));
-      // 한참 전 위치를 '지금 위치'라고 하지 않는다.
-      if (position != null &&
-          DateTime.now().difference(position.timestamp) >
-              const Duration(minutes: 5)) {
-        return null;
-      }
-    }
-    if (position == null) return null;
-    return (lat: position.latitude, lng: position.longitude);
+    // 새로 재고, 못 재면 5분 안의 마지막 위치만 쓴다(웹의 timeLimit 문제 포함, device_position.dart).
+    return await measureDevicePosition(measure: measure, lastKnown: lastKnown);
   } catch (e) {
     debugPrint('[current_spot] 기기 위치 읽기 실패: $e');
     return null;
   }
 }
-
-Future<Position> _measure() => Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.low,
-        timeLimit: Duration(seconds: 6),
-      ),
-    );
