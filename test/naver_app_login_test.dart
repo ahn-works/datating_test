@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oomu_app/utils/naver_app_login.dart';
@@ -18,6 +20,24 @@ void main() {
         'state': 'naverapp_abc',
       });
       expect(kNaverWebCallback, 'https://ahn-works.github.io/datating_test/');
+    });
+  });
+
+  group('naverChallengeFor', () {
+    test('RFC 7636 부록 B 의 예시값과 같다(서버 functions/test/proxy.test.js 와 같은 값)', () {
+      expect(naverChallengeFor('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'),
+          'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
+    });
+
+    test('서버 코드와 앱 코드가 같은 값을 쓴다(서버 시험에 같은 예시값이 들어 있다)', () {
+      final server = File('functions/test/proxy.test.js').readAsStringSync();
+      expect(server, contains('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'));
+      expect(server, contains('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM'));
+      final app = File('functions/app.js').readAsStringSync();
+      expect(app, contains("base64url"));
+      expect(app, contains("'~'"));
+      // 앱이 보내는 구분 글자('~')가 base64url 글자에 없다
+      expect(base64Url.encode(List<int>.generate(256, (i) => i)), isNot(contains('~')));
     });
   });
 
@@ -44,6 +64,12 @@ void main() {
       expect(a, isNot(b));
     });
 
+    test('state 는 naverapp_<난수>.<challenge(43자)> 모양이다(서버가 같은 모양만 기기 묶기로 확인한다)', () {
+      final state = flow.begin();
+      expect(RegExp(r'^naverapp_[0-9a-f]{32}\.[A-Za-z0-9_-]{43}$').hasMatch(state),
+          isTrue, reason: state);
+    });
+
     test('다른 주소는 건드리지 않는다', () async {
       final state = flow.begin();
       for (final u in [
@@ -65,7 +91,59 @@ void main() {
       final state = flow.begin();
       expect(await flow.handle(link({'code': 'C1', 'state': state})),
           NaverAppLoginResult.success);
-      expect(exchanged, [('C1', state)]);
+      expect(exchanged.length, 1);
+      expect(exchanged.single.$1, 'C1');
+      // 서버에는 '<state>~<verifier>' 로 간다. state 는 그대로, verifier 는 따로 붙는다.
+      final parts = exchanged.single.$2.split('~');
+      expect(parts.length, 2);
+      expect(parts[0], state);
+    });
+
+    test('서버에 보내는 verifier 의 해시가 state 에 실은 challenge 와 같다(기기 묶기)', () async {
+      final state = flow.begin();
+      await flow.handle(link({'code': 'C1', 'state': state}));
+      final parts = exchanged.single.$2.split('~');
+      final verifier = parts[1];
+      expect(RegExp(r'^[A-Za-z0-9_-]{43}$').hasMatch(verifier), isTrue);
+      expect(naverChallengeFor(verifier), state.split('.').last);
+    });
+
+    test('verifier 는 네이버로 가는 주소·state·돌아오는 링크 어디에도 드러나지 않는다', () async {
+      final state = flow.begin();
+      final authorize = naverAppAuthorizeUri(clientId: 'CID', state: state);
+      await flow.handle(link({'code': 'C1', 'state': state}));
+      final verifier = exchanged.single.$2.split('~')[1];
+      expect(state, isNot(contains(verifier)));
+      expect(authorize.toString(), isNot(contains(verifier)));
+    });
+
+    test('로그인을 다시 시작하면 앞 로그인의 state 로는 서버에 보내지 않고, 새 verifier 를 쓴다', () async {
+      final first = flow.begin();
+      final second = flow.begin();
+      expect(await flow.handle(link({'code': 'C', 'state': first})),
+          NaverAppLoginResult.stateMismatch);
+      expect(exchanged, isEmpty);
+      expect(await flow.handle(link({'code': 'C', 'state': second})),
+          NaverAppLoginResult.success);
+      final verifier = exchanged.single.$2.split('~')[1];
+      expect(naverChallengeFor(verifier), second.split('.').last);
+    });
+
+    test('난수를 주입하면 같은 verifier 가 나온다(시험용), 기본은 매번 다르다', () async {
+      Future<String> verifierOf(NaverAppLoginFlow f) async {
+        final out = <String>[];
+        final g = NaverAppLoginFlow(exchange: (c, s) async => out.add(s), random: Random(7));
+        final st = g.begin();
+        await g.handle(link({'code': 'C', 'state': st}));
+        return out.single.split('~')[1];
+      }
+
+      expect(await verifierOf(flow), await verifierOf(flow));
+      final a = flow.begin();
+      await flow.handle(link({'code': 'C', 'state': a}));
+      final b = flow.begin();
+      await flow.handle(link({'code': 'C', 'state': b}));
+      expect(exchanged[0].$2.split('~')[1], isNot(exchanged[1].$2.split('~')[1]));
     });
 
     test('같은 링크가 또 들어와도 한 번만 처리한다(옛 코드 재사용 방지)', () async {
