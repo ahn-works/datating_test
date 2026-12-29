@@ -1,6 +1,7 @@
 import 'package:geolocator/geolocator.dart';
 
 import '../services/naver_map_service.dart';
+import 'device_position.dart';
 import 'global_data.dart';
 import 'gps_cutoff.dart';
 import 'location_helper.dart';
@@ -115,6 +116,8 @@ class MeetupDistance {
         try {
           pos = await Geolocator.getLastKnownPosition();
         } catch (_) {}
+        // 한참 전 위치로 거리를 재지 않는다(#180). 오래됐으면 새로 잰다.
+        if (pos != null && !isFreshPosition(pos)) pos = null;
         pos ??= await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
             accuracy: LocationAccuracy.low,
