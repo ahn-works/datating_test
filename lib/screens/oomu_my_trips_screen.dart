@@ -175,8 +175,9 @@ class _OOMUMyTripsScreenState extends State<OOMUMyTripsScreen>
           }
 
           if (isHosting) {
-            final isHost = (currentUid.isNotEmpty && hostUid == currentUid) ||
-                (currentNick.isNotEmpty && hostName == currentNick);
+            // MY 숫자와 같은 기준(방장 uid 가 있으면 uid 로만, 닉네임은 uid 없는 옛 문서에서만)
+            final isHost = MeetupMemberHelper.isHostedByMe(data,
+                uid: currentUid, nick: currentNick);
             if (isHost && !oomuChatStore.isRoomLeft(doc.id)) {
               meetups.add(_formatMeetup(data));
             }
