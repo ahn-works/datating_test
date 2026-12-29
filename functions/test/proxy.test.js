@@ -151,6 +151,68 @@ async function runTests() {
     assert.strictEqual(res.body.code, 'NAVER_SECRET_MISSING');
   });
 
+  // 8-2. Naver 앱 로그인 기기 묶기(#175)
+  // RFC 7636 부록 B 의 예: 앱(Dart)도 같은 값으로 시험해서 두 쪽의 계산이 같음을 맞춘다.
+  const NAVER_VERIFIER = 'dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk';
+  const NAVER_CHALLENGE = 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM';
+  const NAVER_APP_STATE = `naverapp_0123456789abcdef.${NAVER_CHALLENGE}`;
+
+  await test('naver app binding: verifier 의 해시가 state 의 challenge 와 같을 때만 통과', async () => {
+    assert.deepStrictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, NAVER_VERIFIER), { ok: true, bound: true });
+    assert.deepStrictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, 'x'.repeat(43)), { ok: false, reason: 'mismatch' });
+    assert.deepStrictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, ''), { ok: false, reason: 'no_verifier' });
+    assert.deepStrictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, 'short'), { ok: false, reason: 'no_verifier' });
+    assert.deepStrictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, undefined), { ok: false, reason: 'no_verifier' });
+    // 비밀값이 한 글자만 달라도 통과하지 않는다
+    const off = NAVER_VERIFIER.slice(0, -1) + (NAVER_VERIFIER.endsWith('k') ? 'j' : 'k');
+    assert.strictEqual(app.checkNaverAppBinding(NAVER_APP_STATE, off).ok, false);
+  });
+
+  await test('naver app binding: 웹 로그인과 옛 앱 state 는 그대로 받고, 모양이 틀린 앱 state 는 거절', async () => {
+    assert.deepStrictEqual(app.checkNaverAppBinding('naver_0123456789abcdef', ''), { ok: true, bound: false });
+    assert.deepStrictEqual(app.checkNaverAppBinding('naverapp_0123456789abcdef', ''), { ok: true, bound: false });
+    for (const bad of ['naverapp_', 'naverapp_a b', 'naverapp_0123456789abcdef.short', `naverapp_0123456789abcdef.${NAVER_CHALLENGE}x`, 'naverapp_0123456789abcdef..' + NAVER_CHALLENGE]) {
+      assert.strictEqual(app.checkNaverAppBinding(bad, NAVER_VERIFIER).ok, false, bad);
+    }
+  });
+
+  await test('naver app binding: state 칸을 (state, verifier) 로 나눈다', async () => {
+    assert.deepStrictEqual(app.splitNaverExchangeState(`${NAVER_APP_STATE}~${NAVER_VERIFIER}`),
+      { state: NAVER_APP_STATE, verifier: NAVER_VERIFIER });
+    assert.deepStrictEqual(app.splitNaverExchangeState('naver_abc'), { state: 'naver_abc', verifier: '' });
+    assert.deepStrictEqual(app.splitNaverExchangeState(undefined), { state: '', verifier: '' });
+    assert.deepStrictEqual(app.splitNaverExchangeState(123), { state: '', verifier: '' });
+  });
+
+  await test('POST /api/auth/naver 앱 state 에 verifier 가 없거나 틀리면 400 NAVER_BINDING_FAILED (시크릿 확인보다 먼저)', async () => {
+    delete process.env.NAVER_CLIENT_SECRET; // 시크릿이 없으면 503 이 나오므로, 400 이면 묶기 확인이 먼저 돌았다는 뜻
+    for (const state of [NAVER_APP_STATE, `${NAVER_APP_STATE}~${'x'.repeat(43)}`, `${NAVER_APP_STATE}~`, 'naverapp_bad!']) {
+      const res = await request('/api/auth/naver', { method: 'POST', body: { code: 'test_code', state } });
+      assert.strictEqual(res.status, 400, state);
+      assert.strictEqual(res.body.code, 'NAVER_BINDING_FAILED', state);
+      assert.strictEqual(res.body.success, false);
+    }
+  });
+
+  await test('POST /api/auth/naver 앱 state 와 맞는 verifier 를 보내면 묶기를 통과해 다음 단계(시크릿 확인)로 간다', async () => {
+    delete process.env.NAVER_CLIENT_SECRET;
+    const res = await request('/api/auth/naver', {
+      method: 'POST',
+      body: { code: 'test_code', state: `${NAVER_APP_STATE}~${NAVER_VERIFIER}` }
+    });
+    assert.strictEqual(res.status, 503);
+    assert.strictEqual(res.body.code, 'NAVER_SECRET_MISSING');
+  });
+
+  await test('POST /api/auth/naver 웹 로그인 state 는 묶기 확인 없이 지나간다', async () => {
+    delete process.env.NAVER_CLIENT_SECRET;
+    for (const state of ['naver_0123456789abcdef', 'naverapp_0123456789abcdef']) {
+      const res = await request('/api/auth/naver', { method: 'POST', body: { code: 'test_code', state } });
+      assert.strictEqual(res.status, 503, state);
+      assert.strictEqual(res.body.code, 'NAVER_SECRET_MISSING', state);
+    }
+  });
+
   // 9. Kakao OAuth: Missing Code
   await test('POST /api/auth/kakao never signs in from a bare kakaoId (#23)', async () => {
     const res = await request('/api/auth/kakao', {
