@@ -361,7 +361,7 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
         return _selectable(
           key: ValueKey('day_$i'),
           selected: selected,
-          height: 64,
+          minHeight: 64,
           semanticsLabel: '${d.month}월 ${d.day}일 $name',
           onTap: () => _pickDate(d),
           child: Column(
@@ -676,6 +676,8 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
     bool plain = false, // 달력 칸: 고르기 전엔 면·테두리 없이
     double? width,
     double? height,
+    // 글자를 크게 해도 내용이 칸 밖으로 넘치지 않게, 최소 높이만 정하고 내용이 늘면 같이 커진다(#197).
+    double? minHeight,
   }) {
     return Semantics(
       button: true,
@@ -690,6 +692,8 @@ class _MeetupScheduleSheetState extends State<MeetupScheduleSheet> {
         child: Container(
           width: width,
           height: height,
+          constraints:
+              minHeight == null ? null : BoxConstraints(minHeight: minHeight),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected

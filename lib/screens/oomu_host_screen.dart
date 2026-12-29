@@ -213,24 +213,37 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
                         fontWeight: FontWeight.bold,
                         color: textPrimary)),
                 const SizedBox(height: 16),
-                ...options.map((opt) {
-                  final isSelected = opt == currentValue;
-                  return ListTile(
-                    title: Text(opt,
-                        style: TextStyle(
-                            fontSize: OomuTokens.fs16,
-                            fontWeight:
-                                isSelected ? FontWeight.bold : FontWeight.w500,
-                            color: isSelected ? accentColor : textPrimary)),
-                    trailing: isSelected
-                        ? Icon(Icons.check_circle, color: accentColor)
-                        : null,
-                    onTap: () {
-                      onSelected(opt);
-                      Navigator.pop(ctx);
-                    },
-                  );
-                }).toList(),
+                // 글자를 크게 하면 항목이 화면보다 길어질 수 있어 항목만 시트 안에서 스크롤한다(#197).
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ...options.map((opt) {
+                          final isSelected = opt == currentValue;
+                          return ListTile(
+                            title: Text(opt,
+                                style: TextStyle(
+                                    fontSize: OomuTokens.fs16,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                    color: isSelected
+                                        ? accentColor
+                                        : textPrimary)),
+                            trailing: isSelected
+                                ? Icon(Icons.check_circle, color: accentColor)
+                                : null,
+                            onTap: () {
+                              onSelected(opt);
+                              Navigator.pop(ctx);
+                            },
+                          );
+                        }).toList(),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 16),
               ],
             ),
