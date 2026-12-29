@@ -9,6 +9,7 @@ import 'dart:ui_web' as ui_web;
 import 'package:flutter/material.dart';
 import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
+import 'naver_map_view_types.dart';
 
 Widget buildNaverMapWidget({
   required double lat,
@@ -40,6 +41,12 @@ Widget buildNaverMapWidget({
 
 /// 이미 등록된 viewType 재등록(ArgumentError)을 막기 위한 등록 이력
 final Set<String> _registeredViewTypes = <String>{};
+
+/// 일반 지도 창의 이름. 주소가 같을 때만 같은 이름을 준다(#191).
+final NaverMapViewTypes _viewTypes = NaverMapViewTypes();
+
+/// 점 마커 모드 지도 창에 붙이는 번호. 화면마다 따로 쓰므로 겹치지 않아야 한다.
+int _compactSerial = 0;
 
 class _NaverMapWebView extends StatefulWidget {
   final double lat;
@@ -80,6 +87,7 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
   /// 점 마커 모드: 지도 창(iframe)을 한 번만 열고, 마커·선택·중심은 메시지로 갱신한다.
   html.IFrameElement? _compactFrame;
   final String _frameId = DateTime.now().microsecondsSinceEpoch.toString();
+  final int _serial = _compactSerial++;
   bool _compactReady = false;
 
   @override
@@ -174,21 +182,12 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
 
   @override
   Widget build(BuildContext context) {
-    final cleanName =
-        widget.locationName.replaceAll(RegExp(r'[^a-zA-Z0-9가-힣]'), '');
     final actionSuffix = widget.hideActions ? '-clean' : '';
-    final markersCount = widget.markers?.length ?? 0;
-    final selId = (widget.selectedMarkerId ?? '')
-        .replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '');
     final naverId = NaverMapService.ncpKeyId.isNotEmpty
         ? NaverMapService.ncpKeyId
         : (NaverMapService.naverClientId.isNotEmpty
             ? NaverMapService.naverClientId
             : 'p91m5d3qax');
-    // 점 마커 모드에서는 마커 수·선택·확대가 바뀌어도 같은 지도 창을 쓴다(다시 열면 지도가 깜박이고 느려진다).
-    final viewType = _isCompact
-        ? 'naver-map-c-${identityHashCode(this)}$actionSuffix-k$naverId-${_keysReady ? 1 : 0}'
-        : 'naver-map-v3-${widget.lat.toStringAsFixed(4)}-${widget.lng.toStringAsFixed(4)}-$cleanName$actionSuffix-m$markersCount-s$selId-z${widget.zoomLevel}-k$naverId-${_keysReady ? 1 : 0}';
 
     String markersQuery = '';
     if (widget.markers != null && widget.markers!.isNotEmpty) {
@@ -217,16 +216,27 @@ class _NaverMapWebViewState extends State<_NaverMapWebView> {
         ? '&naverClientId=${Uri.encodeComponent(naverId)}&ncpClientId=${Uri.encodeComponent(NaverMapService.naverClientId)}'
         : '';
 
+    // 지도 창이 열 주소. 창을 만드는 함수는 이 값만 쓴다. 예전에는 만드는 순간의 widget 값을 읽었는데,
+    // 이미 쓴 viewType 은 처음 등록한 (지금은 사라진) 화면의 옛 값을 읽어 이름표·위치가 옛 장소로 나왔다(#191).
+    final compact = _isCompact;
+    final src =
+        'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${compact ? '&compact=true&fid=$_frameId' : ''}$naverQuery${compact ? '' : '$selectedQuery$markersQuery'}';
+
+    // 점 마커 모드에서는 마커 수·선택·확대가 바뀌어도 같은 지도 창을 쓴다(다시 열면 지도가 깜박이고 느려진다).
+    // 일반 모드는 주소가 같을 때만 같은 창 이름을 쓴다.
+    final viewType = compact
+        ? 'naver-map-c-$_serial$actionSuffix-k$naverId-${_keysReady ? 1 : 0}'
+        : _viewTypes.forSrc(src);
+
     if (_registeredViewTypes.add(viewType)) {
       ui_web.platformViewRegistry.registerViewFactory(viewType, (int viewId) {
         final iframe = html.IFrameElement()
-          ..src =
-              'naver_map.html?lat=${widget.lat}&lng=${widget.lng}&level=${widget.zoomLevel}&name=${Uri.encodeComponent(widget.locationName)}${widget.hideActions ? '&hideActions=true' : ''}${_isCompact ? '&compact=true&fid=$_frameId' : ''}$naverQuery${_isCompact ? '' : '$selectedQuery$markersQuery'}'
+          ..src = src
           ..style.border = 'none'
           ..style.width = '100%'
           ..style.height = '100%'
           ..style.borderRadius = '16px';
-        if (_isCompact) {
+        if (compact) {
           _compactFrame = iframe;
           _compactReady = false;
         }
