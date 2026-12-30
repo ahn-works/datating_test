@@ -213,6 +213,22 @@ async function runTests() {
     }
   });
 
+  // 8-3. 네이버 토큰 교환 주소 인코딩(#242)
+  await test('naver 토큰 주소: 앱·웹이 보내는 값은 인코딩해도 같은 주소', async () => {
+    const url = app.buildNaverTokenUrl('cid', 'sec', 'abc.DEF_12-3', `${NAVER_APP_STATE}`);
+    assert.strictEqual(url, `https://nid.naver.com/oauth2.0/token?grant_type=authorization_code&client_id=cid&client_secret=sec&code=abc.DEF_12-3&state=${NAVER_APP_STATE}`);
+  });
+
+  await test('naver 토큰 주소: & 가 든 state·code 로 새 값을 덧붙일 수 없다', async () => {
+    const url = app.buildNaverTokenUrl('cid', 'sec', 'c&grant_type=x', 'naver_a&client_id=evil#frag');
+    const params = new URL(url).searchParams;
+    assert.strictEqual(params.get('grant_type'), 'authorization_code');
+    assert.strictEqual(params.get('client_id'), 'cid');
+    assert.strictEqual(params.get('code'), 'c&grant_type=x');
+    assert.strictEqual(params.get('state'), 'naver_a&client_id=evil#frag');
+    assert.strictEqual([...params.keys()].length, 5);
+  });
+
   // 9. Kakao OAuth: Missing Code
   await test('POST /api/auth/kakao never signs in from a bare kakaoId (#23)', async () => {
     const res = await request('/api/auth/kakao', {
