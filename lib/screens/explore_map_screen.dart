@@ -7,8 +7,10 @@ import '../ui/oomu_skeleton.dart';
 import '../ui/oomu_tokens.dart';
 import '../services/naver_map_service.dart';
 import '../widgets/naver_map_view.dart';
+import '../widgets/unplaced_meetups_header.dart';
 import '../utils/app_image.dart';
 import '../utils/current_spot.dart';
+import '../utils/explore_meetup_split.dart';
 import '../utils/explore_start.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
@@ -264,17 +266,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
           copy.remove('distance');
         }
       } else {
-        // 좌표가 없는 모임은 거리를 지어내지 않는다(뱃지를 숨긴다).
-        // _distanceKm 은 반경 필터·정렬에만 쓰는 같은 지역 여부 추정값이며 화면에 보이지 않는다.
-        copy.remove('distance');
-        final locStr = (copy['location'] ?? '').toString();
-        if (_currentSpotName.contains('여수') && locStr.contains('여수')) {
-          copy['_distanceKm'] = 0.4;
-        } else if (!_currentSpotName.contains('여수') && !locStr.contains('여수')) {
-          copy['_distanceKm'] = 0.6;
-        } else {
-          copy['_distanceKm'] = 310.0;
-        }
+        // 좌표가 없는 모임은 거리를 지어내지 않는다(#168). 반경 필터에도 걸지 않고
+        // 목록 아래 '위치 미정' 구역에 보인다. 핀은 찍지 않는다.
+        return markNoCoords(copy);
       }
       return copy;
     }).toList();
@@ -292,9 +286,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
     final filtered = listWithDistance.where((m) {
       // 모임 시간이 이미 지난 모임은 지도 목록에서 뺀다 (체크리스트 82번)
       if (MeetupSchedule.isPast(m)) return false;
-      // 반경 필터 (다른 도시 모임 배제)
-      final distKm = (m['_distanceKm'] as num?)?.toDouble() ?? 0.0;
-      if (distKm > maxRadiusKm) return false;
+      // 반경 필터 (다른 도시 모임 배제). 좌표 없는 모임은 거리를 몰라 거르지 않는다.
+      if (!passesRadius(m, maxRadiusKm)) return false;
 
       // 카테고리 필터
       if (_selectedCategory != '전체') {
@@ -353,7 +346,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
       return da.compareTo(db);
     });
 
-    return filtered;
+    // 좌표 있는 모임(거리순) 다음에 좌표 없는 모임이 온다.
+    final parts = splitByMapCoords(filtered);
+    return [...parts.located, ...parts.unplaced];
   }
 
   void _focusMeetupOnMap(Map<String, dynamic> m, {bool openDetail = false}) {
@@ -368,7 +363,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         _currentLng = lng;
       }
       final loc = (m['location'] ?? '').toString();
-      if (loc.isNotEmpty) {
+      if (loc.isNotEmpty && lat != null && lng != null) {
         _currentSpotName = loc;
         _spotIsDefault = false;
       }
@@ -457,6 +452,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
           }
           // 지도에는 실제 DB 모임만 표시한다(예시 모임 섞지 않음, 체크리스트 #81).
           final filtered = _getFilteredMeetups(meetups);
+          final parts = splitByMapCoords(filtered);
+          final located = parts.located; // 지도에 찍히는 모임(반경 안)
+          final unplaced = parts.unplaced; // 좌표가 없어 '위치 미정' 구역에 보이는 모임
           Map<String, dynamic>? selectedMeetup;
           if (_selectedMeetupId != null && _selectedMeetupId!.isNotEmpty) {
             for (final item in filtered) {
@@ -470,8 +468,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                   orElse: () => null,
                 );
           }
-          if (selectedMeetup == null && filtered.isNotEmpty) {
-            selectedMeetup = filtered.first;
+          if (selectedMeetup == null && located.isNotEmpty) {
+            selectedMeetup = located.first;
           }
 
           return Column(
@@ -883,7 +881,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                                       color: OomuTokens.primary, size: 19),
                                   const SizedBox(width: 6),
                                   Text(
-                                    '현재 반경 모임 (${filtered.length}개)',
+                                    '현재 반경 모임 (${located.length}개)',
                                     style: const TextStyle(
                                       fontSize: OomuTokens.fs16,
                                       fontWeight: FontWeight.w700,
@@ -973,7 +971,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                             },
                           ),
                         )
-                      else if (filtered.isEmpty)
+                      else if (located.isEmpty && unplaced.isEmpty)
                         SliverToBoxAdapter(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -1025,17 +1023,50 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                           sliver: SliverList(
                             delegate: SliverChildBuilderDelegate(
                               (context, index) {
-                                final m = filtered[index];
+                                final m = located[index];
                                 return _buildMeetupCard(context, m,
                                     isSelectedOnMap:
                                         (m['id'] ?? '').toString() ==
                                             (selectedMeetup?['id'] ?? '')
                                                 .toString());
                               },
-                              childCount: filtered.length,
+                              childCount: located.length,
                             ),
                           ),
                         ),
+                      // #168: 좌표가 없어 핀을 못 찍는 모임. 반경과 상관없이 목록 맨 아래에 보인다.
+                      if (unplaced.isNotEmpty) ...[
+                        if (located.isEmpty)
+                          const SliverToBoxAdapter(
+                            child: Padding(
+                              padding: EdgeInsets.fromLTRB(
+                                  OomuTokens.pagePadding,
+                                  OomuTokens.s16,
+                                  OomuTokens.pagePadding,
+                                  0),
+                              child: Text(
+                                '이 조건에 지도에 찍힌 모임은 없어요.',
+                                style: TextStyle(
+                                  fontSize: OomuTokens.fs14,
+                                  color: OomuTokens.textSecondary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        SliverToBoxAdapter(
+                          child: UnplacedMeetupsHeader(count: unplaced.length),
+                        ),
+                        SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                          sliver: SliverList(
+                            delegate: SliverChildBuilderDelegate(
+                              (context, index) => _buildMeetupCard(
+                                  context, unplaced[index]),
+                              childCount: unplaced.length,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -1272,6 +1303,23 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (m['_noCoords'] == true)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: OomuTokens.surfaceMuted,
+                              borderRadius:
+                                  BorderRadius.circular(OomuTokens.r6),
+                            ),
+                            child: const Text(
+                              '위치 미정',
+                              style: TextStyle(
+                                  fontSize: OomuTokens.fs11,
+                                  fontWeight: FontWeight.w600,
+                                  color: OomuTokens.textSecondary),
+                            ),
+                          ),
                         if (m['distance'] != null)
                           Container(
                             padding: const EdgeInsets.symmetric(
