@@ -883,6 +883,13 @@ function splitNaverExchangeState(raw) {
 }
 
 // { ok: true, bound } 또는 { ok: false, reason }. bound 는 기기 묶기를 확인했다는 뜻.
+// 네이버 토큰 교환 주소(#242). 값에 & 같은 글자가 들어 있어도 다른 값을 덧붙이지 못하게 모두 인코딩한다.
+// 앱·웹이 보내는 값(영숫자 . _ - ~)은 인코딩해도 그대로라 같은 주소가 된다.
+function buildNaverTokenUrl(clientId, clientSecret, code, state) {
+  const q = (v) => encodeURIComponent(String(v == null ? '' : v));
+  return `https://nid.naver.com/oauth2.0/token?grant_type=authorization_code&client_id=${q(clientId)}&client_secret=${q(clientSecret)}&code=${q(code)}&state=${q(state)}`;
+}
+
 function checkNaverAppBinding(state, verifier) {
   if (typeof state !== 'string' || !state.startsWith('naverapp_')) {
     return { ok: true, bound: false }; // 웹 로그인
@@ -951,7 +958,7 @@ app.post('/api/auth/naver', async (req, res) => {
     }
 
     // 1. Exchange code for access token with Naver OAuth server
-    const tokenUrl = `https://nid.naver.com/oauth2.0/token?grant_type=authorization_code&client_id=${clientId}&client_secret=${clientSecret}&code=${code}&state=${state}`;
+    const tokenUrl = buildNaverTokenUrl(clientId, clientSecret, code, state);
     const tokenResp = await fetch(tokenUrl);
     const tokenData = await tokenResp.json();
 
@@ -1321,6 +1328,7 @@ module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;
 module.exports.splitNaverExchangeState = splitNaverExchangeState;
 module.exports.checkNaverAppBinding = checkNaverAppBinding;
+module.exports.buildNaverTokenUrl = buildNaverTokenUrl;
 module.exports.isPhoneRegistered = isPhoneRegistered;
 module.exports.phoneClaimId = phoneClaimId;
 module.exports.isPhoneTakenByOther = isPhoneTakenByOther;
