@@ -11,6 +11,7 @@ import '../widgets/unplaced_meetups_header.dart';
 import '../utils/app_image.dart';
 import '../utils/current_spot.dart';
 import '../utils/explore_meetup_split.dart';
+import '../utils/explore_search.dart';
 import '../utils/explore_start.dart';
 import '../utils/global_data.dart';
 import '../utils/location_helper.dart';
@@ -351,6 +352,24 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
     return [...parts.located, ...parts.unplaced];
   }
 
+  // #257: 검색어가 있으면 더 많은 모임을 가져온다. 개수가 바뀔 때만 새로 구독한다
+  // (글자를 칠 때마다 다시 구독하지 않는다).
+  Stream<QuerySnapshot>? _meetupStream;
+  int _meetupStreamLimit = 0;
+
+  Stream<QuerySnapshot> _meetupStreamFor(String query) {
+    final limit = exploreMeetupLimit(query);
+    if (_meetupStream == null || _meetupStreamLimit != limit) {
+      _meetupStreamLimit = limit;
+      _meetupStream = FirebaseFirestore.instance
+          .collection('meetups')
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .snapshots();
+    }
+    return _meetupStream!;
+  }
+
   void _focusMeetupOnMap(Map<String, dynamic> m, {bool openDetail = false}) {
     HapticFeedback.selectionClick();
     _moveSeq++;
@@ -435,11 +454,7 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
         ),
       ),
       body: StreamBuilder<QuerySnapshot>(
-        stream: FirebaseFirestore.instance
-            .collection('meetups')
-            .orderBy('createdAt', descending: true)
-            .limit(20)
-            .snapshots(),
+        stream: _meetupStreamFor(_searchController.text),
         builder: (context, snapshot) {
           final List<Map<String, dynamic>> meetups = [];
           if (snapshot.hasData && snapshot.data!.docs.isNotEmpty) {
@@ -943,8 +958,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                             title: '모임을 불러오지 못했어요',
                             subtitle: '연결 상태를 확인하고 다시 시도해 주세요.',
                             buttonLabel: '다시 시도',
-                            // 스트림은 build 때마다 새로 만들어지므로 setState 로 다시 구독한다.
-                            onButtonPressed: () => setState(() {}),
+                            // 스트림은 개수가 바뀔 때만 새로 만들어지므로(#257), 비워서 다시 구독하게 한다.
+                            onButtonPressed: () =>
+                                setState(() => _meetupStream = null),
                           ),
                         )
                       else if (meetups.isEmpty)
