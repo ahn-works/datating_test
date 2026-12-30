@@ -8,6 +8,7 @@ import '../ui/oomu_tokens.dart';
 import '../utils/bookmark_store.dart';
 import '../utils/oomu_ui_helpers.dart';
 import 'empty_state_screen.dart';
+import 'oomu_home_screen.dart';
 import 'user_profile_screen.dart';
 
 /// 목록의 한 줄(이슈 #80). 프로필을 못 찾으면 [missing] 으로 남겨 뺄 수 있게 한다.
@@ -40,6 +41,7 @@ class BookmarkedUsersScreen extends StatefulWidget {
     this.store,
     this.loader,
     this.onOpenProfile,
+    this.onBrowse,
   });
 
   /// 테스트에서 바꿔 끼운다(기본: 앱 전체 하나).
@@ -50,6 +52,9 @@ class BookmarkedUsersScreen extends StatefulWidget {
 
   /// 테스트용: 줄을 눌렀을 때. 기본은 프로필 화면을 연다.
   final void Function(BuildContext context, BookmarkedUser user)? onOpenProfile;
+
+  /// 테스트용: 빈 상태의 '동네 친구 둘러보기' 를 눌렀을 때. 기본은 동네모임 탭(홈 첫 화면)으로 간다(#85).
+  final void Function(BuildContext context)? onBrowse;
 
   @override
   State<BookmarkedUsersScreen> createState() => _BookmarkedUsersScreenState();
@@ -67,6 +72,19 @@ class _BookmarkedUsersScreenState extends State<BookmarkedUsersScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  /// 빈 상태 버튼: 동네모임 탭의 첫 화면으로 간다(이름과 달리 화면만 닫던 것, #85).
+  void _browse(BuildContext context) {
+    final custom = widget.onBrowse;
+    if (custom != null) {
+      custom(context);
+      return;
+    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const OOMUHomeScreen(initialTab: 0)),
+      (route) => false,
+    );
   }
 
   static Future<List<BookmarkedUser>> _defaultLoader(List<String> ids) {
@@ -256,7 +274,7 @@ class _BookmarkedUsersScreenState extends State<BookmarkedUsersScreen> {
         title: '아직 담은 친구가 없어요',
         message: '마음에 드는 동네친구의 프로필에서\n책갈피 버튼을 눌러 담아 두세요.',
         actionLabel: '동네 친구 둘러보기',
-        onAction: () => Navigator.pop(context),
+        onAction: () => _browse(context),
       );
     }
     return ListView.separated(
