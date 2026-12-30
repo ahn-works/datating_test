@@ -8,6 +8,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/foundation.dart' as foundation;
 import 'package:flutter/material.dart';
+import '../utils/profile_check.dart';
 import '../services/auth_service.dart';
 import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
@@ -329,8 +330,17 @@ class _LoginScreenState extends State<LoginScreen>
             activeUid.isNotEmpty &&
             !authService.isAdmin &&
             !isTestAccount) {
-          final isComplete = await authService.isUserProfileComplete(activeUid);
-          if (!isComplete && mounted) {
+          // #252: 읽기 실패는 프로필 설정으로 보내지 않는다(기존 회원이 다시 입력하게 되는 것을 막는다).
+          final check = await checkProfileState(
+            uid: activeUid,
+            isComplete: authService.isUserProfileComplete,
+            onProfileData: globalData.applyProfileData,
+          );
+          if (check == ProfileCheck.readFailed) {
+            _showToast('내 정보를 불러오지 못했어요. 잠시 후 다시 로그인해 주세요.');
+            return;
+          }
+          if (check == ProfileCheck.incomplete && mounted) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(builder: (_) => const ProfileSetupScreen()),
