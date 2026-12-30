@@ -19,6 +19,111 @@
         "test/r2_storage_test.dart",
         "test/balanced_text_keep_all_test.dart"
       ]
+    },
+    {
+      "name": "지도 탐색: 위치 미정 구역·내 도시에서 시작 (#168 #186)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "lib/utils/explore_meetup_split.dart",
+        "lib/utils/explore_start.dart",
+        "lib/widgets/unplaced_meetups_header.dart",
+        "test/explore_meetup_split_test.dart",
+        "test/unplaced_meetups_header_test.dart",
+        "test/city_center_test.dart",
+        "test/explore_start_test.dart"
+      ],
+      "tests": [
+        "test/explore_meetup_split_test.dart",
+        "test/unplaced_meetups_header_test.dart",
+        "test/city_center_test.dart",
+        "test/explore_start_test.dart"
+      ]
+    },
+    {
+      "name": "안드로이드 네이버 지도 (#177)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "lib/widgets/naver_map_view_android.dart",
+        "test/naver_map_android_test.dart"
+      ],
+      "tests": [
+        "test/naver_map_android_test.dart"
+      ]
+    },
+    {
+      "name": "위치 새로 측정·거리 보기 안내 (#180 #35)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "lib/utils/device_position.dart",
+        "lib/utils/location_permission.dart",
+        "lib/widgets/distance_hint_sheet.dart",
+        "test/stale_location_test.dart",
+        "test/location_permission_test.dart",
+        "test/distance_hint_sheet_test.dart",
+        "test/meetup_card_distance_hint_test.dart"
+      ],
+      "tests": [
+        "test/stale_location_test.dart",
+        "test/location_permission_test.dart",
+        "test/distance_hint_sheet_test.dart",
+        "test/meetup_card_distance_hint_test.dart"
+      ]
+    },
+    {
+      "name": "내가 쓴 댓글 모으기 (#246)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "lib/utils/my_comments_loader.dart",
+        "test/my_comments_loader_test.dart"
+      ],
+      "tests": [
+        "test/my_comments_loader_test.dart"
+      ]
+    },
+    {
+      "name": "모임 일정·참여 조건 시트 큰 글자 (#197)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "lib/widgets/meetup_schedule_sheet.dart",
+        "test/sheet_text_scale_test.dart"
+      ],
+      "tests": [
+        "test/sheet_text_scale_test.dart"
+      ]
+    },
+    {
+      "name": "화면 연결 지킴이 시험 (#179 #193 #35 #85 #157 #168)",
+      "frozen_on": "2026-12-30",
+      "frozen_commit": "140bed7",
+      "report": "docs/FEATURE_FREEZE.md (12/30 일괄 고정. 근거: 각 이슈 복구 요약 댓글 + 피클·안티 같은 SHA PASS)",
+      "paths": [
+        "test/android_back_button_test.dart",
+        "test/android_status_bar_inset_test.dart",
+        "test/home_device_position_wiring_test.dart",
+        "test/community_author_profile_uid_test.dart",
+        "test/bookmark_empty_browse_test.dart",
+        "test/my_joined_count_test.dart",
+        "test/explore_unplaced_wiring_test.dart"
+      ],
+      "tests": [
+        "test/android_back_button_test.dart",
+        "test/android_status_bar_inset_test.dart",
+        "test/home_device_position_wiring_test.dart",
+        "test/community_author_profile_uid_test.dart",
+        "test/bookmark_empty_browse_test.dart",
+        "test/my_joined_count_test.dart",
+        "test/explore_unplaced_wiring_test.dart"
+      ]
     }
   ]
 }
