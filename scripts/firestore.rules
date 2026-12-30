@@ -38,7 +38,8 @@ service cloud.firestore {
                     docId != 'api_keys' &&
                     docId != 'r2_storage' &&
                     docId != 'naver' &&
-                    docId != 'naver_auth';
+                    docId != 'naver_auth' &&
+                    docId != 'kakao';  // #18: 카카오 키 필드가 있던 문서. 서버(Admin)만 읽는다
       allow list, write: if false;
     }
 

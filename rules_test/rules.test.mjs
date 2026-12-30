@@ -88,7 +88,7 @@ describe('1. 시크릿 문서 차단 (config / system_config / phone_verificatio
       await setDoc(doc(db, 'system_config/r2_storage'), { k: 'dummy' });
       await setDoc(doc(db, 'phone_verifications/01000000000'), { code: '000000' });
       await setDoc(doc(db, 'app_config/r2_public'), { publicUrl: 'https://example.invalid' });
-      for (const id of ['solapi', 'api_keys', 'r2_storage', 'naver', 'naver_auth']) {
+      for (const id of ['solapi', 'api_keys', 'r2_storage', 'naver', 'naver_auth', 'kakao']) {
         await setDoc(doc(db, `app_config/${id}`), { k: 'dummy' });
       }
       await setDoc(doc(db, 'app_config/notice'), { text: '점검 안내' });
@@ -111,9 +111,10 @@ describe('1. 시크릿 문서 차단 (config / system_config / phone_verificatio
     await assertFails(setDoc(doc(as(ALICE), 'app_config/r2_public'), { publicUrl: 'x' }));
   });
 
-  for (const id of ['solapi', 'api_keys', 'r2_storage', 'naver', 'naver_auth']) {
-    test(`app_config/${id} get 거부`, async () => {
+  for (const id of ['solapi', 'api_keys', 'r2_storage', 'naver', 'naver_auth', 'kakao']) {
+    test(`app_config/${id} get 거부 (로그인·비로그인 모두)`, async () => {
       await assertFails(getDoc(doc(as(ALICE), `app_config/${id}`)));
+      await assertFails(getDoc(doc(anon(), `app_config/${id}`)));
     });
   }
 
