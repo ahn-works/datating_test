@@ -179,6 +179,36 @@ class R2StorageService {
     return 'jpg';
   }
 
+  /// 파일 내용 앞부분으로 사진 형식(확장자)을 알아낸다. 사진이 아니면 null. (#178)
+  /// 안드로이드 사진 고르기는 크기를 줄이며 내용을 JPEG/PNG 로 바꾸지만 파일 이름은 그대로 둔다.
+  /// 이름으로 형식을 정하면 업로드 서버의 내용 검사(415)에 걸리므로 내용을 먼저 본다.
+  static String? detectImageExtension(Uint8List bytes) {
+    if (bytes.length < 4) return null;
+    // JPEG: FF D8 FF
+    if (bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF) return 'jpg';
+    // PNG: 89 50 4E 47
+    if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) return 'png';
+    // GIF: 47 49 46 38
+    if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38) return 'gif';
+    // WEBP: 'RIFF' .... 'WEBP'
+    if (bytes.length >= 12 &&
+        bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46 &&
+        bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50) {
+      return 'webp';
+    }
+    // HEIC/HEIF: 'ftyp' + HEIC 계열 브랜드 (mp4 등 다른 ftyp 파일은 null)
+    if (bytes.length >= 12 && bytes[4] == 0x66 && bytes[5] == 0x74 && bytes[6] == 0x79 && bytes[7] == 0x70) {
+      final brand = String.fromCharCodes(bytes.sublist(8, 12));
+      if (heicBrands.contains(brand)) return 'heic';
+    }
+    return null;
+  }
+
+  /// 올릴 때 쓸 확장자: 내용으로 알아낸 형식을 먼저, 모르면 파일 이름의 확장자. (#178)
+  static String resolveExtension(String fileName, Uint8List bytes) {
+    return detectImageExtension(bytes) ?? getFileExtension(fileName);
+  }
+
   /// MIME 타입 반환
   static String getMimeType(String ext) {
     return mimeTypes[ext.toLowerCase()] ?? 'image/jpeg';
@@ -387,7 +417,7 @@ class R2StorageService {
 
     await initFromFirestore();
 
-    final ext = getFileExtension(fileName);
+    final ext = resolveExtension(fileName, bytes);
     final contentType = getMimeType(ext);
 
     final String folder;
