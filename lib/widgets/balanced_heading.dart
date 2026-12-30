@@ -122,7 +122,11 @@ class BalancedHeading extends StatelessWidget {
         return painter.width;
       }
       double? preferred;
-      for (final space in RegExp(r'\s+').allMatches(text)) {
+      // 첫 줄이 더 짧아지는 자리(둘째 줄 폭에 맞춘다). 고른 자리가 외톨이를 남길 때만 쓴다(#274).
+      double? shortFirst;
+      var tail = '';
+      // '&' 앞뒤의 비분리 공백(U+00A0)에서는 줄이 바뀌지 않으므로 후보에서 뺀다(#274).
+      for (final space in RegExp(r'[^\S\u00A0]+').allMatches(text)) {
         final first = measure(text.substring(0, space.start));
         final second = measure(text.substring(space.end));
         // Choose an existing word boundary. A character-balanced midpoint can
@@ -130,7 +134,20 @@ class BalancedHeading extends StatelessWidget {
         if (first >= second && first + 2 <= bounds.maxWidth &&
             (preferred == null || first < preferred)) {
           preferred = first;
+          tail = text.substring(space.end);
         }
+        if (first < second && second + 2 <= bounds.maxWidth) {
+          // 이 폭에 다음 어절까지 들어가면 다른 자리에서 줄이 바뀌므로 후보가 아니다.
+          final next = text.indexOf(' ', space.end);
+          final reach =
+              measure(next < 0 ? text : text.substring(0, next));
+          if (second + 2 < reach) shortFirst = second;
+        }
+      }
+      // 둘째 줄에 1~2글자만 남으면("드립커피 / 투어") 앞쪽 띄어쓰기에서 줄을 바꾼다.
+      if (shortFirst != null &&
+          (preferred == null || tail.characters.length <= 2)) {
+        preferred = shortFirst;
       }
       if (preferred != null) width = preferred + 2;
     }
