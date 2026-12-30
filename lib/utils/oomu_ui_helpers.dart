@@ -183,7 +183,9 @@ class OomuUiHelpers {
         if (diff <= 0) return '모집 마감';
         return '$diff자리 남음';
       }
-    } catch (_) {}
+    } catch (_) {
+      // '2/4' 꼴이 아닌 값(예: '제한 없음')이다. 기본 문구를 쓴다.
+    }
     return fallback;
   }
 

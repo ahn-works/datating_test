@@ -115,7 +115,9 @@ class MeetupDistance {
         Position? pos;
         try {
           pos = await Geolocator.getLastKnownPosition();
-        } catch (_) {}
+        } catch (_) {
+          // 웹은 마지막 위치를 지원하지 않는다. 아래에서 새로 잰다.
+        }
         // 한참 전 위치로 거리를 재지 않는다(#180). 오래됐으면 새로 잰다.
         if (pos != null && !isFreshPosition(pos)) pos = null;
         pos ??= await Geolocator.getCurrentPosition(

@@ -570,7 +570,10 @@ class _LoginScreenState extends State<LoginScreen>
           _showToast('이미 가입된 번호예요. 기존 계정으로 로그인해 주세요.');
           return;
         }
-      } catch (_) {}
+      } catch (e) {
+        // 중복 확인은 아래 서버 요청이 다시 한다. 번호가 남지 않게 오류 종류만 적는다.
+        debugPrint('[LoginScreen] 번호 중복 조회 실패: ${e.runtimeType}');
+      }
     }
 
     try {
@@ -604,7 +607,9 @@ class _LoginScreenState extends State<LoginScreen>
         rawPhone: cleanPhone,
         inputCode: code,
       );
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[LoginScreen] 인증번호 확인 실패: ${e.runtimeType}');
+    }
     if (verified) {
       setState(() => _suPhoneVerified = true);
       globalData.userPhone.value = cleanPhone;

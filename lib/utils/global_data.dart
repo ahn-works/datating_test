@@ -414,7 +414,10 @@ class GlobalData {
           'savedMeetupIds': FieldValue.arrayRemove(orphanIds),
           'updatedAt': FieldValue.serverTimestamp(),
         }, SetOptions(merge: true));
-      } catch (_) {}
+      } catch (e) {
+        // 화면에서는 이미 뺐다. 못 지운 번호는 다음에 불러올 때 다시 정리한다.
+        debugPrint('[GlobalData] 없어진 찜 정리 실패: ${e.runtimeType}');
+      }
     }
   }
 

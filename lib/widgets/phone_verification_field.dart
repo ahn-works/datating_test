@@ -149,7 +149,9 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
         return;
       }
       // 서버 프록시 미응답/미배포 시 2순위 Firebase Phone Auth로 원활하게 자동 폴백
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[PhoneVerification] 서버 문자 발송 실패, 다음 방법으로: ${e.runtimeType}');
+    }
 
     // 2순위: Firebase Phone Auth 폴백
     try {
@@ -266,7 +268,9 @@ class _PhoneVerificationFieldState extends State<PhoneVerificationField> {
               'isPhoneVerified': true,
               'updatedAt': FieldValue.serverTimestamp(),
             }, SetOptions(merge: true));
-          } catch (_) {}
+          } catch (e) {
+            debugPrint('[PhoneVerification] 인증 결과 저장 실패: ${e.runtimeType}');
+          }
         }
         globalData.userPhone.value = cleanPhone;
         globalData.isPhoneVerified.value = true;

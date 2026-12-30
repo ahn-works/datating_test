@@ -87,7 +87,9 @@ ImageProvider appImg(String? path,
       if (file.existsSync()) {
         return FileImage(file);
       }
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('[AppImage] 기기 사진 파일을 열지 못함: ${e.runtimeType}');
+    }
   }
 
   // 3. Cloudflare R2 Presigned / Public URL 자동 변환
@@ -240,7 +242,9 @@ String? _resolveBundledProfileAsset(String rawName) {
       if (_bundledProfileMap.containsKey(decoded)) {
         return kIsWeb ? _bundledProfileMap[decoded] : decoded;
       }
-    } catch (_) {}
+    } catch (_) {
+      // '%' 가 든 보통 이름이다(주소 인코딩이 아님). 원래 이름 그대로 아래에서 찾는다.
+    }
   }
   // 추가: 초연 / test 계정 / 주요 프로필 키워드 자동 매핑 (CORS 및 로드 오류 원천 차단)
   if (trimmed.contains('초연') ||
