@@ -5,6 +5,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'contact_block_sync.dart' show forgetContactBlocks;
+import 'report_state.dart';
 
 class GlobalData {
   static final GlobalData _instance = GlobalData._internal();
@@ -314,8 +315,12 @@ class GlobalData {
                       .where((m) => m['phone']!.isNotEmpty)
                       .toList();
             }
+            // #245: 신고로 숨긴 것·신고 내역도 같이 불러온다.
+            applyReportState(stateData);
           }
-        } catch (_) {}
+        } catch (e) {
+          debugPrint('[GlobalData] user_states 불러오기 실패: $e');
+        }
       }
       final rawIds = data?['savedMeetupIds'];
       if (rawIds is List && rawIds.isNotEmpty) {
@@ -540,6 +545,52 @@ class GlobalData {
     }
   }
 
+  /// #245: `user_states/{uid}` 에 저장된 숨김 목록·신고 내역을 지금 값에 합친다.
+  /// 문서가 없거나 필드가 없으면 아무것도 바꾸지 않는다.
+  void applyReportState(Map<String, dynamic>? stateData) {
+    if (stateData == null) return;
+    if (stateData['hiddenPostIds'] is List) {
+      hiddenPostIds.value =
+          mergeHiddenIds(hiddenPostIds.value, stateData['hiddenPostIds']);
+    }
+    if (stateData['reportHistory'] is List) {
+      reportHistory.value =
+          mergeReportHistory(reportHistory.value, stateData['reportHistory']);
+    }
+  }
+
+  /// 신고로 숨긴 id 와 신고 내역을 내 `user_states` 에 보탠다(arrayUnion).
+  /// 저장이 실패해도 신고·숨김 자체에는 영향이 없고, 이번 실행 동안은 숨겨 둔다.
+  void _persistReportState({
+    required String owner,
+    String? hiddenId,
+    Map<String, dynamic>? entry,
+  }) {
+    if (owner.isEmpty || owner == 'guest' || Firebase.apps.isEmpty) return;
+    if (activeUserId.trim() != owner) return; // 그 사이 다른 계정으로 바뀌면 쓰지 않는다
+    final data = <String, dynamic>{};
+    if (hiddenId != null && hiddenId.isNotEmpty) {
+      data['hiddenPostIds'] = FieldValue.arrayUnion([hiddenId]);
+    }
+    if (entry != null) {
+      data['reportHistory'] =
+          FieldValue.arrayUnion([reportEntryForStorage(entry)]);
+    }
+    if (data.isEmpty) return;
+    data['updatedAt'] = FieldValue.serverTimestamp();
+    try {
+      FirebaseFirestore.instance
+          .collection('user_states')
+          .doc(owner)
+          .set(data, SetOptions(merge: true))
+          .catchError((Object e) {
+        debugPrint('[GlobalData] 신고 상태 저장 실패: $e');
+      });
+    } catch (e) {
+      debugPrint('[GlobalData] 신고 상태 저장 실패: $e');
+    }
+  }
+
   // 신고 및 숨김 처리된 콘텐츠 ID 목록 (사용자별 상태)
   final ValueNotifier<List<String>> hiddenPostIds =
       ValueNotifier<List<String>>([]);
@@ -714,6 +765,7 @@ class GlobalData {
     required String reason,
     String? detail,
   }) async {
+    final owner = activeUserId.trim();
     if (targetId.isNotEmpty) {
       final hidden = List<String>.from(hiddenPostIds.value);
       if (!hidden.contains(targetId)) {
@@ -748,9 +800,12 @@ class GlobalData {
         'status': 'pending_review',
         'createdAt': FieldValue.serverTimestamp(),
       });
+      _persistReportState(owner: owner, hiddenId: targetId, entry: reportEntry);
       return true;
     } catch (e) {
       debugPrint('[GlobalData] Firestore submitReport error: $e');
+      // 신고는 못 보냈어도 내가 숨긴 것은 다시 열어도 숨겨 둔다.
+      _persistReportState(owner: owner, hiddenId: targetId);
       // 서버에 못 보냈는데 "접수됨"으로 남지 않게 내역 상태를 바꾼다.
       final failed = List<Map<String, dynamic>>.from(reportHistory.value);
       final i = failed.indexWhere((r) => r['id'] == reportEntry['id']);
