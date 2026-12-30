@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../utils/global_data.dart';
 import '../utils/meetup_member_helper.dart';
 
@@ -8,6 +9,16 @@ import '../utils/meetup_member_helper.dart';
 class MeetupApplicationService {
   // Can be switched off for a maintenance build.
   static const enabled = bool.fromEnvironment('OOMU_ENABLE_APPLICATIONS', defaultValue: true);
+  /// 승인 직후 채팅방 안에 남기는 합류 안내(#140). 채팅 목록 미리보기와 방 안 내용이 같아지게 한다.
+  /// 문서 번호를 신청자별로 고정해서, 다시 시도해도 같은 안내가 두 번 생기지 않는다.
+  static String joinNoticeId(String applicantUid) => 'join_$applicantUid';
+  static Map<String, dynamic> joinNoticeData(String nickname, String hostUid) =>
+      {
+        'type': 'system',
+        'text': '$nickname님이 모임장 승인으로 단톡방에 합류했어요',
+        'senderId': hostUid,
+      };
+
   static int capacity(Map<String, dynamic> data) =>
       MeetupMemberHelper.parseCapacity(data);
 
@@ -92,6 +103,7 @@ class MeetupApplicationService {
     final meetup = db.collection('meetups').doc(meetupId);
     final request = meetup.collection('applications').doc(applicantUid);
     String meetupTitle = '';
+    String joinedNick = '';
     await db.runTransaction((tx) async {
       final meeting = await tx.get(meetup);
       final application = await tx.get(request);
@@ -113,6 +125,7 @@ class MeetupApplicationService {
         }
         final applicantNick = (appData['nickname'] ?? '새 멤버').toString().trim();
         final applicantAvatar = (appData['avatarUrl'] ?? '').toString().trim();
+        joinedNick = applicantNick;
         final rawMembers = data['members'];
         final updates = <String, dynamic>{
           'occupiedSeats': next,
@@ -149,6 +162,24 @@ class MeetupApplicationService {
         'reviewedAt': FieldValue.serverTimestamp()
       });
     });
+
+    if (approve && joinedNick.isNotEmpty) {
+      // 방 문서와 참여자 목록이 저장된 뒤에 쓴다(규칙이 참여자만 메시지를 만들게 한다).
+      // 실패해도 승인은 이미 끝났으므로 막지 않고 로그만 남긴다.
+      try {
+        await db
+            .collection('chatRooms')
+            .doc(meetupId)
+            .collection('messages')
+            .doc(joinNoticeId(applicantUid))
+            .set({
+          ...joinNoticeData(joinedNick, user.uid),
+          'timestamp': FieldValue.serverTimestamp(),
+        });
+      } catch (e) {
+        debugPrint('[MeetupApplicationService] 합류 안내 메시지 저장 실패: $e');
+      }
+    }
 
     if (applicantUid.isNotEmpty) {
       try {
