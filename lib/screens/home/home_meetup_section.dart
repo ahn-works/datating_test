@@ -26,6 +26,8 @@ class HomeMeetupSection extends StatelessWidget {
   final VoidCallback onToggleShowAll;
   final ValueChanged<Map<String, dynamic>> onMeetupTap;
   final VoidCallback onResetFilters;
+  // #35: 거리를 못 잰 카드의 '거리 보기' 칩을 눌렀을 때. 없으면 칩은 나오지 않는다.
+  final VoidCallback? onDistanceHintTap;
 
   const HomeMeetupSection({
     super.key,
@@ -42,6 +44,7 @@ class HomeMeetupSection extends StatelessWidget {
     required this.onToggleShowAll,
     required this.onMeetupTap,
     required this.onResetFilters,
+    this.onDistanceHintTap,
   });
 
   /// 홈 카드 하트(#31): 상세의 찜과 같은 `globalData.toggleFavorite` 를 쓴다.
@@ -338,6 +341,8 @@ class HomeMeetupSection extends StatelessWidget {
                                 members: members,
                                 statusBadge: statusBadge,
                                 infoBadge: infoBadge,
+                                distanceHint: data['distanceHint']?.toString(),
+                                onDistanceHintTap: onDistanceHintTap,
                                 memberAvatars: memberAvatars,
                                 startsAt: MeetupSchedule.startOf(data),
                                 onTap: () => onMeetupTap(data),
@@ -363,6 +368,8 @@ class HomeMeetupSection extends StatelessWidget {
                                 members: members,
                                 statusBadge: statusBadge,
                                 infoBadge: infoBadge,
+                                distanceHint: data['distanceHint']?.toString(),
+                                onDistanceHintTap: onDistanceHintTap,
                                 memberAvatars: memberAvatars,
                                 startsAt: MeetupSchedule.startOf(data),
                                 onTap: () => onMeetupTap(data),
