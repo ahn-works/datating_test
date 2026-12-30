@@ -13,11 +13,13 @@
         "lib/utils/image_compressor.dart",
         "lib/utils/image_compressor_stub.dart",
         "lib/utils/image_compressor_web.dart",
-        "test/r2_storage_test.dart"
+        "test/r2_storage_test.dart",
+        "test/photo_format_detect_test.dart"
       ],
       "tests": [
         "test/r2_storage_test.dart",
-        "test/balanced_text_keep_all_test.dart"
+        "test/balanced_text_keep_all_test.dart",
+        "test/photo_format_detect_test.dart"
       ]
     },
     {
