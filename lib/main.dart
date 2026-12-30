@@ -20,6 +20,8 @@ import 'ui/oomu_component_gallery.dart';
 import 'utils/oomu_ui_helpers.dart';
 import 'services/naver_map_service.dart';
 import 'utils/app_locale.dart';
+import 'utils/profile_check.dart';
+import 'widgets/profile_check_failed.dart';
 
 /// 테스트용 URI 주입 훅
 Uri Function()? resolveAppUri;
@@ -276,17 +278,41 @@ class OomuApp extends StatelessWidget {
   }
 }
 
-class _AuthGate extends StatelessWidget {
+class _AuthGate extends StatefulWidget {
   final User user;
   const _AuthGate({required this.user});
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  Future<ProfileCheck>? _check;
+  String? _checkedUid;
+
+  /// #252: 읽기 실패와 '정말 프로필 미완료'를 가른다(서비스 함수는 둘 다 false 로 돌려준다).
+  Future<ProfileCheck> _runCheck(String uid) {
+    return checkProfileState(
+      uid: uid,
+      isComplete: authService.isUserProfileComplete,
+      onProfileData: (data) {
+        if (globalData.activeUserId == uid) globalData.applyProfileData(data);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     if (authService.isAdmin || globalData.skipProfileSetup) {
       return const OOMUHomeScreen();
     }
-    return FutureBuilder<bool>(
-      future: authService.isUserProfileComplete(user.uid),
+    final uid = widget.user.uid;
+    if (_check == null || _checkedUid != uid) {
+      _checkedUid = uid;
+      _check = _runCheck(uid);
+    }
+    return FutureBuilder<ProfileCheck>(
+      future: _check,
       builder: (context, profileSnapshot) {
         if (profileSnapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -296,7 +322,14 @@ class _AuthGate extends StatelessWidget {
             ),
           );
         }
-        if (profileSnapshot.data == false && !globalData.skipProfileSetup) {
+        if (profileSnapshot.hasError ||
+            profileSnapshot.data == ProfileCheck.readFailed) {
+          return ProfileCheckFailed(
+            onRetry: () => setState(() => _check = _runCheck(uid)),
+          );
+        }
+        if (profileSnapshot.data == ProfileCheck.incomplete &&
+            !globalData.skipProfileSetup) {
           return const ProfileSetupScreen();
         }
         return const OOMUHomeScreen();
