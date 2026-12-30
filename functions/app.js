@@ -863,11 +863,63 @@ async function ensureNaverUser(authApi, { uid, email, naverId, nickname }) {
 // -------------------------------------------------------------
 // 4. Naver OAuth Token Proxy: /api/auth/naver
 // -------------------------------------------------------------
+// 앱 네이버 로그인(#175)의 기기 묶기.
+// 안드로이드 앱은 로그인을 시작할 때 비밀값(verifier)을 만들어 메모리에만 두고, 그 해시(challenge)를 state 에 실어 보낸다:
+//   state = naverapp_<난수>.<challenge>   (challenge = base64url(sha256(verifier)), 43자)
+// 돌아와 코드를 서버에 보낼 때는 state 자리에 '<state>~<verifier>' 를 넣는다(앱 쪽 서비스 코드를 바꾸지 않으려고 같은 칸을 쓴다).
+// 서버는 sha256(verifier) 가 state 안의 challenge 와 같을 때만 코드를 네이버에 교환한다.
+// 다른 앱이 oomu:// 링크를 가로채 코드와 state 를 얻어도 verifier 는 로그인을 시작한 앱만 알아서 로그인할 수 없다.
+// 전제: 네이버가 토큰 교환 때 state 를 인가 때 값과 대조해 준다(대조하지 않으면 이 묶기는 우회된다 - 실제 로그인으로 확인 전, UNVERIFIED).
+// 웹 로그인(state 가 naverapp_ 로 시작하지 않음)은 건드리지 않는다. challenge 가 없는 옛 앱 state 는 그대로 받는다.
+const NAVER_APP_STATE_RE = /^naverapp_([A-Za-z0-9]{8,64})(?:\.([A-Za-z0-9_-]{43}))?$/;
+const NAVER_VERIFIER_RE = /^[A-Za-z0-9_-]{43,128}$/;
+
+// 앱이 보낸 state 칸을 (네이버에 넘길 state, verifier) 로 나눈다. '~' 는 base64url 에 없는 글자다.
+function splitNaverExchangeState(raw) {
+  const text = typeof raw === 'string' ? raw : '';
+  const i = text.indexOf('~');
+  if (i < 0) return { state: text, verifier: '' };
+  return { state: text.slice(0, i), verifier: text.slice(i + 1) };
+}
+
+// { ok: true, bound } 또는 { ok: false, reason }. bound 는 기기 묶기를 확인했다는 뜻.
+function checkNaverAppBinding(state, verifier) {
+  if (typeof state !== 'string' || !state.startsWith('naverapp_')) {
+    return { ok: true, bound: false }; // 웹 로그인
+  }
+  const m = NAVER_APP_STATE_RE.exec(state);
+  if (!m) return { ok: false, reason: 'bad_state' };
+  const challenge = m[2];
+  if (!challenge) return { ok: true, bound: false }; // 기기 묶기 전의 옛 앱
+  if (typeof verifier !== 'string' || !NAVER_VERIFIER_RE.test(verifier)) {
+    return { ok: false, reason: 'no_verifier' };
+  }
+  const expected = Buffer.from(
+    crypto.createHash('sha256').update(verifier).digest('base64url'));
+  const actual = Buffer.from(challenge);
+  if (expected.length !== actual.length || !crypto.timingSafeEqual(expected, actual)) {
+    return { ok: false, reason: 'mismatch' };
+  }
+  return { ok: true, bound: true };
+}
+
 app.post('/api/auth/naver', async (req, res) => {
   try {
-    const { code, state } = req.body;
-    if (!code || !state) {
+    const { code, state: rawState } = req.body;
+    if (!code || !rawState) {
       return res.status(400).json({ success: false, message: '인가 코드(code)와 상태(state)는 필수입니다.' });
+    }
+
+    // 앱 로그인이면 이 코드를 받은 앱이 로그인을 시작한 앱인지 먼저 본다(#175). 틀리면 네이버에 코드를 쓰지 않는다.
+    const { state, verifier } = splitNaverExchangeState(rawState);
+    const binding = checkNaverAppBinding(state, verifier);
+    if (!binding.ok) {
+      console.warn('[ServerProxy] /api/auth/naver 앱 로그인 확인 실패:', binding.reason);
+      return res.status(400).json({
+        success: false,
+        message: '네이버 로그인을 시작한 앱에서 다시 시도해 주세요.',
+        code: 'NAVER_BINDING_FAILED'
+      });
     }
 
     let clientId = process.env.NAVER_CLIENT_ID || '';
@@ -1574,6 +1626,8 @@ module.exports.proxyDataGoKr = proxyDataGoKr;
 module.exports.searchNaverLocal = searchNaverLocal;
 module.exports.coordinate = coordinate;
 module.exports.ensureNaverUser = ensureNaverUser;
+module.exports.splitNaverExchangeState = splitNaverExchangeState;
+module.exports.checkNaverAppBinding = checkNaverAppBinding;
 module.exports.isPhoneRegistered = isPhoneRegistered;
 module.exports.phoneClaimId = phoneClaimId;
 module.exports.isPhoneTakenByOther = isPhoneTakenByOther;
