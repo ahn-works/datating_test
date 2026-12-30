@@ -12,6 +12,7 @@ import 'oomu_home_screen.dart';
 import 'oomu_my_trips_screen.dart';
 import 'oomu_chat_room_screen.dart' show oomuChatStore;
 import '../utils/meetup_member_helper.dart';
+import '../utils/my_comments_loader.dart';
 import 'profile_edit_screen.dart';
 import 'saved_meetups_screen.dart';
 import 'bookmarked_users_screen.dart';
@@ -1629,6 +1630,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
       if (currentNick.isNotEmpty && activeUid != 'guest') currentNick,
     };
 
+    // #246: 댓글은 글 문서가 아니라 글의 하위 컬렉션에 있어서 따로 불러온다.
+    var fetchedComments = <Map<String, dynamic>>[];
+    var commentsSignature = '';
+    var commentsLoading = false;
+    var commentsFailed = false;
+    var commentsPartial = false;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -1685,6 +1693,8 @@ class _MyPageScreenState extends State<MyPageScreen> {
                         final docs = snapshot.data?.docs ?? [];
                         final List<Map<String, dynamic>> myPosts = [];
                         final List<Map<String, dynamic>> myComments = [];
+                        final List<Map<String, dynamic>> allPosts = [];
+                        final legacyCommentKeys = <String>{};
 
                         for (final doc in docs) {
                           final data =
@@ -1693,9 +1703,13 @@ class _MyPageScreenState extends State<MyPageScreen> {
                           final authorId = (data['authorId'] ?? '').toString();
                           final author = (data['author'] ?? '').toString();
 
-                          final isMyPost = (authorId.isNotEmpty &&
-                                  userIds.contains(authorId)) ||
-                              (author.isNotEmpty && userNicks.contains(author));
+                          allPosts.add(data);
+                          final isMyPost = isMyAuthor(
+                            authorId: authorId,
+                            author: author,
+                            uids: userIds,
+                            nicks: userNicks,
+                          );
                           if (isMyPost) {
                             myPosts.add(data);
                           }
@@ -1709,11 +1723,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
                               final cAuthorId =
                                   (cMap['authorId'] ?? '').toString();
                               final cAuthor = (cMap['author'] ?? '').toString();
-                              final isMyComment = (cAuthorId.isNotEmpty &&
-                                      userIds.contains(cAuthorId)) ||
-                                  (cAuthor.isNotEmpty &&
-                                      userNicks.contains(cAuthor));
+                              final isMyComment = isMyAuthor(
+                                authorId: cAuthorId,
+                                author: cAuthor,
+                                uids: userIds,
+                                nicks: userNicks,
+                              );
                               if (isMyComment) {
+                                if (cMap['id'] != null) {
+                                  legacyCommentKeys
+                                      .add('${data['id']}/${cMap['id']}');
+                                }
                                 myComments.add({
                                   ...cMap,
                                   'post': data,
@@ -1721,6 +1741,62 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                 });
                               }
                             }
+                          }
+                        }
+
+                        // #246: 글 목록이 바뀔 때만 하위 컬렉션에서 내 댓글을 다시 모은다.
+                        final signature = postsSignature(allPosts);
+                        if (signature != commentsSignature) {
+                          commentsSignature = signature;
+                          commentsLoading = true;
+                          commentsFailed = false;
+                          commentsPartial = false;
+                          final requested = signature;
+                          Future<void>(() async {
+                            MyCommentsResult? result;
+                            try {
+                              result = await collectMyComments(
+                                posts: allPosts,
+                                uids: userIds,
+                                loadMine: (postId, uids) async {
+                                  final snap = await FirebaseFirestore.instance
+                                      .collection('community_posts')
+                                      .doc(postId)
+                                      .collection('comments')
+                                      .where('authorId', whereIn: uids)
+                                      .get();
+                                  return snap.docs
+                                      .map((d) => <String, dynamic>{
+                                            ...d.data(),
+                                            'id': d.id,
+                                          })
+                                      .toList();
+                                },
+                              );
+                            } catch (e) {
+                              debugPrint('[MyPage] 내가 쓴 댓글 불러오기 실패: $e');
+                            }
+                            // 그 사이 시트가 닫혔거나 글 목록이 또 바뀌었으면 버린다.
+                            if (!ctx.mounted || requested != commentsSignature) {
+                              return;
+                            }
+                            setModalState(() {
+                              commentsLoading = false;
+                              fetchedComments =
+                                  result?.comments ?? <Map<String, dynamic>>[];
+                              commentsFailed = result == null ||
+                                  (result.failedPosts > 0 &&
+                                      result.comments.isEmpty);
+                              commentsPartial = result != null &&
+                                  result.failedPosts > 0 &&
+                                  result.comments.isNotEmpty;
+                            });
+                          });
+                        }
+                        for (final c in fetchedComments) {
+                          final key = '${(c['post'] as Map)['id']}/${c['id']}';
+                          if (!legacyCommentKeys.contains(key)) {
+                            myComments.add(c);
                           }
                         }
 
@@ -1832,7 +1908,40 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                   ),
 
                             // 2. 내가 쓴 댓글 목록
-                            myComments.isEmpty
+                            myComments.isEmpty && commentsLoading
+                                ? const Center(
+                                    child: Text(
+                                      '댓글을 불러오고 있어요',
+                                      style: TextStyle(
+                                          color: OomuTokens.textSecondary,
+                                          fontSize: OomuTokens.fs14),
+                                    ),
+                                  )
+                                : myComments.isEmpty && commentsFailed
+                                ? Center(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          '댓글을 불러오지 못했어요',
+                                          style: TextStyle(
+                                              color: OomuTokens.textSecondary,
+                                              fontSize: OomuTokens.fs14),
+                                        ),
+                                        const SizedBox(height: 8),
+                                        TextButton(
+                                          onPressed: () => setModalState(() {
+                                            commentsSignature = '';
+                                          }),
+                                          style: TextButton.styleFrom(
+                                              foregroundColor:
+                                                  OomuTokens.textPrimary),
+                                          child: const Text('다시 시도'),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : myComments.isEmpty
                                 ? const Center(
                                     child: Padding(
                                       padding: EdgeInsets.all(24),
@@ -1844,7 +1953,25 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                       ),
                                     ),
                                   )
-                                : ListView.separated(
+                                : Column(
+                                    children: [
+                                      if (commentsPartial)
+                                        const Padding(
+                                          padding: EdgeInsets.fromLTRB(
+                                              20, 12, 20, 0),
+                                          child: Align(
+                                            alignment: Alignment.centerLeft,
+                                            child: Text(
+                                              '일부 글의 댓글은 불러오지 못했어요',
+                                              style: TextStyle(
+                                                  color:
+                                                      OomuTokens.textSecondary,
+                                                  fontSize: OomuTokens.fs12),
+                                            ),
+                                          ),
+                                        ),
+                                      Expanded(
+                                        child: ListView.separated(
                                     padding: const EdgeInsets.all(20),
                                     itemCount: myComments.length,
                                     separatorBuilder: (_, __) =>
@@ -1905,6 +2032,9 @@ class _MyPageScreenState extends State<MyPageScreen> {
                                         ),
                                       );
                                     },
+                                  ),
+                                      ),
+                                    ],
                                   ),
                           ],
                         );
