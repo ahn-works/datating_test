@@ -38,9 +38,10 @@ void main() {
       expect(section, isNot(contains('서비스 운영팀')));
     });
 
-    test('문의처를 바꿨으니 방침 페이지의 최종 개정일도 12월 29일로 바뀐다', () {
+    test('방침 페이지는 문의처를 바꾼 날(12월 29일)과 최종 개정일을 함께 남긴다', () {
       final html = File('web/privacy.html').readAsStringSync();
-      expect(html, contains('최종 개정: 2026년 12월 29일 (문의처 변경)'));
+      expect(html, contains('이전 개정: 2026년 12월 29일 (문의처 변경)'));
+      expect(html, contains('최종 개정: 2026년 12월 30일 (실제 수집 항목에 맞게 정리)'));
     });
   });
 

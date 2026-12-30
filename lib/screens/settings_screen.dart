@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../services/auth_service.dart';
 import '../utils/global_data.dart';
+import '../utils/legal_texts.dart';
 import '../utils/oomu_ui_helpers.dart';
 import '../utils/app_image.dart';
 import '../ui/oomu_tokens.dart';
@@ -691,11 +692,50 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   padding: const EdgeInsets.all(20),
                   children: const [
                     Text(
-                      '제1조 (목적 및 안심 플랫폼 운영)\n본 약관은 OOMU 서비스(동네 모임, 핫스팟, 문화예술 소모임, 소개팅 매칭)를 이용함에 있어 이용자와 당사 간의 권리 및 의무를 규정합니다.\n\n'
-                      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 애플 App Store 및 구글 Play 커뮤니티 가이드라인을 엄격히 준수합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 24시간 내 무관용 원칙으로 삭제되며 가해자는 즉시 영구 차단 조치됩니다.\n\n'
-                      '제3조 (개인정보 보호 및 위치기반 서비스)\n이용자의 정확한 GPS 좌표는 서버에 영구 저장되지 않으며, 동네 인증 및 반경 거리 계산 목적으로만 실시간 활용됩니다. 프로필 교환은 상호 수락 시에만 제한적으로 공개됩니다.\n\n'
-                      '제4조 (매너 온도 및 매칭 신뢰 시스템)\n36.5°C를 기본으로 하며, 모임 참여자들의 상호 매너 평가를 통해 신뢰도를 유지합니다.',
-                      style: const TextStyle(
+                      '이용약관',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs14,
+                          fontWeight: FontWeight.w700,
+                          color: OomuTokens.textPrimary),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      LegalTexts.termsOfService,
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs13,
+                          color: OomuTokens.textSecondary,
+                          height: 1.6),
+                    ),
+                    SizedBox(height: 24),
+                    Text(
+                      '커뮤니티 정책',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs14,
+                          fontWeight: FontWeight.w700,
+                          color: OomuTokens.textPrimary),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      '불건전 콘텐츠 무관용 원칙\nOOMU는 애플 App Store 및 구글 Play 커뮤니티 가이드라인을 엄격히 준수합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 24시간 내 무관용 원칙으로 삭제되며 가해자는 즉시 영구 차단 조치됩니다.\n\n'
+                      '프로필 교환\n프로필 교환은 상호 수락 시에만 제한적으로 공개됩니다.\n\n'
+                      '매너 온도 및 매칭 신뢰 시스템\n36.5°C를 기본으로 하며, 모임 참여자들의 상호 매너 평가를 통해 신뢰도를 유지합니다.',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs13,
+                          color: OomuTokens.textSecondary,
+                          height: 1.6),
+                    ),
+                    SizedBox(height: 24),
+                    Text(
+                      '개인정보 처리방침',
+                      style: TextStyle(
+                          fontSize: OomuTokens.fs14,
+                          fontWeight: FontWeight.w700,
+                          color: OomuTokens.textPrimary),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      LegalTexts.privacyPolicy,
+                      style: TextStyle(
                           fontSize: OomuTokens.fs13,
                           color: OomuTokens.textSecondary,
                           height: 1.6),

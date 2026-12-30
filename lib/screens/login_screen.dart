@@ -12,6 +12,7 @@ import '../utils/profile_check.dart';
 import '../services/auth_service.dart';
 import '../services/solapi_sms_service.dart';
 import '../utils/global_data.dart';
+import '../utils/legal_texts.dart';
 import '../utils/login_options.dart';
 import '../utils/naver_app_login.dart';
 import '../utils/web_redirect_helper.dart';
@@ -393,17 +394,9 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  static const String _termsOfServiceText =
-      '제1조 (목적)\n본 약관은 OOMU 서비스(동네 모임, 핫스팟, 문화예술 소모임, 소개팅 매칭)를 이용함에 있어 이용자와 당사 간의 권리, 의무 및 책임사항을 규정함을 목적으로 합니다.\n\n'
-      '제2조 (UGC 및 불건전 콘텐츠 무관용 원칙)\nOOMU는 건전한 커뮤니티 문화를 지향합니다. 비방, 혐오 발언, 성희롱, 무단 광고성 게시물은 무관용 원칙으로 즉시 삭제되며 가해자는 영구 차단 조치할게요.\n\n'
-      '제3조 (서비스의 제공 및 변경)\n회사는 연중무휴, 1일 24시간 안정적인 서비스를 제공하기 위해 노력합니다.\n\n'
-      '제4조 (회원의 의무)\n회원은 타인의 정보를 도용하거나 허위 사실을 게시하여서는 안 됩니다.';
+  static const String _termsOfServiceText = LegalTexts.termsOfService;
 
-  static const String _privacyPolicyText =
-      '1. 수집하는 개인정보 항목\n- 필수항목: 휴대전화 번호, 이메일, 닉네임, 성별, 나이, 동네(시·군·구·동)\n- 선택항목: 프로필 사진, 자기소개, 관심사 태그\n\n'
-      '2. 개인정보의 수집 및 이용 목적\n- 회원 식별, 동네 기반 모임 및 커뮤니티 서비스 제공, 안전한 거래 및 신고 관리\n\n'
-      '3. 개인정보의 보유 및 이용 기간\n- 회원 탈퇴 시까지 보유하며, 법령에 따른 보존 의무가 있는 경우 해당 기간 동안 보관합니다.\n\n'
-      '4. 위치정보의 이용\n- 이용자의 현재 위치는 동네 인증 및 모임 거리 표시에만 활용되며, 정확한 좌표는 저장하지 않고 약 1km 단위로 뭉갠 좌표만 저장합니다.\n- 채팅에서 \'현재 위치 공유\'를 직접 누른 경우에만 그 시점의 좌표가 메시지로 전송되어 채팅방 참여자에게 보입니다.';
+  static const String _privacyPolicyText = LegalTexts.privacyPolicy;
 
   void _showPasswordResetDialog() {
     final emailCtrl = TextEditingController(text: _loginEmailCtrl.text.trim());
