@@ -1496,6 +1496,8 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         child: SafeArea(
           top: false,
           child: Row(
+            // 참여 버튼 아래에 '신청 취소·모임 나가기' 글자 버튼이 붙어도 찜 버튼은 버튼 높이에 맞춰 위쪽에 둔다(#258)
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // 52x52 찜 버튼
               BouncyTap(
