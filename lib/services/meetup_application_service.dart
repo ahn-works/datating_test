@@ -1,13 +1,22 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import '../utils/global_data.dart';
 import '../utils/meetup_member_helper.dart';
+
+/// 신청자가 스스로 빠진 결과(#258). 승인 전이면 신청 취소, 승인 뒤면 모임 나가기.
+enum MeetupWithdrawKind { cancelledRequest, leftMeetup }
 
 /// Persisted requests only. Permission denial is surfaced; there is no simulated
 /// approval or local-success fallback. Server rules must enforce the same roles.
 class MeetupApplicationService {
   // Can be switched off for a maintenance build.
   static const enabled = bool.fromEnvironment('OOMU_ENABLE_APPLICATIONS', defaultValue: true);
+  /// 신청자가 모임장에게 보낸 신청 알림의 문서 번호(#258). 신청자가 취소·탈퇴할 때
+  /// 이 번호로 자기 알림만 지운다(규칙: notifId == 'req_모임_내uid').
+  static String requestNoticeId(String meetupId, String applicantUid) =>
+      'req_${meetupId}_$applicantUid';
+
   static int capacity(Map<String, dynamic> data) =>
       MeetupMemberHelper.parseCapacity(data);
 
@@ -68,7 +77,10 @@ class MeetupApplicationService {
 
     if (targetHostUid.isNotEmpty) {
       try {
-        await db.collection('notifications').add({
+        await db
+            .collection('notifications')
+            .doc(requestNoticeId(meetupId, user.uid))
+            .set({
           'userId': targetHostUid,
           'type': 'meetup_request',
           'title': '새로운 모임 참여 신청이 도착했어요',
@@ -79,8 +91,95 @@ class MeetupApplicationService {
           'read': false,
           'createdAt': FieldValue.serverTimestamp(),
         });
-      } catch (_) {}
+      } catch (e) {
+        debugPrint('[MeetupApplicationService] 신청 알림 저장 실패: $e');
+      }
     }
+  }
+
+  /// 신청자 본인이 스스로 빠진다(#258). 승인 전이면 신청을 취소하고, 승인 뒤면 모임에서 나간다.
+  /// 같은 동작 하나로 처리하고, 어느 쪽이었는지를 돌려준다.
+  /// 모임 문서·채팅방·신청서는 한 거래로 함께 바꾸고, 모임장에게 갔던 신청 알림은 거래 뒤에 지운다.
+  static Future<MeetupWithdrawKind> withdraw(String meetupId) async {
+    if (!enabled) throw StateError('아직 참여 신청을 받을 수 없어요.');
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('로그인 상태를 확인해 주세요.');
+    final uid = user.uid;
+    final db = FirebaseFirestore.instance;
+    final meetup = db.collection('meetups').doc(meetupId);
+    final request = meetup.collection('applications').doc(uid);
+    final chatRoom = db.collection('chatRooms').doc(meetupId);
+    MeetupWithdrawKind? kind;
+    await db.runTransaction((tx) async {
+      // 거래 안에서는 읽기를 모두 끝낸 뒤에 쓴다.
+      final application = await tx.get(request);
+      final appData = application.data();
+      final status = appData?['status'];
+      if (status == 'pending') {
+        tx.delete(request);
+        kind = MeetupWithdrawKind.cancelledRequest;
+        return;
+      }
+      if (status == 'rejected') throw StateError('이미 거절된 신청이라 취소할 수 없어요.');
+      if (status != 'approved') throw StateError('취소할 신청이 없어요. 화면을 새로 열어 주세요.');
+
+      final meeting = await tx.get(meetup);
+      final room = await tx.get(chatRoom);
+      final data = meeting.data();
+      if (data == null) throw StateError('모임 정보를 찾을 수 없어요. 화면을 새로 열어 주세요.');
+      final seats = (appData?['partySize'] as num?)?.toInt() ?? 1;
+      final rawSeats = data['occupiedSeats'];
+      if (rawSeats is! int || rawSeats < seats) {
+        throw StateError('모임 인원 정보를 확인할 수 없어 나가기를 멈췄어요. 모임장에게 문의해 주세요.');
+      }
+      final next = rawSeats - seats;
+      final updates = <String, dynamic>{
+        'occupiedSeats': next,
+        'participantIds': FieldValue.arrayRemove([uid]),
+      };
+      final rawMembers = data['members'];
+      if (rawMembers is List) {
+        updates['members'] = FieldValue.arrayRemove([uid]);
+      } else if (rawMembers is String && rawMembers.split('/').length == 2) {
+        updates['members'] = '$next/${rawMembers.split('/')[1]}';
+      }
+      // 이름·사진은 같은 값이 다른 사람에게도 있을 수 있어, 내 것 하나(처음 만나는 것)만 뺀다.
+      List<dynamic>? withoutOne(dynamic list, String value) {
+        if (list is! List || value.isEmpty) return null;
+        final copy = List<dynamic>.of(list);
+        return copy.remove(value) ? copy : null;
+      }
+
+      final names = withoutOne(
+          data['memberNames'], (appData?['nickname'] ?? '').toString().trim());
+      if (names != null) updates['memberNames'] = names;
+      final avatars = withoutOne(
+          data['memberAvatars'], (appData?['avatarUrl'] ?? '').toString().trim());
+      if (avatars != null) updates['memberAvatars'] = avatars;
+
+      tx.update(meetup, updates);
+      final roomParticipants = room.data()?['participants'];
+      if (room.exists && roomParticipants is List && roomParticipants.contains(uid)) {
+        tx.update(chatRoom, {
+          'participants': FieldValue.arrayRemove([uid]),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
+      tx.delete(request);
+      kind = MeetupWithdrawKind.leftMeetup;
+    });
+
+    // 모임장 쪽에 남은 신청 알림 정리. 예전 방식(무작위 번호)으로 만든 알림은 번호를 몰라 못 지운다.
+    // 정리에 실패해도 취소·탈퇴는 이미 끝났으므로 막지 않는다.
+    try {
+      await db
+          .collection('notifications')
+          .doc(requestNoticeId(meetupId, uid))
+          .delete();
+    } catch (e) {
+      debugPrint('[MeetupApplicationService] 신청 알림 정리 실패: $e');
+    }
+    return kind ?? MeetupWithdrawKind.cancelledRequest;
   }
 
   static Future<void> decide(String meetupId, String applicantUid,

@@ -508,8 +508,148 @@ describe('4. meetups / applications / 모임 채팅방 생성', () => {
         await assertFails(setDoc(doc(as(BOB), `meetups/m1/applications/${BOB}`), application(BOB)));
       });
 
-      test('신청자가 신청을 취소(삭제)할 수 없다 (현재 동작 기록: 삭제는 관리자 전용)', async () => {
+      test('승인 전(pending) 신청자는 자기 신청을 취소(삭제)할 수 있다, 남의 신청 삭제는 거부 (#258)', async () => {
+        await assertFails(deleteDoc(doc(as(CAROL), `meetups/m1/applications/${BOB}`)));
+        await assertFails(deleteDoc(doc(as(ALICE), `meetups/m1/applications/${BOB}`)));
+        await assertSucceeds(deleteDoc(doc(as(BOB), `meetups/m1/applications/${BOB}`)));
+      });
+
+      test('거절된 신청서는 신청자가 지울 수 없다 (#258: 다시 신청 불가 동작 유지)', async () => {
+        await seed((db) => updateDoc(doc(db, `meetups/m1/applications/${BOB}`), { status: 'rejected' }));
         await assertFails(deleteDoc(doc(as(BOB), `meetups/m1/applications/${BOB}`)));
+      });
+
+      test('승인된 신청서는 모임 문서에서 빠지지 않은 채로는 지울 수 없다 (#258)', async () => {
+        await seed(async (db) => {
+          await updateDoc(doc(db, `meetups/m1/applications/${BOB}`), { status: 'approved' });
+          await updateDoc(doc(db, 'meetups/m1'), { participantIds: [ALICE, BOB], members: [ALICE, BOB], occupiedSeats: 2 });
+        });
+        await assertFails(deleteDoc(doc(as(BOB), `meetups/m1/applications/${BOB}`)));
+      });
+
+      test('신청 취소: 신청서 + 모임장에게 간 신청 알림(req_모임_내uid)을 한 번에 지운다 (#258)', async () => {
+        await seed((db) => setDoc(doc(db, `notifications/req_m1_${BOB}`), {
+          userId: ALICE, type: 'meetup_request', title: 't', body: 'b', meetupId: 'm1', read: false,
+        }));
+        const db = as(BOB);
+        const batch = writeBatch(db);
+        batch.delete(doc(db, `meetups/m1/applications/${BOB}`));
+        batch.delete(doc(db, `notifications/req_m1_${BOB}`));
+        await assertSucceeds(batch.commit());
+      });
+
+      test('신청서를 남겨 둔 채 모임장의 알림만 지우는 것, 남의 알림 지우기는 거부 (#258)', async () => {
+        await seed(async (db) => {
+          await setDoc(doc(db, `notifications/req_m1_${BOB}`), {
+            userId: ALICE, type: 'meetup_request', title: 't', body: 'b', meetupId: 'm1', read: false,
+          });
+          await setDoc(doc(db, 'notifications/random_id'), {
+            userId: ALICE, type: 'meetup_request', title: 't', body: 'b', meetupId: 'm1', read: false,
+          });
+        });
+        await assertFails(deleteDoc(doc(as(BOB), `notifications/req_m1_${BOB}`)));
+        await assertFails(deleteDoc(doc(as(CAROL), `notifications/req_m1_${BOB}`)));
+        const db = as(BOB);
+        const batch = writeBatch(db);
+        batch.delete(doc(db, `meetups/m1/applications/${BOB}`));
+        batch.delete(doc(db, 'notifications/random_id'));
+        await assertFails(batch.commit());
+      });
+    });
+
+    describe('승인된 참여자가 모임에서 나가기 (#258)', () => {
+      const approvedMeetup = {
+        hostUid: ALICE, title: '화장동 보드게임', capacity: 4, occupiedSeats: 2,
+        participantIds: [ALICE, BOB], members: [ALICE, BOB],
+        memberNames: ['밥'], memberAvatars: ['https://cdn.example/bob.jpg'],
+      };
+      beforeEach(() =>
+        seed(async (db) => {
+          await setDoc(doc(db, 'meetups/m1'), approvedMeetup);
+          await setDoc(doc(db, `meetups/m1/applications/${BOB}`), application(BOB, { status: 'approved' }));
+          await setDoc(doc(db, 'chatRooms/m1'), {
+            id: 'm1', meetupId: 'm1', hostUid: ALICE, participants: [ALICE, BOB], members: 2, isGroup: true,
+          });
+          await setDoc(doc(db, `notifications/req_m1_${BOB}`), {
+            userId: ALICE, type: 'meetup_request', title: 't', body: 'b', meetupId: 'm1', read: true,
+          });
+        }));
+
+      const leave = (uid, mutate = {}) => {
+        const db = as(uid);
+        return runTransaction(db, async (tx) => {
+          await tx.get(doc(db, 'meetups/m1'));
+          await tx.get(doc(db, `meetups/m1/applications/${uid}`));
+          await tx.get(doc(db, 'chatRooms/m1'));
+          tx.update(doc(db, 'meetups/m1'), {
+            participantIds: arrayRemove(uid), members: [ALICE], memberNames: [], memberAvatars: [], occupiedSeats: 1,
+            ...mutate,
+          });
+          tx.update(doc(db, 'chatRooms/m1'), { participants: arrayRemove(uid), updatedAt: serverTimestamp() });
+          tx.delete(doc(db, `meetups/m1/applications/${uid}`));
+          tx.delete(doc(db, `notifications/req_m1_${uid}`));
+        });
+      };
+
+      test('나가기 트랜잭션(모임 문서 + 채팅 참여자 + 신청서 + 신청 알림) 허용', async () => {
+        await assertSucceeds(leave(BOB));
+      });
+
+      test('앱 순서: 거래로 신청서를 지운 뒤 신청 알림만 따로 지우기 허용, 없는 알림 지우기는 오류로 끝난다', async () => {
+        const db = as(BOB);
+        await assertSucceeds(
+          runTransaction(db, async (tx) => {
+            await tx.get(doc(db, `meetups/m1/applications/${BOB}`));
+            tx.update(doc(db, 'meetups/m1'), {
+              participantIds: arrayRemove(BOB), members: [ALICE], memberNames: [], memberAvatars: [], occupiedSeats: 1,
+            });
+            tx.delete(doc(db, `meetups/m1/applications/${BOB}`));
+          }),
+        );
+        await assertSucceeds(deleteDoc(doc(as(BOB), `notifications/req_m1_${BOB}`)));
+        await assertFails(deleteDoc(doc(as(BOB), `notifications/req_m1_${BOB}`)));
+      });
+
+      test('다른 사람을 대신 빼는 것·모임 문서에 없는 사람이 빠지는 것 거부', async () => {
+        await assertFails(
+          updateDoc(doc(as(CAROL), 'meetups/m1'), {
+            participantIds: arrayRemove(BOB), members: [ALICE], memberNames: [], memberAvatars: [], occupiedSeats: 1,
+          }),
+        );
+        await assertFails(
+          updateDoc(doc(as(BOB), 'meetups/m1'), {
+            participantIds: arrayRemove(ALICE), members: [BOB], occupiedSeats: 1,
+          }),
+        );
+      });
+
+      test('나가면서 인원을 늘리거나 3명 이상 줄이거나 다른 필드를 바꾸는 것 거부', async () => {
+        await assertFails(leave(BOB, { occupiedSeats: 3 }));
+        await assertFails(leave(BOB, { occupiedSeats: 2 }));
+        await assertFails(leave(BOB, { occupiedSeats: -1 }));
+        await assertFails(leave(BOB, { title: '내가 바꾼 제목' }));
+        await assertFails(leave(BOB, { capacity: 99 }));
+        await assertFails(leave(BOB, { hostUid: BOB }));
+      });
+
+      test('나가면서 남의 이름·사진을 끼워 넣거나 남의 uid 를 members 에서 빼는 것 거부', async () => {
+        await assertFails(leave(BOB, { memberNames: ['밥', '낯선사람'] }));
+        await assertFails(leave(BOB, { memberAvatars: ['https://evil.example/x.jpg'] }));
+        await assertFails(leave(BOB, { members: [BOB] }));
+      });
+
+      test('신청서가 승인 상태가 아니면(대기·없음) 모임 문서에서 빠질 수 없다', async () => {
+        await seed((db) => updateDoc(doc(db, `meetups/m1/applications/${BOB}`), { status: 'rejected' }));
+        await assertFails(
+          updateDoc(doc(as(BOB), 'meetups/m1'), {
+            participantIds: arrayRemove(BOB), members: [ALICE], occupiedSeats: 1,
+          }),
+        );
+      });
+
+      test('members 가 "2/4" 문자열인 옛 모임 문서도 정원 부분을 유지하면 나갈 수 있다', async () => {
+        await seed((db) => updateDoc(doc(db, 'meetups/m1'), { members: '2/4' }));
+        await assertSucceeds(leave(BOB, { members: '1/4' }));
       });
     });
   });
