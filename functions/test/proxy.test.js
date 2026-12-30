@@ -340,13 +340,17 @@ async function runTests() {
       set: async (data) => { store.set(path, data); },
       delete: async () => { store.delete(path); }
     });
-    const contacts = opts.contacts || []; // [{ uid, phone }]
+    const contacts = opts.contacts || []; // [{ uid, phone, updatedAt? }] updatedAt 이 없으면 옛 가입
     const db = {
       collection: (name) => ({ doc: (id) => docRef(`${name}/${id}`) }),
       collectionGroup: (name) => {
         assert.strictEqual(name, 'private');
-        return { where: (field, op, value) => ({ limit: () => ({ get: async () => ({
-          docs: contacts.filter((c) => c.phone === value).map((c) => ({ id: 'contact', ref: { parent: { parent: { id: c.uid } } } }))
+        return { where: (field, op, value) => ({ limit: (max) => ({ get: async () => ({
+          docs: contacts.filter((c) => c.phone === value).slice(0, max).map((c) => ({
+            id: 'contact',
+            ref: { parent: { parent: { id: c.uid } } },
+            updateTime: { toMillis: () => c.updatedAt ?? Date.parse('2026-12-10T00:00:00Z') }
+          }))
         }) }) }) };
       },
       runTransaction: async (fn) => {
@@ -356,7 +360,7 @@ async function runTests() {
     };
     const alive = new Set(opts.alive || []);
     const auth = { getUser: async (uid) => {
-      if (alive.has(uid)) return { uid };
+      if (alive.has(uid)) return { uid, phoneNumber: (opts.authPhones || {})[uid] };
       throw Object.assign(new Error('none'), { code: 'auth/user-not-found' });
     } };
     return { store, db, auth };
@@ -450,6 +454,38 @@ async function runTests() {
     const claimed = phoneFixture({ alive: ['other'] });
     claimed.store.set(`phone_claims/${app.phoneClaimId(phone)}`, { uid: 'other' });
     assert.strictEqual(await app.isPhoneTakenByOther(claimed.db, claimed.auth, phone, 'me'), true);
+  });
+
+  // #203 AC-03: 연락처 문서의 번호는 회원이 직접 적을 수 있다. 남의 번호를 적어 두는 것만으로 주인을 막지 못한다.
+  const afterClaimStart = Date.parse('2026-12-30T00:00:00Z');
+
+  await test('#203 남의 번호를 내 연락처에 적어 둔 계정은 번호 주인의 문자 발송과 인증을 막지 못한다', async () => {
+    const f = phoneFixture({ alive: ['owner', 'squatter'], contacts: [{ uid: 'squatter', phone, updatedAt: afterClaimStart }] });
+    assert.strictEqual(await app.isPhoneTakenByOther(f.db, f.auth, phone, null), false);
+    verified(f.store, phone);
+    assert.deepStrictEqual(await app.claimPhone(f.db, f.auth, phone, 'owner'), { ok: true });
+    assert.strictEqual(f.store.get(`phone_claims/${app.phoneClaimId(phone)}`).uid, 'owner');
+  });
+
+  await test('#203 연락처에 적은 번호라도 Firebase 가 인증한 그 계정의 번호면 계속 막는다', async () => {
+    const f = phoneFixture({
+      alive: ['me', 'other'],
+      authPhones: { other: '+82' + phone.slice(1) },
+      contacts: [{ uid: 'other', phone, updatedAt: afterClaimStart }]
+    });
+    assert.strictEqual(await app.isPhoneTakenByOther(f.db, f.auth, phone, 'me'), true);
+  });
+
+  await test('#203 서버가 묶어 준 번호는 연락처를 나중에 다시 저장해도 계속 막는다', async () => {
+    const f = phoneFixture({ alive: ['me', 'other'], contacts: [{ uid: 'other', phone, updatedAt: afterClaimStart }] });
+    f.store.set(`phone_claims/${app.phoneClaimId(phone)}`, { uid: 'other' });
+    assert.strictEqual(await app.isPhoneTakenByOther(f.db, f.auth, phone, 'me'), true);
+  });
+
+  await test('#203 가짜 연락처를 여러 개 만들어도 옛 회원의 번호가 가려지지 않는다', async () => {
+    const fakes = Array.from({ length: 6 }, (_, i) => ({ uid: `fake${i}`, phone, updatedAt: afterClaimStart }));
+    const f = phoneFixture({ alive: ['me', 'old', ...fakes.map((x) => x.uid)], contacts: [...fakes, { uid: 'old', phone }] });
+    assert.strictEqual(await app.isPhoneTakenByOther(f.db, f.auth, phone, 'me'), true);
   });
 
   await test('POST /api/phone/claim 은 로그인한 계정만, 번호 형식도 본다', async () => {

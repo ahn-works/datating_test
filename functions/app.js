@@ -261,30 +261,41 @@ function phoneClaimId(phone) {
   return crypto.createHash('sha256').update('oomu-phone-claim:' + phone).digest('hex');
 }
 
-async function accountExists(auth, uid) {
+async function findAccount(auth, uid) {
   try {
-    await auth.getUser(uid);
-    return true;
+    return await auth.getUser(uid);
   } catch (e) {
-    if (e && e.code === 'auth/user-not-found') return false;
+    if (e && e.code === 'auth/user-not-found') return null;
     throw e;
   }
 }
 
-// 내 계정 말고 '살아 있는' 계정이 이 번호를 쓰고 있는지. 등록부와 옛 가입(연락처 문서)을 둘 다 본다.
+async function accountExists(auth, uid) {
+  return (await findAccount(auth, uid)) !== null;
+}
+
+// #203 AC-03: 연락처 문서의 번호는 회원이 직접 적을 수 있어, 그 값만으로 번호 주인이라고 보지 않는다.
+// 서버가 번호를 묶기 시작한 때(#123 라이브 반영) 이전에 마지막으로 바뀐 문서만 옛 회원의 번호로 믿는다.
+// updateTime 은 Firestore 가 적는 값이라 회원이 바꿀 수 없다.
+const PHONE_CLAIM_STARTED_MS = Date.parse('2026-12-28T09:06:00Z');
+const PHONE_CONTACT_SCAN = 50; // 가짜 연락처 몇 개로 옛 회원의 번호가 가려지지 않게
+
+// 내 계정 말고 '살아 있는' 계정이 이 번호를 쓰고 있는지. 세 가지 중 하나면 쓰고 있는 것이다.
+//  - 서버가 묶어 준 번호(phone_claims) / - Firebase 가 문자로 인증한 그 계정의 번호 / - 옛 회원의 연락처
 // 탈퇴해서 계정이 없어졌으면 그 번호는 쓸 수 있다. 돌려주는 것은 true/false 뿐이다.
 async function isPhoneTakenByOther(db, auth, phone, myUid) {
-  const owners = new Set();
   const claim = await db.collection('phone_claims').doc(phoneClaimId(phone)).get();
-  if (claim.exists && claim.data().uid) owners.add(claim.data().uid);
-  const result = await db.collectionGroup('private').where('phone', '==', phone).limit(5).get();
+  const claimedBy = claim.exists ? claim.data().uid : null;
+  if (claimedBy && claimedBy !== myUid && await accountExists(auth, claimedBy)) return true;
+
+  const result = await db.collectionGroup('private').where('phone', '==', phone).limit(PHONE_CONTACT_SCAN).get();
   for (const doc of result.docs) {
     const uid = doc.id === 'contact' ? doc.ref?.parent?.parent?.id : null;
-    if (uid) owners.add(uid);
-  }
-  owners.delete(myUid);
-  for (const uid of owners) {
-    if (await accountExists(auth, uid)) return true;
+    if (!uid || uid === myUid) continue;
+    const account = await findAccount(auth, uid);
+    if (!account) continue;
+    const isOldMember = doc.updateTime.toMillis() < PHONE_CLAIM_STARTED_MS;
+    if (isOldMember || account.phoneNumber === `+82${phone.slice(1)}`) return true;
   }
   return false;
 }
