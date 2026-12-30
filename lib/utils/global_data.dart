@@ -6,6 +6,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'contact_block_sync.dart' show forgetContactBlocks;
 import 'report_state.dart';
+import 'app_messenger.dart' show showSaveFailedToast;
+import 'optimistic_save.dart';
 
 class GlobalData {
   static final GlobalData _instance = GlobalData._internal();
@@ -906,28 +908,40 @@ class GlobalData {
     }
   }
 
+  // #253: 화면 값은 바로 바꾸고, 저장이 실패하면 저장된 마지막 값으로 되돌리고 알린다.
+  late final OptimisticSaver<String> _avatarSaver =
+      OptimisticSaver<String>(userAvatar);
+  late final OptimisticSaver<String> _locationSaver =
+      OptimisticSaver<String>(userLocation);
+
   void updateAvatar(String newAvatar) {
-    userAvatar.value = newAvatar;
-    if (_canSyncUserDoc) {
-      try {
-        FirebaseFirestore.instance.collection('users').doc(activeUserId).set({
-          'avatarUrl': newAvatar,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      } catch (_) {}
-    }
+    unawaited(_saveProfileField(_avatarSaver, newAvatar, 'avatarUrl',
+        '프로필 사진을 저장하지 못했어요. 이전 사진으로 돌려놨어요.'));
   }
 
   void updateLocation(String newLocation) {
-    userLocation.value = newLocation;
-    if (_canSyncUserDoc) {
-      try {
-        FirebaseFirestore.instance.collection('users').doc(activeUserId).set({
-          'location': newLocation,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-      } catch (_) {}
+    unawaited(_saveProfileField(_locationSaver, newLocation, 'location',
+        '동네를 저장하지 못했어요. 이전 동네로 돌려놨어요.'));
+  }
+
+  /// 내 `users` 문서의 [field] 하나를 저장한다. 로그인 전·게스트면 화면 값만 바꾼다.
+  Future<void> _saveProfileField(OptimisticSaver<String> saver, String value,
+      String field, String failMessage) async {
+    if (!_canSyncUserDoc) {
+      saver.notifier.value = value;
+      return;
     }
+    final owner = activeUserId;
+    final result = await saver.set(
+      value,
+      (v) => FirebaseFirestore.instance.collection('users').doc(owner).set({
+        field: v,
+        'updatedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true)),
+      // 저장을 기다리는 사이 다른 계정으로 바뀌었으면 그 계정의 값을 건드리지 않는다.
+      canRollback: () => activeUserId == owner,
+    );
+    if (result == false) showSaveFailedToast(failMessage);
   }
 
   void toggleNotification(String key) {
