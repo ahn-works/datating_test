@@ -33,6 +33,14 @@ void main() {
       expect(src.contains('.limit(20)'), isFalse, reason: '20개로 못 박은 곳이 남으면 안 된다');
     });
 
+    test('오류 안내의 다시 시도는 저장해 둔 스트림을 비워 다시 구독하게 한다', () {
+      final i = src.indexOf("buttonLabel: '다시 시도'");
+      expect(i, isNonNegative);
+      final seg = src.substring(i, i + 400);
+      expect(seg.contains('_meetupStream = null'), isTrue,
+          reason: '스트림을 캐시하면서 다시 시도가 같은 스트림을 돌려주면 재구독이 안 된다');
+    });
+
     test('기존 StreamBuilder·snapshots 는 그대로 하나씩', () {
       expect('StreamBuilder<QuerySnapshot>'.allMatches(src).length, 1);
       expect('.snapshots()'.allMatches(src).length, 1);

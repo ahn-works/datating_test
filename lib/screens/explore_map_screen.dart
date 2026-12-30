@@ -958,8 +958,9 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
                             title: '모임을 불러오지 못했어요',
                             subtitle: '연결 상태를 확인하고 다시 시도해 주세요.',
                             buttonLabel: '다시 시도',
-                            // 스트림은 build 때마다 새로 만들어지므로 setState 로 다시 구독한다.
-                            onButtonPressed: () => setState(() {}),
+                            // 스트림은 개수가 바뀔 때만 새로 만들어지므로(#257), 비워서 다시 구독하게 한다.
+                            onButtonPressed: () =>
+                                setState(() => _meetupStream = null),
                           ),
                         )
                       else if (meetups.isEmpty)
