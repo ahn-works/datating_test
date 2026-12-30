@@ -37,6 +37,8 @@ import 'home/home_header.dart';
 import 'home/home_lightning_section.dart';
 import 'home/home_meetup_section.dart';
 import '../widgets/gps_error_note.dart';
+import '../widgets/distance_hint_sheet.dart';
+import '../utils/location_permission.dart';
 import '../utils/home_location_label.dart';
 import '../utils/korean_text.dart';
 import '../utils/trend_sheet_groups.dart';
@@ -970,6 +972,23 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     }
   }
 
+  /// #35: '거리 보기' 칩 -> 안내 시트. 허용하면 지금 위치를 다시 잰다.
+  void _showDistanceHintSheet() {
+    DistanceHintSheet.show(
+      context,
+      onAllow: _requestLocationForDistance,
+      onPickNeighborhood: _showLocationPickerBottomSheet,
+    );
+  }
+
+  /// 위치 권한을 요청한다(사용자가 시트의 버튼을 눌렀을 때만). 켜졌으면 null, 못 켰으면 시트에 보일 이유.
+  Future<String?> _requestLocationForDistance() => askLocationPermission(
+        measure: () async {
+          await _loadDevicePosition();
+          return _devicePosition != null;
+        },
+      );
+
   String? _meetupDistance(Map<String, dynamic> meetup,
       {({double lat, double lng})? resolvedCoords}) {
     final position = _devicePosition;
@@ -1736,7 +1755,15 @@ Expanded(
         _loadedMeetups.where((data) => _matchesFilters(data)).map((m) {
       final copy = Map<String, dynamic>.from(m);
       // 저장돼 있던 거리 문구보다 지금 계산한 값을 먼저 쓴다(상세와 숫자가 같아야 한다).
-      copy['distance'] = _meetupDistance(copy) ?? copy['distance'];
+      final computed = _meetupDistance(copy);
+      copy['distance'] = computed ?? copy['distance'];
+      // #35: 기기 위치도 동네 기준도 없어 거리를 못 잰 카드는 거리 자리에 '거리 보기' 칩을 둔다.
+      // 좌표가 없는 모임은 위치를 켜도 달라지지 않으니 칩을 달지 않는다.
+      if (computed == null &&
+          _devicePosition == null &&
+          OomuUiHelpers.extractValidCoords(copy) != null) {
+        copy['distanceHint'] = '거리 보기';
+      }
       return copy;
     }).toList();
 
@@ -1771,6 +1798,7 @@ Expanded(
       showAllMeetups: _showAllMeetups,
       onToggleView: (val) => setState(() => _isListView = val),
       onToggleShowAll: () => setState(() => _showAllMeetups = !_showAllMeetups),
+      onDistanceHintTap: _showDistanceHintSheet,
       onMeetupTap: (meetup) {
         Navigator.push(
           context,

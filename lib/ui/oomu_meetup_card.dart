@@ -30,6 +30,10 @@ class OomuMeetupCard extends StatelessWidget {
   final String? members; // 예: "2/4"
   final String? statusBadge; // 우측 상태 라벨 (예: "오늘 번개")
   final String? infoBadge; // 일정 옆 보조 정보 (예: "도보 180m")
+  // #35: 거리를 못 잰 카드(infoBadge 없음)의 거리 자리에 칩으로 보일 문구(예: "거리 보기")와 누를 때 할 일.
+  // 둘 다 있고 infoBadge 가 비어 있을 때만 칩이 보인다(눌러도 반응 없는 칩은 만들지 않는다).
+  final String? distanceHint;
+  final VoidCallback? onDistanceHintTap;
   final List<String>? memberAvatars; // 참여자 사진(겹쳐 보이기, 시안 D)
   final DateTime? startsAt; // 모임 시작 시각(MeetupSchedule.startOf). 있으면 날짜 칸을 이 값으로(체크리스트 82번)
   final VoidCallback? onTap;
@@ -51,6 +55,8 @@ class OomuMeetupCard extends StatelessWidget {
     this.members,
     this.statusBadge,
     this.infoBadge,
+    this.distanceHint,
+    this.onDistanceHintTap,
     this.memberAvatars,
     this.startsAt,
     this.onTap,
@@ -73,6 +79,8 @@ class OomuMeetupCard extends StatelessWidget {
     this.members,
     this.statusBadge,
     this.infoBadge,
+    this.distanceHint,
+    this.onDistanceHintTap,
     this.memberAvatars,
     this.startsAt,
     this.onTap,
@@ -184,6 +192,54 @@ class OomuMeetupCard extends StatelessWidget {
     final m = RegExp(r'(\d+)\s*/\s*(\d+)').firstMatch(members ?? '');
     if (m == null) return null;
     return (att: int.parse(m.group(1)!), cap: int.parse(m.group(2)!));
+  }
+
+  bool get _showDistanceHint =>
+      (infoBadge ?? '').trim().isEmpty &&
+      (distanceHint ?? '').trim().isNotEmpty &&
+      onDistanceHintTap != null;
+
+  /// #35: 시간·거리 한 줄. 거리를 못 쟀으면 끝에 '거리 보기' 칩을 붙인다(누르는 영역 44 이상).
+  Widget _metaLine(String base) {
+    if (!_showDistanceHint) {
+      return Text(base,
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: _metaD);
+    }
+    // 칩은 항상 보이게 두고, 앞의 시간 글자가 길면 그쪽이 말줄임으로 줄어든다.
+    return Row(
+      children: [
+        if (base.isNotEmpty)
+          Flexible(
+            child: Text('$base · ',
+                maxLines: 1, overflow: TextOverflow.ellipsis, style: _metaD),
+          ),
+        GestureDetector(
+          key: const ValueKey('distance-hint-tap'),
+          behavior: HitTestBehavior.opaque,
+          onTap: onDistanceHintTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              widthFactor: 1,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: OomuTokens.s8, vertical: OomuTokens.s4),
+                decoration: BoxDecoration(
+                  color: OomuTokens.surfaceMuted,
+                  borderRadius: BorderRadius.circular(OomuTokens.r6),
+                ),
+                child: Text(
+                  distanceHint!.trim(),
+                  style: _metaD.copyWith(
+                      fontSize: OomuTokens.fs12, fontWeight: OomuTokens.w500),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   static const TextStyle _metaD = TextStyle(
@@ -475,12 +531,9 @@ class OomuMeetupCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: _headline,
                     ),
-                    if (metaBlock.isNotEmpty) ...[
+                    if (metaBlock.isNotEmpty || _showDistanceHint) ...[
                       const SizedBox(height: 3),
-                      Text(metaBlock,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: _metaD),
+                      _metaLine(metaBlock),
                     ],
                     if (place.isNotEmpty) ...[
                       const SizedBox(height: 2),
@@ -549,12 +602,9 @@ class OomuMeetupCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: _headline.copyWith(fontSize: OomuTokens.fs16),
                   ),
-                  if (metaList.isNotEmpty) ...[
+                  if (metaList.isNotEmpty || _showDistanceHint) ...[
                     const SizedBox(height: 3),
-                    Text(metaList,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: _metaD),
+                    _metaLine(metaList),
                   ],
                   if (place.isNotEmpty) ...[
                     const SizedBox(height: 2),
