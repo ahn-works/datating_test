@@ -20,6 +20,7 @@ import 'ui/oomu_component_gallery.dart';
 import 'utils/oomu_ui_helpers.dart';
 import 'services/naver_map_service.dart';
 import 'utils/app_locale.dart';
+import 'utils/app_messenger.dart';
 
 /// 테스트용 URI 주입 훅
 Uri Function()? resolveAppUri;
@@ -218,6 +219,7 @@ class OomuApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      scaffoldMessengerKey: appMessengerKey,
       title: 'OOMU',
       debugShowCheckedModeBanner: false,
       locale: kOomuLocale,
