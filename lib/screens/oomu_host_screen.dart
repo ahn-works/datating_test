@@ -312,6 +312,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: OomuTokens.surface,
       shape: RoundedRectangleBorder(
           borderRadius:
@@ -1416,6 +1417,7 @@ class _OOMUHostScreenState extends State<OOMUHostScreen> {
     final result = await showModalBottomSheet<PlaceSearchResult>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (ctx) => PlaceSearchMapModal(
         initialQuery: _locationController.text.trim(),

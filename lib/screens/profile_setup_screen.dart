@@ -443,6 +443,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
           borderRadius:

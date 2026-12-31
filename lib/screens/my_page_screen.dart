@@ -256,6 +256,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
@@ -1640,6 +1641,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
@@ -2058,6 +2060,7 @@ class _MyPageScreenState extends State<MyPageScreen> {
       context: context,
       backgroundColor: Colors.white,
       isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),
       ),

@@ -46,6 +46,8 @@ class OomuSheet extends StatelessWidget {
     final shown = showModalBottomSheet<T>(
       context: context,
       isScrollControlled: isScrollControlled,
+      // 긴 시트가 폰 상단의 시계·배터리 줄을 덮지 않게 한다(#267).
+      useSafeArea: true,
       enableDrag: enableDrag,
       backgroundColor: Colors.transparent,
       elevation: 0,

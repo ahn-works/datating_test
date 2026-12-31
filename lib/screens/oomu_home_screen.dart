@@ -374,6 +374,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),
@@ -1036,6 +1037,7 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: OomuTokens.surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
@@ -1143,6 +1145,7 @@ Expanded(
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r24)),

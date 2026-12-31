@@ -311,6 +311,7 @@ class _SoSoSpotScreenState extends State<SoSoSpotScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(OomuTokens.r28))),

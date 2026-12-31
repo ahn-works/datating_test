@@ -375,6 +375,7 @@ class _OOMUChatScreenState extends State<OOMUChatScreen> {
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: OomuTokens.surface,
       shape: const RoundedRectangleBorder(
         borderRadius:
