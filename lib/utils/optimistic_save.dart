@@ -16,6 +16,7 @@ class OptimisticSaver<T> {
   int _pending = 0;
   int _confirmedSeq = 0;
   late T _confirmed;
+  Object? _owner;
 
   /// 저장이 아직 끝나지 않은 요청 수(시험·진단용).
   int get pending => _pending;
@@ -29,14 +30,17 @@ class OptimisticSaver<T> {
     T value,
     Future<void> Function(T value) save, {
     bool Function()? canRollback,
+    Object? owner,
   }) async {
-    if (_pending == 0) _confirmed = notifier.value;
+    // 저장을 기다리는 사이 계정([owner])이 바뀌면 기준값도 새 계정 것으로 다시 잡는다(#263).
+    if (_pending == 0 || owner != _owner) _confirmed = notifier.value;
+    _owner = owner;
     final mine = ++_seq;
     _pending++;
     notifier.value = value;
     try {
       await save(value);
-      if (mine > _confirmedSeq) {
+      if (mine > _confirmedSeq && owner == _owner) {
         _confirmedSeq = mine;
         _confirmed = value;
       }

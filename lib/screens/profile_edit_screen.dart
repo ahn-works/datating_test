@@ -343,32 +343,36 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
         finalAvatar =
             await R2StorageService.toCompressedDataUrl(bytes, file.name);
       }
+      final shownBefore = _avatarUrl;
       setState(() {
         _avatarUrl = finalAvatar;
         _isUploadingPhoto = false;
       });
       // 바꾸기 전 사진: DB 저장이 끝난 뒤, 다른 곳에 안 쓰이면 Cloudflare 에서 지운다
       final previousAvatar = globalData.userAvatar.value;
-      globalData.updateAvatar(finalAvatar);
 
       // Immediately sync to active user doc (exclude guest)
       final uid = globalData.activeUserId.trim();
+      bool saved;
       if (Firebase.apps.isNotEmpty && uid.isNotEmpty && uid != 'guest') {
         // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
         final photos = await R2StorageService.photoListWithNewAvatar(
             uid, finalAvatar, previousAvatar);
-        globalData.userPhotos.value = photos;
-        if (mounted) setState(() => _photoUrls = List<String>.from(photos));
-        await FirebaseFirestore.instance.collection('users').doc(uid).set({
-          'photoUrl': finalAvatar,
-          'avatarUrl': finalAvatar,
-          'photoUrls': photos,
-          'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
-        unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
+        saved = await globalData
+            .updateAvatar(finalAvatar, alsoSave: {'photoUrls': photos});
+        if (saved) {
+          globalData.userPhotos.value = photos;
+          if (mounted) setState(() => _photoUrls = List<String>.from(photos));
+          unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
+        } else if (mounted && _avatarUrl == finalAvatar) {
+          // 실패 안내는 updateAvatar 가 띄운다. 이 화면의 사진도 되돌린다(#263).
+          setState(() => _avatarUrl = shownBefore);
+        }
+      } else {
+        saved = await globalData.updateAvatar(finalAvatar);
       }
 
-      if (mounted) {
+      if (mounted && saved) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(source == ImageSource.camera
@@ -508,19 +512,17 @@ class _ProfileEditScreenState extends State<ProfileEditScreen> {
                       final isSelected = _avatarUrl == pAvatar;
                       return GestureDetector(
                         onTap: () async {
+                          final messenger = ScaffoldMessenger.of(context);
                           Navigator.pop(ctx);
+                          final shownBefore = _avatarUrl;
                           setState(() => _avatarUrl = pAvatar);
-                          globalData.updateAvatar(pAvatar);
-                          await FirebaseFirestore.instance
-                              .collection('users')
-                              .doc(globalData.activeUserId)
-                              .set({
-                            'photoUrl': pAvatar,
-                            'avatarUrl': pAvatar,
-                            'updatedAt': FieldValue.serverTimestamp(),
-                          }, SetOptions(merge: true));
-                          if (ctx.mounted) {
-                            ScaffoldMessenger.of(ctx).showSnackBar(
+                          final saved = await globalData.updateAvatar(pAvatar);
+                          if (!saved && mounted && _avatarUrl == pAvatar) {
+                            setState(() => _avatarUrl = shownBefore);
+                          }
+                          // 고르는 창(ctx)은 이미 닫혔으므로 이 화면에 띄운다.
+                          if (mounted && saved) {
+                            messenger.showSnackBar(
                               const SnackBar(
                                   content: Text('프로필 사진을 바꿨어요.')),
                             );

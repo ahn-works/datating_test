@@ -37,6 +37,23 @@ void main() {
       expect(n.value, '여수');
     });
 
+    test('#263 계정이 바뀐 뒤 저장이 실패하면 새 계정 값으로 돌아온다(이전 계정 값이 아니다)', () async {
+      final n = ValueNotifier<String>('가계정 동네');
+      final saver = OptimisticSaver<String>(n);
+      final gate = Completer<void>();
+      final old = saver.set('가계정 새 동네', (_) => gate.future, owner: 'a');
+      n.value = '나계정 동네'; // 저장이 끝나기 전에 다른 계정으로 로그인
+      final r = await saver.set('나계정 새 동네', (_) async => throw StateError('거절'),
+          owner: 'b');
+      expect(r, false);
+      expect(n.value, '나계정 동네');
+      gate.complete();
+      await old;
+      expect(await saver.set('또 다른 동네', (_) async => throw StateError('거절'),
+          owner: 'b'), false);
+      expect(n.value, '나계정 동네', reason: '이전 계정의 늦은 성공이 기준값이 되면 안 된다');
+    });
+
     test('연속 변경: B 는 성공, C 가 실패하면 B 로 돌아온다(A 가 아니다)', () async {
       final n = ValueNotifier<String>('A');
       final saver = OptimisticSaver<String>(n);

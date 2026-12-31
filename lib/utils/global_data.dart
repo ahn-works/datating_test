@@ -914,34 +914,43 @@ class GlobalData {
   late final OptimisticSaver<String> _locationSaver =
       OptimisticSaver<String>(userLocation);
 
-  void updateAvatar(String newAvatar) {
-    unawaited(_saveProfileField(_avatarSaver, newAvatar, 'avatarUrl',
-        '프로필 사진을 저장하지 못했어요. 이전 사진으로 돌려놨어요.'));
+  /// 저장까지 끝나면 `true`. 화면은 이 값을 보고 '바꿨어요' 를 띄운다(#263).
+  /// 실패 안내는 여기서 띄우므로 화면에서 또 띄우지 않는다.
+  /// [alsoSave] 는 같은 문서에 같이 저장할 값(예: 사진 목록)이다.
+  Future<bool> updateAvatar(String newAvatar,
+      {Map<String, Object?> alsoSave = const {}}) {
+    return _saveProfileField(_avatarSaver, newAvatar, 'avatarUrl',
+        '프로필 사진을 저장하지 못했어요. 이전 사진으로 돌려놨어요.',
+        alsoSave: {'photoUrl': newAvatar, ...alsoSave});
   }
 
-  void updateLocation(String newLocation) {
-    unawaited(_saveProfileField(_locationSaver, newLocation, 'location',
-        '동네를 저장하지 못했어요. 이전 동네로 돌려놨어요.'));
+  Future<bool> updateLocation(String newLocation) {
+    return _saveProfileField(_locationSaver, newLocation, 'location',
+        '동네를 저장하지 못했어요. 이전 동네로 돌려놨어요.');
   }
 
   /// 내 `users` 문서의 [field] 하나를 저장한다. 로그인 전·게스트면 화면 값만 바꾼다.
-  Future<void> _saveProfileField(OptimisticSaver<String> saver, String value,
-      String field, String failMessage) async {
+  Future<bool> _saveProfileField(OptimisticSaver<String> saver, String value,
+      String field, String failMessage,
+      {Map<String, Object?> alsoSave = const {}}) async {
     if (!_canSyncUserDoc) {
       saver.notifier.value = value;
-      return;
+      return true;
     }
     final owner = activeUserId;
     final result = await saver.set(
       value,
       (v) => FirebaseFirestore.instance.collection('users').doc(owner).set({
+        ...alsoSave,
         field: v,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true)),
+      owner: owner,
       // 저장을 기다리는 사이 다른 계정으로 바뀌었으면 그 계정의 값을 건드리지 않는다.
       canRollback: () => activeUserId == owner,
     );
     if (result == false) showSaveFailedToast(failMessage);
+    return result == true;
   }
 
   void toggleNotification(String key) {

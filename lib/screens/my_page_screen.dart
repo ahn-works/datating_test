@@ -211,27 +211,19 @@ class _MyPageScreenState extends State<MyPageScreen> {
         }
         // 바꾸기 전 사진: DB 저장이 끝난 뒤, 다른 곳에 안 쓰이면 Cloudflare 에서 지운다
         final previousAvatar = globalData.userAvatar.value;
-        globalData.updateAvatar(finalAvatar);
-
-        try {
-          // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
-          final photos = await R2StorageService.photoListWithNewAvatar(
-              globalData.activeUserId, finalAvatar, previousAvatar);
+        // 대표 사진과 사진 목록을 같이 맞춘다(체크리스트 44번)
+        final photos = await R2StorageService.photoListWithNewAvatar(
+            globalData.activeUserId, finalAvatar, previousAvatar);
+        final saved = await globalData
+            .updateAvatar(finalAvatar, alsoSave: {'photoUrls': photos});
+        if (saved) {
           globalData.userPhotos.value = photos;
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(globalData.activeUserId)
-              .set({
-            'photoUrl': finalAvatar,
-            'avatarUrl': finalAvatar,
-            'photoUrls': photos,
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
           unawaited(r2Storage.deleteReplacedAvatar(previousAvatar, finalAvatar));
-        } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
+        }
 
-        if (mounted) {
-          if (ctx.mounted) Navigator.pop(ctx);
+        if (ctx.mounted) Navigator.pop(ctx);
+        // 실패 안내는 updateAvatar 가 띄운다(#263).
+        if (mounted && saved) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(source == ImageSource.camera
@@ -459,22 +451,17 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             globalData.userAvatar.value == item['path'];
                         return GestureDetector(
                           onTap: () async {
-                            globalData.updateAvatar(item['path']!);
-                            try {
-                              await FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(globalData.activeUserId)
-                                  .set({
-                                'photoUrl': item['path']!,
-                                'updatedAt': FieldValue.serverTimestamp(),
-                              }, SetOptions(merge: true));
-                            } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
+                            final messenger = ScaffoldMessenger.of(context);
+                            final saved = await globalData
+                                .updateAvatar(item['path']!);
                             if (ctx.mounted) Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text(
-                                      '프로필 사진을 바꿨어요.')),
-                            );
+                            if (mounted && saved) {
+                              messenger.showSnackBar(
+                                SnackBar(
+                                    content: Text(
+                                        '프로필 사진을 바꿨어요.')),
+                              );
+                            }
                           },
                           child: Container(
                             margin: const EdgeInsets.only(right: 14),
@@ -579,22 +566,16 @@ class _MyPageScreenState extends State<MyPageScreen> {
                             return;
                           }
                           if (url.isNotEmpty) {
-                            globalData.updateAvatar(url);
-                            try {
-                              await FirebaseFirestore.instance
-                                  .collection('users')
-                                  .doc(globalData.activeUserId)
-                                  .set({
-                                'photoUrl': url,
-                                'updatedAt': FieldValue.serverTimestamp(),
-                              }, SetOptions(merge: true));
-                            } catch (err) { debugPrint('[my_page_screen] 실패를 무시했음: $err'); }
+                            final messenger = ScaffoldMessenger.of(context);
+                            final saved = await globalData.updateAvatar(url);
                             if (ctx.mounted) Navigator.pop(ctx);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text(
-                                      '프로필 사진을 바꿨어요.')),
-                            );
+                            if (mounted && saved) {
+                              messenger.showSnackBar(
+                                const SnackBar(
+                                    content: Text(
+                                        '프로필 사진을 바꿨어요.')),
+                              );
+                            }
                           }
                         },
                         child: const Text('적용',

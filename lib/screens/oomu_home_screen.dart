@@ -460,20 +460,9 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                 setState(() {
                                   _currentLocation = detected;
                                 });
-                                globalData.updateLocation(detected);
+                                // 저장과 실패 안내, 게스트 제외는 updateLocation 이 한다(#263).
+                                unawaited(globalData.updateLocation(detected));
                                 _loadDevicePosition();
-                                // 게스트는 users/guest 문서에 쓰지 않는다(지적 1번).
-                                if (!globalData.isGuest) {
-                                try {
-                                  FirebaseFirestore.instance
-                                      .collection('users')
-                                      .doc(globalData.activeUserId)
-                                      .set({
-                                    'location': detected,
-                                    'updatedAt': FieldValue.serverTimestamp(),
-                                  }, SetOptions(merge: true));
-                                } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
-                                }
                                 if (!mounted) return;
                                 if (ctx.mounted) Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
@@ -656,28 +645,22 @@ class _OOMUHomeScreenState extends State<OOMUHomeScreen> {
                                       ? Icon(Icons.check_circle,
                                           color: coralAccent, size: 20)
                                       : null,
-                                  onTap: () {
+                                  onTap: () async {
                                     setState(() => _currentLocation = dong);
-                                    globalData.updateLocation(dong);
-                                    // 게스트는 users/guest 문서에 쓰지 않는다(지적 1번).
-                                    if (!globalData.isGuest) {
-                                    try {
-                                      FirebaseFirestore.instance
-                                          .collection('users')
-                                          .doc(globalData.activeUserId)
-                                          .set({
-                                        'location': dong,
-                                        'updatedAt':
-                                            FieldValue.serverTimestamp(),
-                                      }, SetOptions(merge: true));
-                                    } catch (err) { debugPrint('[oomu_home_screen] 실패를 무시했음: $err'); }
-                                    }
+                                    // 저장과 실패 안내, 게스트 제외는 updateLocation 이 한다(#263).
+                                    final messenger =
+                                        ScaffoldMessenger.of(context);
+                                    final saving =
+                                        globalData.updateLocation(dong);
                                     Navigator.pop(ctx);
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content:
-                                              Text('${KoreanText.withRo(dong)} 동네를 바꿨어요')),
-                                    );
+                                    final saved = await saving;
+                                    if (mounted && saved) {
+                                      messenger.showSnackBar(
+                                        SnackBar(
+                                            content:
+                                                Text('${KoreanText.withRo(dong)} 동네를 바꿨어요')),
+                                      );
+                                    }
                                   },
                                 );
                               },

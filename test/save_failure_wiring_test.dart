@@ -8,9 +8,9 @@ void main() {
   final main = File('lib/main.dart').readAsStringSync();
 
   String body(String name) {
-    final start = data.indexOf('void $name(');
+    final start = data.indexOf('Future<bool> $name(');
     expect(start, isNonNegative, reason: '$name 이 있어야 한다');
-    return data.substring(start, data.indexOf('}\n', start) + 2);
+    return data.substring(start, data.indexOf('\n  }\n', start) + 4);
   }
 
   test('updateLocation·updateAvatar 는 저장 결과를 확인하는 경로를 쓴다', () {
@@ -22,7 +22,7 @@ void main() {
   });
 
   test('저장 경로는 실패(result == false)를 토스트로 알린다', () {
-    final i = data.indexOf('Future<void> _saveProfileField(');
+    final i = data.indexOf('Future<bool> _saveProfileField(');
     expect(i, isNonNegative);
     final b = data.substring(i, data.indexOf('\n  }\n', i));
     expect(b.contains('saver.set('), isTrue);
