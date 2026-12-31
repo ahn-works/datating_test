@@ -32,6 +32,7 @@ import '../widgets/interactive_map_popup.dart';
 import '../widgets/naver_map_view.dart';
 import '../widgets/meetup_participation_action.dart';
 import '../widgets/public_space_views.dart';
+import '../widgets/pinned_header_clip.dart';
 import 'login_screen.dart';
 import '../ui/oomu_login_prompt.dart';
 import 'user_profile_screen.dart';
@@ -1813,7 +1814,9 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (hasResolvedCoords)
-            ClipRRect(
+            // 지도가 상단바 뒤로 지나갈 때 뒤로가기 클릭을 가로채지 않게 한다(#275).
+            PinnedHeaderClip(
+                child: ClipRRect(
               borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(OomuTokens.r16 - 1)),
               child: SizedBox(
@@ -1833,7 +1836,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
                   ],
                 ),
               ),
-            )
+            ))
           else
             Padding(
               padding: const EdgeInsets.all(OomuTokens.s16),
