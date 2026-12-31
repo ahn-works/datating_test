@@ -327,7 +327,10 @@ class _AuthGateState extends State<_AuthGate> {
         if (profileSnapshot.hasError ||
             profileSnapshot.data == ProfileCheck.readFailed) {
           return ProfileCheckFailed(
-            onRetry: () => setState(() => _check = _runCheck(uid)),
+            onRetry: () async {
+              setState(() => _check = _runCheck(uid));
+              await _check;
+            },
           );
         }
         if (profileSnapshot.data == ProfileCheck.incomplete &&

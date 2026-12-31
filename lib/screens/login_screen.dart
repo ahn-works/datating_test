@@ -18,6 +18,7 @@ import '../utils/web_redirect_helper.dart';
 import '../widgets/balanced_text.dart';
 import '../widgets/bouncy_tap.dart';
 import '../widgets/oomu_intro_illustrations.dart';
+import '../widgets/profile_check_failed.dart';
 import 'profile_setup_screen.dart';
 import 'oomu_home_screen.dart';
 
@@ -34,7 +35,11 @@ class LoginScreen extends StatefulWidget {
     super.key,
     this.initialStage = 2,
     this.popOnSuccess = false,
+    @foundation.visibleForTesting this.debugProfileCheck,
   });
+
+  /// 시험에서 프로필 확인 결과를 흉내 내기 위한 훅. 앱에서는 쓰지 않는다.
+  final Future<ProfileCheck> Function(String uid)? debugProfileCheck;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -61,6 +66,10 @@ class _LoginScreenState extends State<LoginScreen>
 
   bool _isLoading = false;
   bool _hasProcessedOAuthCode = false;
+
+  // 로그인은 됐는데 내 프로필을 읽지 못했다 → 다시 시도 화면(#265)
+  bool _profileCheckFailed = false;
+  bool _checkingProfile = false;
 
   // 안드로이드 앱에서 네이버 로그인을 마치고 oomu://naver/callback 으로 돌아오는 길(#175)
   late final NaverAppLoginFlow _naverApp = NaverAppLoginFlow(
@@ -312,13 +321,17 @@ class _LoginScreenState extends State<LoginScreen>
   }
 
   Future<void> _navigateHome({bool skipProfileCheck = false}) async {
+    // 확인이 끝나기 전에 또 불려도 한 번만 확인한다(#265).
+    if (!skipProfileCheck && _checkingProfile) return;
     _hideLoading();
     if (!mounted) return;
 
     if (!skipProfileCheck) {
+      _checkingProfile = true;
       try {
-        final activeEmail =
-            authService.currentUser?.email?.trim().toLowerCase() ?? '';
+        final activeEmail = Firebase.apps.isEmpty
+            ? ''
+            : authService.currentUser?.email?.trim().toLowerCase() ?? '';
         final activeUid = globalData.currentUserId.value.isNotEmpty
             ? globalData.currentUserId.value
             : authService.currentUser?.uid;
@@ -331,13 +344,22 @@ class _LoginScreenState extends State<LoginScreen>
             !authService.isAdmin &&
             !isTestAccount) {
           // #252: 읽기 실패는 프로필 설정으로 보내지 않는다(기존 회원이 다시 입력하게 되는 것을 막는다).
-          final check = await checkProfileState(
-            uid: activeUid,
-            isComplete: authService.isUserProfileComplete,
-            onProfileData: globalData.applyProfileData,
-          );
+          setState(() => _isLoading = true); // 확인하는 동안 로그인 버튼을 막는다
+          final check = await (widget.debugProfileCheck?.call(activeUid) ??
+              checkProfileState(
+                uid: activeUid,
+                isComplete: authService.isUserProfileComplete,
+                onProfileData: (data) {
+                  if (globalData.activeUserId == activeUid) {
+                    globalData.applyProfileData(data);
+                  }
+                },
+              ));
+          // 확인하는 사이 다른 계정(게스트 포함)이 됐으면 이 결과로 화면을 옮기지 않는다.
+          final now = globalData.activeUserId;
+          if (now.isNotEmpty && now != activeUid) return;
           if (check == ProfileCheck.readFailed) {
-            _showToast('내 정보를 불러오지 못했어요. 잠시 후 다시 로그인해 주세요.');
+            if (mounted) setState(() => _profileCheckFailed = true);
             return;
           }
           if (check == ProfileCheck.incomplete && mounted) {
@@ -350,6 +372,9 @@ class _LoginScreenState extends State<LoginScreen>
         }
       } catch (e) {
         debugPrint('[LoginScreen] Check profile fallback: $e');
+      } finally {
+        _checkingProfile = false;
+        _hideLoading();
       }
     }
 
@@ -770,12 +795,24 @@ class _LoginScreenState extends State<LoginScreen>
     // 입력값은 State 의 컨트롤러에 있어서 단계만 바뀌고 남는다. 웹은 브라우저 뒤로 가기를 전과 같이 둔다.
     final backToLogin = _currentStage == 3 || _currentStage == 4;
     return PopScope(
-      canPop: kIsWeb || !backToLogin,
+      canPop: kIsWeb || (!backToLogin && !_profileCheckFailed),
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) return;
+        if (mounted && _profileCheckFailed) {
+          setState(() => _profileCheckFailed = false);
+          return;
+        }
         if (mounted && backToLogin) _goToStage(2);
       },
-      child: _buildLoginScaffold(context),
+      child: _profileCheckFailed
+          ? Scaffold(
+              backgroundColor: colorBg,
+              body: SafeArea(
+                child: _withLoginBackButton(
+                    ProfileCheckFailed(onRetry: () => _navigateHome())),
+              ),
+            )
+          : _buildLoginScaffold(context),
     );
   }
 
