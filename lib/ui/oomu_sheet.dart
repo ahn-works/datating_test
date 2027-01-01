@@ -93,6 +93,8 @@ class OomuSheet extends StatelessWidget {
   }) async {
     final result = await show<bool>(
       context: context,
+      // 확인 시트 안에는 지도가 없다. 밑의 지도가 클릭을 가로채지 않게 늘 막는다(#276).
+      shieldPlatformViews: true,
       builder: (ctx) => OomuSheet(
         title: title,
         child: Padding(

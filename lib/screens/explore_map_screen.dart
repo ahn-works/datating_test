@@ -18,6 +18,7 @@ import '../utils/location_helper.dart';
 import '../utils/meetup_distance.dart';
 import '../utils/meetup_member_helper.dart';
 import '../utils/meetup_schedule.dart';
+import '../utils/platform_view_shield.dart';
 import 'oomu_detail_screen.dart';
 import 'oomu_host_screen.dart';
 
@@ -1435,6 +1436,8 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
 
   // 필터 모달
   void _showFilterModal(BuildContext context) {
+    // 밑의 지도가 클릭을 가로채지 않게 한다(#276).
+    PlatformViewShield.acquire();
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -1590,6 +1593,6 @@ class _ExploreMapScreenState extends State<ExploreMapScreen> {
           },
         );
       },
-    );
+    ).whenComplete(PlatformViewShield.release);
   }
 }

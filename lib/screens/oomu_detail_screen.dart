@@ -405,6 +405,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     bool withFriend = false;
     OomuSheet.show(
       context: context,
+      shieldPlatformViews: true, // 밑의 지도가 클릭을 가로채지 않게(#276)
       builder: (ctx) {
         String? applyError;
         return StatefulBuilder(
@@ -613,6 +614,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
   void _showMeetupReportBottomSheet(BuildContext context) {
     OomuSheet.show(
       context: context,
+      shieldPlatformViews: true, // 밑의 지도가 클릭을 가로채지 않게(#276)
       builder: (ctx) {
         return OomuSheet(
           scrollable: true,
@@ -696,6 +698,7 @@ class _OOMUDetailScreenState extends State<OOMUDetailScreen> {
     final reasons = ['부적절한 만남 유도', '스팸 및 상업적 홍보', '위험 및 불법적인 내용', '허위 정보 / 사칭'];
     OomuSheet.show(
       context: context,
+      shieldPlatformViews: true, // 밑의 지도가 클릭을 가로채지 않게(#276)
       builder: (ctx) => OomuSheet(
         scrollable: true,
         title: '신고 사유를 선택해 주세요',
